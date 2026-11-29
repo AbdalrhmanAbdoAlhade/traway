@@ -73,10 +73,8 @@ class AuthController extends Controller
             $this->phoneVerification->verifyCode($user, $data['phone_code']);
         }
 
-        $token = $this->authService->login(
-            $user->email,
-            // Login service verifies credentials; do not accept or store a second password here.
-            (string) $request->input('password', ''),
+        $token = $this->authService->createVerifiedRegistrationToken(
+            $user->fresh(),
             $data['device_name'] ?? 'api'
         );
 
