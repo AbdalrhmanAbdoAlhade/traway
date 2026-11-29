@@ -97,6 +97,7 @@ Route::prefix('v1')->group(function (): void {
     Route::prefix('auth')->group(function (): void {
         Route::post('register', [AuthController::class, 'register'])->middleware('throttle:6,1');
         Route::post('verify-registration', [AuthController::class, 'verifyRegistration'])->middleware('throttle:10,1');
+        Route::post('resend-registration', [AuthController::class, 'resendRegistration'])->middleware('throttle:3,1');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:6,1');
 
         Route::post('password/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:6,1');
