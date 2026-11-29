@@ -6,27 +6,89 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\SwitchOrganizationRequest;
+use App\Http\Requests\Auth\VerifyRegistrationRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Membership;
 use App\Models\User;
 use App\Services\Auth\AuthService;
+use App\Services\Auth\EmailVerificationService;
+use App\Services\Auth\PhoneVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
     public function __construct(
         private readonly AuthService $authService,
+        private readonly EmailVerificationService $emailVerification,
+        private readonly PhoneVerificationService $phoneVerification,
     ) {}
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = $this->authService->register($request->validated());
+        $registration = $this->authService->register($request->validated());
+        $user = $registration['user'];
+
+        $response = [
+            'message' => 'Registration created. Verify the OTP codes to activate login.',
+            'requires_verification' => true,
+            'user' => new UserResource($user),
+            'verification' => [
+                'email' => ['required' => true, 'expires_in_minutes' => 15],
+                'phone' => [
+                    'required' => filled($user->phone),
+                    'expires_in_minutes' => filled($user->phone) ? 5 : null,
+                ],
+                'verify_endpoint' => '/api/v1/auth/verify-registration',
+            ],
+        ];
+
+        if (config('services.otp.expose_debug_codes', false)) {
+            $response['debug_codes'] = [
+                'email' => $registration['email_code'],
+                'phone' => $registration['phone_code'],
+            ];
+        }
+
+        return response()->json($response, 201);
+    }
+
+    public function verifyRegistration(VerifyRegistrationRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $user = User::query()->where('email', $data['email'])->firstOrFail();
+
+        if (! $user->hasVerifiedEmail()) {
+            $this->emailVerification->verifyCode($user, $data['email_code']);
+        }
+
+        if (filled($user->phone) && ! $user->hasVerifiedPhone()) {
+            if (blank($data['phone_code'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'phone_code' => ['The phone verification code is required.'],
+                ]);
+            }
+
+            $this->phoneVerification->verifyCode($user, $data['phone_code']);
+        }
+
+        $token = $this->authService->login(
+            $user->email,
+            // Login service verifies credentials; do not accept or store a second password here.
+            (string) $request->input('password', ''),
+            $data['device_name'] ?? 'api'
+        );
 
         return response()->json([
-            'message' => 'User registered successfully. Please verify your email and phone.',
-            'user'    => new UserResource($user),
-        ], 201);
+            'message' => 'Registration verified successfully.',
+            'token' => $token->plainTextToken,
+            'user' => new UserResource($user->fresh()),
+            'organization_id' => $token->accessToken->membership_id
+                ? Membership::query()->whereKey($token->accessToken->membership_id)->value('organization_id')
+                : null,
+            'memberships' => $this->membershipsPayload($user),
+        ]);
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -41,13 +103,13 @@ class AuthController extends Controller
         $user = $token->accessToken->tokenable;
 
         return response()->json([
-            'message'          => 'Logged in successfully.',
-            'token'            => $token->plainTextToken,
-            'user'             => new UserResource($user),
-            'organization_id'  => $token->accessToken->membership_id
+            'message' => 'Logged in successfully.',
+            'token' => $token->plainTextToken,
+            'user' => new UserResource($user),
+            'organization_id' => $token->accessToken->membership_id
                 ? Membership::query()->whereKey($token->accessToken->membership_id)->value('organization_id')
                 : null,
-            'memberships'      => $this->membershipsPayload($user),
+            'memberships' => $this->membershipsPayload($user),
         ]);
     }
 
@@ -59,8 +121,8 @@ class AuthController extends Controller
         );
 
         return response()->json([
-            'message'         => 'Organization switched successfully.',
-            'token'           => $token->plainTextToken,
+            'message' => 'Organization switched successfully.',
+            'token' => $token->plainTextToken,
             'organization_id' => (int) $request->validated('organization_id'),
         ]);
     }
@@ -75,23 +137,21 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json([
-            'user'        => new UserResource($request->user()),
+            'user' => new UserResource($request->user()),
             'memberships' => $this->membershipsPayload($request->user()),
         ]);
     }
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
+    /** @return array<int, array<string, mixed>> */
     private function membershipsPayload(User $user): array
     {
         return $this->authService->activeMemberships($user)
             ->map(fn (Membership $membership) => [
-                'membership_id'     => $membership->getKey(),
-                'organization_id'   => $membership->organization_id,
+                'membership_id' => $membership->getKey(),
+                'organization_id' => $membership->organization_id,
                 'organization_name' => $membership->organization?->name,
                 'organization_type' => $membership->organization?->type,
-                'is_owner'          => (bool) $membership->is_owner,
+                'is_owner' => (bool) $membership->is_owner,
             ])
             ->values()
             ->all();
