@@ -8,9 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class HotelBooking extends Model
 {
     public const PAY_NOW = 'pay_now';
+
     public const PAY_AT_HOTEL = 'pay_at_hotel';
 
-       protected $fillable = [
+    protected $fillable = [
         'booking_id',
         'hotel_id',
         'room_type_id',
@@ -22,6 +23,11 @@ class HotelBooking extends Model
         'rooms',
         'payment_timing',
         'guest_name',
+        'guest_country',
+        'source',
+        'expected_arrival_time',
+        'arrival_status',
+        'special_requests',
         'room_number',
         'checked_in_at',
         'checked_out_at',
@@ -36,6 +42,9 @@ class HotelBooking extends Model
             'check_out' => 'date',
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
+            'guest_country' => 'string',
+            'special_requests' => 'array',
+            'arrival_status' => 'string',
         ];
     }
 

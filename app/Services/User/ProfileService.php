@@ -2,6 +2,7 @@
 
 namespace App\Services\User;
 
+use App\Models\AccountDeletionRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -10,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 class ProfileService
 {
+    public function __construct(private readonly AccountDeletionService $deletions) {}
+
     public function update(User $user, array $data): User
     {
         return DB::transaction(function () use ($user, $data) {
@@ -48,7 +51,19 @@ class ProfileService
         $user->tokens()->delete();
     }
 
-    public function deleteAccount(User $user, string $password): void
+    /**
+     * Account deletion is a request with a grace period (DEC-09), never an
+     * immediate hard delete. Blocking obligations are reported by the service.
+     */
+    /**
+     * @return array<int, array{code:string,message:string}>
+     */
+    public function deletionBlockReasons(User $user): array
+    {
+        return $this->deletions->blockReasons($user);
+    }
+
+    public function deleteAccount(User $user, string $password): AccountDeletionRequest
     {
         if (! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
@@ -56,9 +71,6 @@ class ProfileService
             ]);
         }
 
-        DB::transaction(function () use ($user) {
-            $user->tokens()->delete();
-            $user->delete();
-        });
+        return $this->deletions->request($user);
     }
 }

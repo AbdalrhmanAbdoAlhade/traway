@@ -14,7 +14,7 @@ class ReviewApplicationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'rejection_reason' => ['required_if:action,reject', 'nullable', 'string', 'max:1000'],
+            'rejection_reason' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

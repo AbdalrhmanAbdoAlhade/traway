@@ -14,8 +14,7 @@ class StoreRoleTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'        => ['required', 'string', 'max:100'],
-            'slug'        => ['nullable', 'string', 'max:100', 'alpha_dash'],
+            'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
             'permissions' => ['required', 'array', 'min:1'],
             'permissions.*' => ['string', 'exists:permissions,name'],

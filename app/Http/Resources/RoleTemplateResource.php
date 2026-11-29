@@ -10,13 +10,15 @@ class RoleTemplateResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'          => $this->id,
-            'name'        => $this->name,
-            'slug'        => $this->slug,
+            'id' => $this->id,
+            'name' => $this->name,
+            'family' => $this->family,
             'description' => $this->description,
-            'permissions' => $this->permissions ?? [],
-            'is_system'   => (bool) ($this->is_system ?? false),
-            'created_at'  => $this->created_at?->toISOString(),
+            'permissions' => $this->relationLoaded('permissions')
+                ? $this->permissions->pluck('name')->values()->all()
+                : [],
+            'is_system' => (bool) $this->is_system,
+            'created_at' => $this->created_at?->toISOString(),
         ];
     }
 }

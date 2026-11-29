@@ -9,9 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class CheckoutSession extends Model
 {
     public const STATUS_OPEN = 'open';
+
     public const STATUS_PRICE_CHANGED = 'price_changed';
+
     public const STATUS_AWAITING_PAYMENT = 'awaiting_payment';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_ABANDONED = 'abandoned';
 
     protected $fillable = [
@@ -24,6 +28,12 @@ class CheckoutSession extends Model
         'revalidated_total_cents',
         'price_changed_at',
         'price_change_accepted_at',
+        'revalidated_at',
+        'completed_at',
+        'abandoned_at',
+        'accepted_price_by',
+        'booking_id',
+        'service_payload',
         'expires_at',
     ];
 
@@ -35,6 +45,10 @@ class CheckoutSession extends Model
             'revalidated_total_cents' => 'integer',
             'price_changed_at' => 'datetime',
             'price_change_accepted_at' => 'datetime',
+            'revalidated_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'abandoned_at' => 'datetime',
+            'service_payload' => 'array',
             'expires_at' => 'datetime',
         ];
     }

@@ -36,6 +36,12 @@ class VisaApplicationPolicy extends TenantPolicy
         return $this->platform($user, 'platform.visa_requests.decide');
     }
 
+    public function message(User $user, VisaApplication $application): bool
+    {
+        return $this->allows($user, 'visa_requests.message', ['resource' => $application])
+            || $this->platform($user, 'platform.visa_requests.review');
+    }
+
     public function assign(User $user, VisaApplication $application): bool
     {
         return $this->platform($user, 'platform.visa_requests.assign');

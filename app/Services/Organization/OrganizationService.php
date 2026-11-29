@@ -3,13 +3,16 @@
 namespace App\Services\Organization;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Country;
 use App\Models\Membership;
 use App\Models\Organization;
+use App\Models\OrganizationService as ServiceScope;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Authorization\AuthorizationService;
 use App\Services\Authorization\TenantResolver;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -41,6 +44,73 @@ class OrganizationService
         $this->assertPlatformAllows($actor, 'platform.partners.create');
 
         return $this->createRecord($attributes);
+    }
+
+    /**
+     * Organizations the user can actually open: active memberships only.
+     *
+     * @param  array{search?: ?string, status?: ?string, type?: ?string, per_page?: ?int}  $filters
+     * @return LengthAwarePaginator
+     */
+    public function listForUser(User $user, array $filters = [])
+    {
+        $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 100);
+
+        return Organization::query()
+            ->whereHas('memberships', fn ($q) => $q
+                ->where('user_id', $user->getKey())
+                ->where('status', Membership::STATUS_ACTIVE))
+            ->when(! empty($filters['search']) && is_string($filters['search']), fn ($q) => $q->where('name', 'like', '%'.$filters['search'].'%'))
+            ->when(! empty($filters['status']) && is_string($filters['status']), fn ($q) => $q->where('status', $filters['status']))
+            ->when(! empty($filters['type']) && is_string($filters['type']), fn ($q) => $q->where('type', $filters['type']))
+            ->orderBy('name')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Platform partner directory. Unlike listForUser(), this is not limited to
+     * the caller's own memberships; it is gated by platform.partners.view.
+     *
+     * @param  array{search?: ?string, status?: ?string, type?: ?string, per_page?: ?int}  $filters
+     * @return LengthAwarePaginator
+     */
+    public function listForPlatform(User $actor, array $filters = [])
+    {
+        $this->assertPlatformAllows($actor, 'platform.partners.view');
+
+        $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 100);
+
+        return Organization::query()
+            ->where('type', '!=', Organization::TYPE_PLATFORM)
+            ->withCount('memberships as members_count')
+            ->with('owner')
+            ->when(! empty($filters['search']) && is_string($filters['search']), fn ($q) => $q->where(fn ($query) => $query
+                ->where('name', 'like', '%'.$filters['search'].'%')
+                ->orWhere('email', 'like', '%'.$filters['search'].'%')))
+            ->when(! empty($filters['status']) && is_string($filters['status']), fn ($q) => $q->where('status', $filters['status']))
+            ->when(! empty($filters['type']) && is_string($filters['type']), fn ($q) => $q->where('type', $filters['type']))
+            ->orderBy('name')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Platform commission override. A single rate per partner, in basis points.
+     */
+    public function updateCommission(User $actor, Organization $organization, int $rateBp): Organization
+    {
+        $this->assertPlatformAllows($actor, 'platform.partners.update');
+
+        if ($organization->isPlatform()) {
+            throw new BusinessRuleException('The platform organization has no partner commission.');
+        }
+
+        if ($rateBp < 0 || $rateBp > 10000) {
+            throw new BusinessRuleException('The commission rate must be between 0 and 10000 basis points.');
+        }
+
+        $organization->forceFill(['commission_rate_bp' => $rateBp])->save();
+
+        return $organization->refresh();
     }
 
     /**
@@ -81,6 +151,61 @@ class OrganizationService
 
             return $organization;
         });
+    }
+
+    /**
+     * Contracted partner services (D08).
+     *
+     * @param  array<int, string>  $services
+     */
+    public function setServices(User $actor, Organization $organization, array $services): Organization
+    {
+        $this->assertPlatformAllows($actor, 'platform.partners.update');
+
+        $services = array_values(array_unique($services));
+
+        foreach ($services as $service) {
+            if (! in_array($service, ServiceScope::ALL, true)) {
+                throw new BusinessRuleException("Unknown partner service: {$service}.");
+            }
+        }
+
+        DB::transaction(function () use ($organization, $services): void {
+            $organization->serviceRecords()->delete();
+
+            foreach ($services as $service) {
+                $organization->serviceRecords()->create(['service' => $service]);
+            }
+        });
+
+        return $organization->refresh()->load('serviceRecords');
+    }
+
+    /**
+     * Countries a partner is allowed to process visas for.
+     *
+     * @param  array<int, int>  $countryIds
+     */
+    public function setVisaCountries(User $actor, Organization $organization, array $countryIds): Organization
+    {
+        $this->assertPlatformAllows($actor, 'platform.partners.update');
+
+        $ids = array_values(array_unique(array_map('intval', $countryIds)));
+
+        if ($ids !== []) {
+            $active = Country::query()
+                ->whereIn('id', $ids)
+                ->where('is_active', true)
+                ->count();
+
+            if ($active !== count($ids)) {
+                throw new BusinessRuleException('One or more countries are invalid or inactive.');
+            }
+        }
+
+        $organization->visaCountries()->sync($ids);
+
+        return $organization->refresh()->load('visaCountries');
     }
 
     public function update(User $actor, Organization $organization, array $attributes): Organization
@@ -177,6 +302,11 @@ class OrganizationService
         });
 
         return $organization->refresh();
+    }
+
+    public function delete(User $actor, Organization $organization): Organization
+    {
+        return $this->close($actor, $organization);
     }
 
     /**

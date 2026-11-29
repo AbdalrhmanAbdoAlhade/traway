@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RoleTemplate\StoreRoleTemplateRequest;
 use App\Http\Requests\RoleTemplate\UpdateRoleTemplateRequest;
 use App\Http\Resources\RoleTemplateResource;
-use App\Models\RoleTemplate;
+use App\Models\Role;
 use App\Services\Organization\RoleTemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
+/**
+ * Platform-owned global templates. Authorization (platform.roles.*) is enforced
+ * inside the service against the platform tenant.
+ */
 class RoleTemplateController extends Controller
 {
     public function __construct(
@@ -20,9 +24,9 @@ class RoleTemplateController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $templates = $this->roleTemplateService->listForUser($request->user());
-
-        return RoleTemplateResource::collection($templates);
+        return RoleTemplateResource::collection(
+            $this->roleTemplateService->listForUser($request->user())
+        );
     }
 
     public function store(StoreRoleTemplateRequest $request): JsonResponse
@@ -37,30 +41,26 @@ class RoleTemplateController extends Controller
             ->setStatusCode(201);
     }
 
-    public function show(RoleTemplate $roleTemplate): RoleTemplateResource
+    public function show(Request $request, Role $roleTemplate): RoleTemplateResource
     {
-        $this->authorize('view', $roleTemplate);
+        // Reuse the list authorization; a template outside the global set is a 404.
+        abort_unless($roleTemplate->is_template && $roleTemplate->organization_id === null, 404);
 
-        return new RoleTemplateResource($roleTemplate);
+        $this->roleTemplateService->listForUser($request->user());
+
+        return new RoleTemplateResource($roleTemplate->load('permissions'));
     }
 
-    public function update(UpdateRoleTemplateRequest $request, RoleTemplate $roleTemplate): RoleTemplateResource
+    public function update(UpdateRoleTemplateRequest $request, Role $roleTemplate): RoleTemplateResource
     {
-        $this->authorize('update', $roleTemplate);
-
-        $template = $this->roleTemplateService->update(
-            $roleTemplate,
-            $request->validated()
+        return new RoleTemplateResource(
+            $this->roleTemplateService->update($request->user(), $roleTemplate, $request->validated())
         );
-
-        return new RoleTemplateResource($template);
     }
 
-    public function destroy(RoleTemplate $roleTemplate): JsonResponse
+    public function destroy(Request $request, Role $roleTemplate): JsonResponse
     {
-        $this->authorize('delete', $roleTemplate);
-
-        $this->roleTemplateService->delete($roleTemplate);
+        $this->roleTemplateService->delete($request->user(), $roleTemplate);
 
         return new JsonResponse(['message' => 'Role template deleted successfully.']);
     }

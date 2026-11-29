@@ -100,8 +100,15 @@ class RolesAndPermissionsSeeder extends Seeder
             ['platform.overview.view', 'overview', 'normal', 'View platform KPIs, charts and pending queue', null],
             ['platform.notifications.view', 'notifications', 'normal', 'View platform notification inbox', null],
             ['platform.notifications.manage', 'notifications', 'normal', 'Mark notifications read', null],
+            ['platform.content.view', 'content', 'normal', 'View offers, destinations, legal pages and FAQs', null],
+            ['platform.content.manage', 'content', 'sensitive', 'Create, edit and deactivate offers, destinations, legal pages and FAQs', null],
+            ['platform.support.view', 'support', 'sensitive', 'View customer support inbox and conversations', null],
+            ['platform.support.manage', 'support', 'sensitive', 'Reply to and change the status of support tickets', null],
             ['platform.bookings.view', 'bookings', 'normal', 'View bookings across all tenants', null],
             ['platform.bookings.export', 'bookings', 'sensitive', 'Export the all-bookings table', null],
+            ['platform.tours.view', 'tours', 'normal', 'View all partner tours and review queue', null],
+            ['platform.tours.review', 'tours', 'sensitive', 'Approve or reject submitted tours', null],
+            ['platform.tours.publish', 'tours', 'sensitive', 'Publish or unpublish approved tours', null],
             ['platform.partners.view', 'partners', 'normal', 'View partner directory and details', null],
             ['platform.partners.create', 'partners', 'sensitive', 'Create a partner and invite its owner', null],
             ['platform.partners.update', 'partners', 'sensitive', 'Edit partner commission, services and data', null],
@@ -124,6 +131,8 @@ class RolesAndPermissionsSeeder extends Seeder
             ['platform.customers.export', 'customers', 'sensitive', 'Export customer data', null],
             ['platform.deletion_requests.view', 'customers', 'sensitive', 'View account-deletion requests', null],
             ['platform.deletion_requests.process', 'customers', 'sensitive', 'Resolve blocked deletion requests', null],
+            ['platform.reviews.view', 'reviews', 'normal', 'View customer reviews awaiting moderation', null],
+            ['platform.reviews.manage', 'reviews', 'sensitive', 'Publish, reject or delete customer reviews', null],
             ['platform.finance.view', 'finance', 'financial', 'View payments, commissions, dues and transactions', null],
             ['platform.finance.settlements.execute', 'finance', 'financial', 'Execute or mark payout transfers', null],
             ['platform.finance.export', 'finance', 'financial', 'Export financial data', null],
@@ -136,6 +145,8 @@ class RolesAndPermissionsSeeder extends Seeder
             ['platform.organization_access.manage', 'access', 'access_control', 'Assign roles and permissions in any organization', null],
 
             // ---------------- Organization family: structural ----------------
+            ['settings.view', 'profile', 'normal', 'View organization settings', $all],
+            ['settings.update', 'profile', 'sensitive', 'Update organization settings', $all],
             ['org.profile.view', 'profile', 'normal', 'View organization profile and settings', $all],
             ['org.profile.update', 'profile', 'sensitive', 'Edit organization profile and settings', $all],
             ['org.profile.publish', 'profile', 'sensitive', 'Publish the hotel profile to customers', $ho],
@@ -144,6 +155,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             ['employees.view', 'access', 'normal', 'View employees and their roles', $all],
             ['employees.create', 'access', 'access_control', 'Invite an employee', $all],
+            ['team.invite', 'access', 'access_control', 'Invite a team member', $all],
             ['employees.update', 'access', 'access_control', 'Edit employee profile, role and service scope', $all],
             ['employees.deactivate', 'access', 'access_control', 'Suspend or remove an employee', $all],
             ['roles.view', 'access', 'normal', 'View roles and their permissions', $all],
@@ -159,6 +171,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ['bookings.view', 'bookings', 'sensitive', 'View bookings and guest data', ['company', 'hotel']],
             ['bookings.create', 'bookings', 'sensitive', 'Create a booking on behalf of a customer', ['company', 'hotel']],
             ['bookings.update', 'bookings', 'sensitive', 'Modify booking details', ['company', 'hotel']],
+            ['bookings.confirm', 'bookings', 'sensitive', 'Confirm a pending booking', ['company', 'hotel']],
             ['bookings.cancel', 'bookings', 'sensitive', 'Cancel a booking', ['company', 'hotel']],
             ['bookings.refund', 'bookings', 'financial', 'Initiate an eligible refund', ['company', 'hotel']],
             ['bookings.checkin', 'bookings', 'normal', 'Check a guest in', $ho],
@@ -178,6 +191,8 @@ class RolesAndPermissionsSeeder extends Seeder
             // Final approval/rejection belongs to platform staff (DEC-07).
             ['visa_requests.view', 'visas', 'sensitive', 'View own visa applications and documents', $co],
             ['visa_requests.review', 'visas', 'sensitive', 'Validate visa documents and flag missing items', $co],
+            ['visa_requests.decide', 'visas', 'sensitive', 'Accept or reject a visa request', $co],
+            ['visa_requests.message', 'visas', 'normal', 'Message the customer about a visa request', $co],
             ['visa_offerings.view', 'visas', 'normal', "View the company's visa offerings", $co],
             ['visa_offerings.manage', 'visas', 'sensitive', 'Create and update own visa offerings and prices', $co],
 
@@ -252,9 +267,11 @@ class RolesAndPermissionsSeeder extends Seeder
                 'Visa and eSIM catalogues and platform coupons.',
                 [
                     'platform.overview.view', 'platform.notifications.view', 'platform.notifications.manage',
+                    'platform.tours.view', 'platform.tours.review', 'platform.tours.publish',
                     'platform.visa_catalog.view', 'platform.visa_catalog.manage',
                     'platform.esim_catalog.view', 'platform.esim_catalog.manage', 'platform.esim_catalog.sync',
                     'platform.coupons.view', 'platform.coupons.manage',
+                    'platform.content.view', 'platform.content.manage',
                 ],
             ],
             'platform_support' => [
@@ -265,6 +282,8 @@ class RolesAndPermissionsSeeder extends Seeder
                     'platform.visa_catalog.view', 'platform.visa_requests.view', 'platform.visa_requests.review',
                     'platform.visa_requests.assign', 'platform.customers.view',
                     'platform.deletion_requests.view', 'platform.deletion_requests.process',
+                    'platform.reviews.view', 'platform.reviews.manage',
+                    'platform.support.view', 'platform.support.manage', 'platform.content.view',
                 ],
             ],
             'platform_visa_officer' => [
@@ -327,13 +346,13 @@ class RolesAndPermissionsSeeder extends Seeder
             ],
 
             'bookings_employee' => ['Company bookings and customer contact.', false, [
-                'org.profile.view', 'org.notifications.view',
-                'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.export',
+                'org.profile.view', 'settings.view', 'org.notifications.view',
+                'bookings.view', 'bookings.create', 'bookings.update', 'bookings.confirm', 'bookings.cancel', 'bookings.export',
                 'customers.view',
             ]],
             'visa_employee' => ['Company visa queue: document review only, no final decisions.', false, [
                 'org.profile.view', 'org.notifications.view',
-                'visa_requests.view', 'visa_requests.review',
+                'visa_requests.view', 'visa_requests.review', 'visa_requests.decide', 'visa_requests.message',
                 'visa_offerings.view', 'customers.view',
             ]],
             'accountant' => ['Company reports and settlements (read).', false, [
@@ -358,7 +377,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ]],
             'hotel_bookings_manager' => ['Hotel bookings, rooms and rates.', false, [
                 'org.profile.view', 'org.notifications.view',
-                'bookings.view', 'bookings.create', 'bookings.update', 'bookings.cancel', 'bookings.refund',
+                'bookings.view', 'bookings.create', 'bookings.update', 'bookings.confirm', 'bookings.cancel', 'bookings.refund',
                 'bookings.checkin', 'bookings.checkout', 'bookings.export',
                 'rooms.view', 'rooms.manage', 'rates.view', 'rates.update', 'rates.stop_sell',
                 'reports.view', 'reports.export', 'customers.view',

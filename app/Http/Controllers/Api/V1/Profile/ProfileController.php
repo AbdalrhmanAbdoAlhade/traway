@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api\V1\Profile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Profile\UpdatePasswordRequest;
 use App\Http\Requests\Profile\UpdateProfileRequest;
+use App\Http\Resources\AccountDeletionRequestResource;
 use App\Http\Resources\UserResource;
+use App\Models\AccountDeletionRequest;
+use App\Services\User\AccountDeletionService;
 use App\Services\User\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,8 +48,16 @@ class ProfileController extends Controller
     {
         $request->validate(['password' => ['required', 'string']]);
 
-        $this->profileService->deleteAccount($request->user(), $request->validated('password'));
+        $deletion = $this->profileService->deleteAccount($request->user(), $request->validated('password'));
 
-        return new JsonResponse(['message' => 'Account deleted successfully.']);
+        $blocked = $deletion->status === AccountDeletionRequest::STATUS_BLOCKED;
+
+        return new JsonResponse([
+            'data' => new AccountDeletionRequestResource($deletion),
+            'blocked_reasons' => $blocked ? $this->profileService->deletionBlockReasons($request->user()) : [],
+            'message' => $blocked
+                ? 'The account cannot be deleted while it has live obligations.'
+                : 'Deletion requested. Your account will be anonymized after '.AccountDeletionService::GRACE_DAYS.' days unless you cancel.',
+        ], $blocked ? 422 : 202);
     }
 }

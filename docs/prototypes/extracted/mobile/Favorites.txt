@@ -1,0 +1,1 @@
+المفضلة | {{ t.label }} | {{ it.title }} | {{ it.sub }} | {{ it.price }}

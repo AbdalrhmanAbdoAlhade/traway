@@ -24,7 +24,9 @@ class OrganizationApplicationController extends Controller
 
         $applications = $this->applicationService->list(
             $request->user(),
-            $request->query('status')
+            $request->query('status'),
+            $request->query('type'),
+            (int) $request->integer('per_page', 20),
         );
 
         return OrganizationApplicationResource::collection($applications);
@@ -32,10 +34,7 @@ class OrganizationApplicationController extends Controller
 
     public function store(StoreOrganizationApplicationRequest $request): JsonResponse
     {
-        $application = $this->applicationService->submit(
-            $request->user(),
-            $request->validated()
-        );
+        $application = $this->applicationService->submit($request->validated());
 
         return (new OrganizationApplicationResource($application))
             ->response()
@@ -53,9 +52,18 @@ class OrganizationApplicationController extends Controller
     {
         $this->authorize('review', $application);
 
-        $this->applicationService->approve($application, $request->user());
+        $result = $this->applicationService->approve($request->user(), $application);
 
-        return new JsonResponse(['message' => 'Application approved successfully.']);
+        return new JsonResponse([
+            'message' => 'Application approved. Send the activation link to the applicant.',
+            'data' => [
+                'organization_id' => $result['organization']->getKey(),
+                'activation_token' => $result['activation_token'],
+                'activation_url' => rtrim((string) config('traway.frontend_url'), '/')
+                    .'/partner/activate?token='.$result['activation_token'],
+                'expires_at' => $application->refresh()->activation_expires_at?->toISOString(),
+            ],
+        ]);
     }
 
     public function reject(ReviewApplicationRequest $request, OrganizationApplication $application): JsonResponse
@@ -63,11 +71,40 @@ class OrganizationApplicationController extends Controller
         $this->authorize('review', $application);
 
         $this->applicationService->reject(
-            $application,
             $request->user(),
-            $request->validated('rejection_reason')
+            $application,
+            (string) $request->validated('rejection_reason')
         );
 
         return new JsonResponse(['message' => 'Application rejected.']);
+    }
+
+    /**
+     * Public activation of an approved application. Creates the owner account
+     * when the contact email has no account yet and activates the organization.
+     */
+    public function activate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string', 'size:64'],
+            'name' => ['nullable', 'string', 'max:255'],
+            'password' => ['nullable', 'string', 'min:8', 'max:255'],
+        ]);
+
+        $membership = $this->applicationService->activate(
+            $validated['token'],
+            array_filter([
+                'name' => $validated['name'] ?? null,
+                'password' => $validated['password'] ?? null,
+            ], fn ($value) => $value !== null),
+        );
+
+        return new JsonResponse([
+            'message' => 'Organization activated. You can now sign in.',
+            'data' => [
+                'organization_id' => $membership->organization_id,
+                'user_id' => $membership->user_id,
+            ],
+        ]);
     }
 }

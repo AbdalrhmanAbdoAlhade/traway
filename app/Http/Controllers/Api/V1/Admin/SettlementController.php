@@ -3,140 +3,167 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Settlement;
+use App\Http\Resources\SettlementPeriodResource;
+use App\Models\Organization;
+use App\Models\PayoutRequest;
+use App\Models\SettlementPeriod;
 use App\Services\Finance\SettlementService;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettlementController extends Controller
 {
-    public function __construct(private SettlementService $settlements)
-    {
-    }
+    private const STATUSES = [
+        SettlementPeriod::STATUS_PENDING,
+        SettlementPeriod::STATUS_RESERVED,
+        SettlementPeriod::STATUS_PROCESSING,
+        SettlementPeriod::STATUS_TRANSFERRED,
+        SettlementPeriod::STATUS_FAILED,
+        SettlementPeriod::STATUS_NO_PAYOUT,
+        SettlementPeriod::STATUS_CANCELLED,
+    ];
 
-    public function index(Request $request): JsonResponse
+    public function __construct(private readonly SettlementService $settlements) {}
+
+    public function index(Request $request): AnonymousResourceCollection
     {
         $validated = $request->validate([
-            'status'          => ['nullable', 'string', 'in:pending,processing,paid,failed,cancelled'],
-            'organization_id' => ['nullable', 'integer', 'exists:organizations,id'],
-            'period_start'    => ['nullable', 'date'],
-            'period_end'      => ['nullable', 'date'],
-            'per_page'        => ['nullable', 'integer', 'min:1', 'max:100'],
+            'status' => ['sometimes', Rule::in(self::STATUSES)],
+            'organization_id' => ['sometimes', 'integer', 'exists:organizations,id'],
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $query = Settlement::query()->with('organization:id,name,type');
+        $query = $this->settlements->adminQuery($validated);
 
-        // ── Tenant scoping: platform_super_admin → كل التسويات. غيره → تنظيمه فقط.
-        $user = $request->user();
-        if (! $user->hasRole('platform_super_admin')) {
-            $orgId = $user->memberships()->where('status', 'active')->value('organization_id');
-            if (! $orgId) {
-                return response()->json(['data' => [], 'meta' => ['total' => 0]], 200);
-            }
-            $query->where('organization_id', $orgId);
-        } elseif (! empty($validated['organization_id'])) {
-            $query->where('organization_id', $validated['organization_id']);
-        }
-
-        if (! empty($validated['status'])) {
-            $query->where('status', $validated['status']);
-        }
-        if (! empty($validated['period_start'])) {
-            $query->where('period_start', '>=', $validated['period_start']);
-        }
-        if (! empty($validated['period_end'])) {
-            $query->where('period_end', '<=', $validated['period_end']);
-        }
-
-        return response()->json(
-            $query->orderByDesc('period_end')->orderByDesc('id')
-                ->paginate($validated['per_page'] ?? 20)
+        return SettlementPeriodResource::collection(
+            $this->settlements->paginate($query, $validated['per_page'] ?? 20)
         );
     }
 
-    public function show(Request $request, Settlement $settlement): JsonResponse
+    public function kpis(Request $request): JsonResponse
     {
-        $user = $request->user();
-        if (! $user->hasRole('platform_super_admin')) {
-            $orgId = $user->memberships()->where('status', 'active')->value('organization_id');
-            if (! $orgId || $settlement->organization_id !== $orgId) {
-                abort(404);
+        $validated = $request->validate([
+            'status' => ['sometimes', Rule::in(self::STATUSES)],
+            'organization_id' => ['sometimes', 'integer', 'exists:organizations,id'],
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+
+        return response()->json([
+            'data' => $this->settlements->adminKpis($this->settlements->adminQuery($validated)),
+        ]);
+    }
+
+    public function show(SettlementPeriod $settlement): SettlementPeriodResource
+    {
+        return new SettlementPeriodResource(
+            $settlement->load([
+                'organization:id,name,type',
+                'payoutRequest:id,reference,status,transferred_at',
+                'items.entry',
+            ])
+        );
+    }
+
+    public function compute(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'organization_id' => ['required', 'integer', 'exists:organizations,id'],
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $organization = Organization::query()->findOrFail((int) $validated['organization_id']);
+
+        $period = $this->settlements->computeForDate(
+            $organization,
+            CarbonImmutable::parse($validated['date']),
+            $request->user(),
+        );
+
+        return (new SettlementPeriodResource($period))->response()->setStatusCode(201);
+    }
+
+    public function recompute(Request $request, SettlementPeriod $settlement): SettlementPeriodResource
+    {
+        return new SettlementPeriodResource($this->settlements->recompute($settlement));
+    }
+
+    public function submit(Request $request, SettlementPeriod $settlement): SettlementPeriodResource
+    {
+        return new SettlementPeriodResource($this->settlements->submit($settlement, $request->user()));
+    }
+
+    public function markTransferred(Request $request, SettlementPeriod $settlement): SettlementPeriodResource
+    {
+        $validated = $request->validate([
+            'bank_reference' => ['nullable', 'string', 'max:100'],
+            'receipt' => ['nullable', 'file', 'max:'.(int) config('traway.uploads.max_kb', 10240), 'mimes:pdf,jpg,jpeg,png'],
+        ]);
+
+        $path = $request->hasFile('receipt')
+            ? $request->file('receipt')->store('payout-receipts/'.$settlement->getKey(), 'local')
+            : null;
+
+        $period = SettlementPeriod::query()->findOrFail($settlement->getKey());
+
+        if ($period->payout_request_id === null) {
+            abort(422, 'This settlement has no payout request.');
+        }
+
+        $payout = PayoutRequest::query()->findOrFail($period->payout_request_id);
+
+        $this->settlements->markPayoutTransferred(
+            $payout,
+            $request->user(),
+            $validated['bank_reference'] ?? null,
+            $path,
+        );
+
+        return new SettlementPeriodResource($period->refresh());
+    }
+
+    public function markFailed(Request $request, SettlementPeriod $settlement): SettlementPeriodResource
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        return new SettlementPeriodResource(
+            $this->settlements->markFailed($settlement, $request->user(), $validated['reason'])
+        );
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'status' => ['sometimes', Rule::in(self::STATUSES)],
+            'organization_id' => ['sometimes', 'integer', 'exists:organizations,id'],
+            'from' => ['sometimes', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+
+        $columns = $this->settlements->exportColumns(true);
+        $rows = $this->settlements->exportRows($this->settlements->adminQuery($validated), true);
+
+        return response()->streamDownload(function () use ($columns, $rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $columns);
+
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(
+                    fn ($v) => is_string($v) && $v !== '' && in_array($v[0], ['=', '+', '-', '@'], true) ? "'".$v : $v,
+                    $row
+                ));
             }
-        }
 
-        $settlement->load(['organization:id,name,type', 'items.ledgerEntry']);
-
-        return response()->json(['data' => $settlement]);
-    }
-
-    public function currentPeriod(): JsonResponse
-    {
-        $period = $this->settlements->currentPeriod();
-
-        return response()->json([
-            'data' => [
-                'period_start' => $period['start']->toDateString(),
-                'period_end'   => $period['end']->toDateString(),
-                'label'        => $period['label'],
-            ],
-        ]);
-    }
-
-    public function generate(Request $request): JsonResponse
-    {
-        // فقط platform_super_admin يقدر يولّد
-        if (! $request->user()->hasRole('platform_super_admin')) {
-            abort(403, 'Only platform administrators can generate settlements.');
-        }
-
-        $validated = $request->validate([
-            'organization_id' => ['nullable', 'integer', 'exists:organizations,id'],
-            'period_start'    => ['required', 'date'],
-            'period_end'      => ['required', 'date', 'after_or_equal:period_start'],
-        ]);
-
-        $start = Carbon::parse($validated['period_start']);
-        $end   = Carbon::parse($validated['period_end']);
-
-        if (! empty($validated['organization_id'])) {
-            return response()->json([
-                'data' => $this->settlements->generateForOrganization(
-                    (int) $validated['organization_id'], $start, $end
-                ),
-            ], 201);
-        }
-
-        $results = $this->settlements->generateForAllOrganizations($start, $end);
-
-        return response()->json([
-            'generated' => $results->whereInstanceOf(Settlement::class)->count(),
-            'failed'    => $results->whereNotInstanceOf(Settlement::class)->count(),
-            'data'      => $results->values(),
-        ], 201);
-    }
-
-    public function markPaid(Request $request, Settlement $settlement): JsonResponse
-    {
-        if (! $request->user()->hasRole('platform_super_admin')) {
-            abort(403, 'Only platform administrators can mark settlements as paid.');
-        }
-
-        $validated = $request->validate([
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        return response()->json([
-            'data' => $this->settlements->markPaid($settlement, $validated['notes'] ?? null),
-        ]);
-    }
-
-    public function cancel(Request $request, Settlement $settlement): JsonResponse
-    {
-        if (! $request->user()->hasRole('platform_super_admin')) {
-            abort(403, 'Only platform administrators can cancel settlements.');
-        }
-
-        return response()->json(['data' => $this->settlements->cancel($settlement)]);
+            fclose($out);
+        }, 'settlements-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

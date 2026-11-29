@@ -2,15 +2,18 @@
 
 namespace App\Services\Finance;
 
+use App\Events\Finance\SettlementTransferred;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Organization;
 use App\Models\OrganizationDocument;
 use App\Models\PartnerLedgerEntry;
 use App\Models\PayoutAccount;
+use App\Models\PayoutItem;
 use App\Models\PayoutRequest;
-use App\Models\SettlementPeriod;
 use App\Models\SettlementItem;
+use App\Models\SettlementPeriod;
 use App\Models\User;
+use App\Services\Support\NotificationService;
 use Carbon\CarbonImmutable;
 use Generator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -27,9 +30,23 @@ use Illuminate\Support\Str;
  * set of entries, and a payout request is the transfer of money already due.
  * A transferred period is never reopened; corrections post new ledger entries
  * that the next period claims.
+ *
+ * Payout lifecycle (maker-checker):
+ *
+ *   requested -> approved -> processing -> transferred
+ *        |            |            |
+ *        v            v            v
+ *    cancelled    rejected       failed
+ *
+ * A settlement period is reserved by exactly one active payout. Rejection,
+ * cancellation and failure release the reservation so the period can be paid
+ * again; nothing is ever double-allocated.
  */
 class SettlementService
 {
+    public function __construct(
+        private readonly NotificationService $notifications) {}
+
     /*
     |--------------------------------------------------------------------------
     | Windows
@@ -111,6 +128,8 @@ class SettlementService
                 throw new BusinessRuleException('Only a pending or failed settlement can be recomputed.');
             }
 
+            $this->assertNoActiveReservation($locked);
+
             // The carry-forward chain makes an older period immutable once a newer one exists.
             $hasLater = SettlementPeriod::query()
                 ->where('organization_id', $locked->organization_id)
@@ -186,13 +205,13 @@ class SettlementService
 
     /*
     |--------------------------------------------------------------------------
-    | Lifecycle: submit -> transfer | fail
+    | Payout lifecycle
     |--------------------------------------------------------------------------
     */
 
     /**
-     * Starts the transfer: creates a manual payout request and freezes the period.
-     * Platform staff execute the transfer outside Traway (gateway payouts are unverified).
+     * Reserve one settlement period and open a payout request. The request is
+     * NOT approved: a second operator must approve it.
      */
     public function submit(SettlementPeriod $period, User $actor): SettlementPeriod
     {
@@ -200,126 +219,380 @@ class SettlementService
             $locked = SettlementPeriod::query()->lockForUpdate()->findOrFail($period->getKey());
 
             if (! $locked->isOpen()) {
-                throw new BusinessRuleException('Only a pending or failed settlement can be submitted for transfer.');
+                throw new BusinessRuleException('Only a pending or failed settlement can be submitted for payout.');
             }
 
-            if ($locked->due_cents < 1) {
+            if ((int) $locked->due_cents < 1) {
                 throw new BusinessRuleException('There is nothing to transfer for this settlement.');
             }
 
-            $organization = Organization::query()->findOrFail($locked->organization_id);
+            $this->assertNoActiveReservation($locked);
+
+            $organization = Organization::query()->lockForUpdate()->findOrFail($locked->organization_id);
             $account = $this->assertPayoutEligible($organization);
 
-            $payout = PayoutRequest::create([
-                'reference' => $this->newPayoutReference(),
-                'organization_id' => $organization->getKey(),
-                'payout_account_id' => $account->getKey(),
-                'amount_cents' => $locked->due_cents,
-                'status' => PayoutRequest::STATUS_PROCESSING,
-                'method' => PayoutRequest::METHOD_MANUAL,
-                'requested_by' => $actor->getKey(),
-            ]);
-
-            $payout->statusHistories()->create([
-                'from_status' => null,
-                'to_status' => PayoutRequest::STATUS_PROCESSING,
-                'actor_user_id' => $actor->getKey(),
-                'note' => 'Settlement '.$this->label($locked),
+            $payout = $this->openPayout($organization, $account, $actor, [
+                ['period' => $locked, 'amount_cents' => (int) $locked->due_cents],
             ]);
 
             $locked->forceFill([
-                'status' => SettlementPeriod::STATUS_PROCESSING,
+                'status' => SettlementPeriod::STATUS_RESERVED,
                 'payout_request_id' => $payout->getKey(),
                 'submitted_at' => now(),
                 'failure_reason' => null,
             ])->save();
 
+            $locked->statusHistories()->create([
+                'from_status' => null,
+                'to_status' => SettlementPeriod::STATUS_RESERVED,
+                'actor_user_id' => $actor->getKey(),
+                'note' => 'Reserved by payout '.$payout->reference,
+            ]);
+
+            return $locked->refresh()->load('payoutRequest');
+        });
+    }
+
+    /**
+     * Partner-initiated on-demand payout across several available periods.
+     *
+     * @param  array<int, int>  $settlementIds
+     */
+    public function requestPayout(Organization $organization, User $actor, array $settlementIds): PayoutRequest
+    {
+        return DB::transaction(function () use ($organization, $actor, $settlementIds) {
+            $organization = Organization::query()->lockForUpdate()->findOrFail($organization->getKey());
+            $account = $this->assertPayoutEligible($organization);
+
+            $ids = array_values(array_unique(array_map('intval', $settlementIds)));
+
+            if ($ids === []) {
+                throw new BusinessRuleException('Select at least one settlement period to pay out.');
+            }
+
+            $periods = SettlementPeriod::query()
+                ->where('organization_id', $organization->getKey())
+                ->whereIn('id', $ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($periods->count() !== count($ids)) {
+                throw new BusinessRuleException('One of the selected settlements does not belong to this organization.');
+            }
+
+            $items = [];
+
+            foreach ($periods as $period) {
+                if (! $period->isAvailableForPayout()) {
+                    throw new BusinessRuleException('Settlement '.$period->id.' is not available for payout.');
+                }
+
+                $items[] = ['period' => $period, 'amount_cents' => (int) $period->due_cents];
+            }
+
+            $payout = $this->openPayout($organization, $account, $actor, $items);
+
+            foreach ($periods as $period) {
+                $period->forceFill([
+                    'status' => SettlementPeriod::STATUS_RESERVED,
+                    'payout_request_id' => $payout->getKey(),
+                    'submitted_at' => now(),
+                    'failure_reason' => null,
+                ])->save();
+
+                $period->statusHistories()->create([
+                    'from_status' => null,
+                    'to_status' => SettlementPeriod::STATUS_RESERVED,
+                    'actor_user_id' => $actor->getKey(),
+                    'note' => 'Reserved by payout '.$payout->reference,
+                ]);
+            }
+
+            $this->notifications->sendToPlatformStaff(
+                'payout_ready',
+                'Payout requested',
+                $organization->name.' requested a payout of '.$this->money((int) $payout->amount_cents).'.',
+                [
+                    'payout_id' => $payout->getKey(),
+                    'reference' => $payout->reference,
+                    'target' => ['screen' => 'AdminFinance', 'id' => $payout->getKey()],
+                ],
+            );
+
+            return $payout->load('items');
+        });
+    }
+
+    public function approvePayout(PayoutRequest $payout, User $approver): PayoutRequest
+    {
+        return DB::transaction(function () use ($payout, $approver) {
+            $locked = PayoutRequest::query()->lockForUpdate()->findOrFail($payout->getKey());
+
+            if ($locked->status !== PayoutRequest::STATUS_REQUESTED) {
+                throw new BusinessRuleException('Only a requested payout can be approved.');
+            }
+
+            if ($locked->requested_by !== null && (int) $locked->requested_by === (int) $approver->getKey()) {
+                throw new BusinessRuleException('The requester cannot approve their own payout.');
+            }
+
+            // BR-101: eligibility is re-checked at approval, not only at request.
+            $this->assertPayoutEligible(
+                Organization::query()->findOrFail($locked->organization_id)
+            );
+
+            $from = $locked->status;
+            $locked->forceFill([
+                'status' => PayoutRequest::STATUS_APPROVED,
+                'approved_by' => $approver->getKey(),
+                'approved_at' => now(),
+            ])->save();
+
+            $locked->statusHistories()->create([
+                'from_status' => $from,
+                'to_status' => PayoutRequest::STATUS_APPROVED,
+                'actor_user_id' => $approver->getKey(),
+            ]);
+
+            return $locked->refresh();
+        });
+    }
+
+    public function rejectPayout(PayoutRequest $payout, User $actor, string $reason): PayoutRequest
+    {
+        return DB::transaction(function () use ($payout, $actor, $reason) {
+            $locked = PayoutRequest::query()->lockForUpdate()->findOrFail($payout->getKey());
+
+            if (! in_array($locked->status, [PayoutRequest::STATUS_REQUESTED, PayoutRequest::STATUS_APPROVED], true)) {
+                throw new BusinessRuleException('Only a payout that has not started processing can be rejected.');
+            }
+
+            $from = $locked->status;
+            $locked->forceFill([
+                'status' => PayoutRequest::STATUS_REJECTED,
+                'rejected_by' => $actor->getKey(),
+                'rejected_at' => now(),
+                'rejection_reason' => $reason,
+            ])->save();
+
+            $locked->statusHistories()->create([
+                'from_status' => $from,
+                'to_status' => PayoutRequest::STATUS_REJECTED,
+                'actor_user_id' => $actor->getKey(),
+                'note' => $reason,
+            ]);
+
+            $this->releaseReservations($locked, 'pending', $reason);
+
             return $locked->refresh();
         });
     }
 
     /**
-     * The only closure of a period (BR-099). Posts the negative payout entry so
-     * SUM(ledger) reflects the money that left.
+     * The transfer has started (gateway call or manual bank instruction).
      */
-    public function markTransferred(SettlementPeriod $period, User $actor, ?string $providerPayoutId = null): SettlementPeriod
+    public function startPayoutProcessing(PayoutRequest $payout, User $actor, ?string $providerPayoutId = null): PayoutRequest
     {
-        return DB::transaction(function () use ($period, $actor, $providerPayoutId) {
-            $locked = SettlementPeriod::query()->lockForUpdate()->findOrFail($period->getKey());
+        return DB::transaction(function () use ($payout, $actor, $providerPayoutId) {
+            $locked = PayoutRequest::query()->lockForUpdate()->findOrFail($payout->getKey());
 
-            if ($locked->status !== SettlementPeriod::STATUS_PROCESSING || $locked->payout_request_id === null) {
-                throw new BusinessRuleException('Only a settlement being processed can be marked as transferred.');
+            if ($locked->status !== PayoutRequest::STATUS_APPROVED) {
+                throw new BusinessRuleException('Only an approved payout can start processing.');
             }
 
-            $payout = PayoutRequest::query()->lockForUpdate()->findOrFail($locked->payout_request_id);
+            // BR-101: documents/account must still be valid when money is sent.
+            $this->assertPayoutEligible(
+                Organization::query()->findOrFail($locked->organization_id)
+            );
 
-            $payout->forceFill([
-                'status' => PayoutRequest::STATUS_TRANSFERRED,
+            $from = $locked->status;
+            $locked->forceFill([
+                'status' => PayoutRequest::STATUS_PROCESSING,
                 'processed_by' => $actor->getKey(),
-                'transferred_at' => now(),
+                'processing_at' => now(),
                 'provider_payout_id' => $providerPayoutId,
             ])->save();
 
-            $payout->statusHistories()->create([
-                'from_status' => PayoutRequest::STATUS_PROCESSING,
+            $locked->statusHistories()->create([
+                'from_status' => $from,
+                'to_status' => PayoutRequest::STATUS_PROCESSING,
+                'actor_user_id' => $actor->getKey(),
+            ]);
+
+            $this->eachReservedPeriod($locked, function (SettlementPeriod $period) use ($actor) {
+                $from = $period->status;
+                $period->forceFill(['status' => SettlementPeriod::STATUS_PROCESSING])->save();
+                $period->statusHistories()->create([
+                    'from_status' => $from,
+                    'to_status' => SettlementPeriod::STATUS_PROCESSING,
+                    'actor_user_id' => $actor->getKey(),
+                ]);
+            });
+
+            return $locked->refresh();
+        });
+    }
+
+    /**
+     * The only closure of a payout (BR-099). Requires evidence that the money
+     * actually left; posts the negative ledger entry so SUM(ledger) reflects it.
+     */
+    public function markPayoutTransferred(
+        PayoutRequest $payout,
+        User $actor,
+        ?string $bankReference = null,
+        ?string $receiptPath = null,
+    ): PayoutRequest {
+        return DB::transaction(function () use ($payout, $actor, $bankReference, $receiptPath) {
+            $locked = PayoutRequest::query()->lockForUpdate()->findOrFail($payout->getKey());
+
+            if ($locked->status !== PayoutRequest::STATUS_PROCESSING) {
+                throw new BusinessRuleException('Only a payout in processing can be marked as transferred.');
+            }
+
+            if ($bankReference === null && $receiptPath === null && $locked->provider_payout_id === null) {
+                throw new BusinessRuleException('A bank reference, receipt or provider payout id is required to confirm a transfer.');
+            }
+
+            $from = $locked->status;
+            $locked->forceFill([
+                'status' => PayoutRequest::STATUS_TRANSFERRED,
+                'confirmed_by' => $actor->getKey(),
+                'confirmed_at' => now(),
+                'transferred_at' => now(),
+                'bank_reference' => $bankReference ?? $locked->bank_reference,
+                'receipt_path' => $receiptPath ?? $locked->receipt_path,
+            ])->save();
+
+            $locked->statusHistories()->create([
+                'from_status' => $from,
                 'to_status' => PayoutRequest::STATUS_TRANSFERRED,
                 'actor_user_id' => $actor->getKey(),
+                'note' => $bankReference,
             ]);
 
             PartnerLedgerEntry::create([
                 'organization_id' => $locked->organization_id,
-                'entry_key' => 'payout:'.$payout->getKey(),
+                'entry_key' => 'payout:'.$locked->getKey(),
                 'type' => PartnerLedgerEntry::TYPE_PAYOUT,
-                'amount_cents' => -1 * (int) $locked->due_cents,
-                'payout_request_id' => $payout->getKey(),
-                'description' => 'Settlement '.$this->label($locked),
+                'amount_cents' => -1 * (int) $locked->amount_cents,
+                'payout_request_id' => $locked->getKey(),
+                'description' => 'Payout '.$locked->reference,
                 'created_by' => $actor->getKey(),
             ]);
 
-            $locked->forceFill([
-                'status' => SettlementPeriod::STATUS_TRANSFERRED,
-                'transferred_at' => now(),
-            ])->save();
+            $this->eachReservedPeriod($locked, function (SettlementPeriod $period) use ($actor) {
+                $from = $period->status;
+                $period->forceFill([
+                    'status' => SettlementPeriod::STATUS_TRANSFERRED,
+                    'transferred_at' => now(),
+                ])->save();
+                $period->statusHistories()->create([
+                    'from_status' => $from,
+                    'to_status' => SettlementPeriod::STATUS_TRANSFERRED,
+                    'actor_user_id' => $actor->getKey(),
+                ]);
+            });
+
+            DB::afterCommit(fn () => event(new SettlementTransferred($locked)));
 
             return $locked->refresh();
         });
     }
 
-    /**
-     * Items stay linked so the failed numbers remain visible; the period can be
-     * recomputed or submitted again, which creates a new payout request.
-     */
-    public function markFailed(SettlementPeriod $period, User $actor, string $reason): SettlementPeriod
+    public function markPayoutFailed(PayoutRequest $payout, User $actor, string $reason): PayoutRequest
     {
-        return DB::transaction(function () use ($period, $actor, $reason) {
-            $locked = SettlementPeriod::query()->lockForUpdate()->findOrFail($period->getKey());
+        return DB::transaction(function () use ($payout, $actor, $reason) {
+            $locked = PayoutRequest::query()->lockForUpdate()->findOrFail($payout->getKey());
 
-            if ($locked->status !== SettlementPeriod::STATUS_PROCESSING || $locked->payout_request_id === null) {
-                throw new BusinessRuleException('Only a settlement being processed can be marked as failed.');
+            if ($locked->status !== PayoutRequest::STATUS_PROCESSING) {
+                throw new BusinessRuleException('Only a payout in processing can be marked as failed.');
             }
 
-            $payout = PayoutRequest::query()->lockForUpdate()->findOrFail($locked->payout_request_id);
-
-            $payout->forceFill([
+            $from = $locked->status;
+            $locked->forceFill([
                 'status' => PayoutRequest::STATUS_FAILED,
                 'processed_by' => $actor->getKey(),
                 'failure_reason' => $reason,
             ])->save();
 
-            $payout->statusHistories()->create([
-                'from_status' => PayoutRequest::STATUS_PROCESSING,
+            $locked->statusHistories()->create([
+                'from_status' => $from,
                 'to_status' => PayoutRequest::STATUS_FAILED,
                 'actor_user_id' => $actor->getKey(),
                 'note' => $reason,
             ]);
 
-            $locked->forceFill([
-                'status' => SettlementPeriod::STATUS_FAILED,
-                'failure_reason' => $reason,
-            ])->save();
+            $this->releaseReservations($locked, 'failed', $reason);
 
             return $locked->refresh();
         });
+    }
+
+    public function cancelPayout(PayoutRequest $payout, User $actor, string $reason): PayoutRequest
+    {
+        return DB::transaction(function () use ($payout, $actor, $reason) {
+            $locked = PayoutRequest::query()->lockForUpdate()->findOrFail($payout->getKey());
+
+            if (! in_array($locked->status, [PayoutRequest::STATUS_REQUESTED, PayoutRequest::STATUS_APPROVED], true)) {
+                throw new BusinessRuleException('Only a payout that has not started processing can be cancelled.');
+            }
+
+            $from = $locked->status;
+            $locked->forceFill([
+                'status' => PayoutRequest::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+            ])->save();
+
+            $locked->statusHistories()->create([
+                'from_status' => $from,
+                'to_status' => PayoutRequest::STATUS_CANCELLED,
+                'actor_user_id' => $actor->getKey(),
+                'note' => $reason,
+            ]);
+
+            $this->releaseReservations($locked, 'pending', $reason);
+
+            return $locked->refresh();
+        });
+    }
+
+    /**
+     * Convenience wrappers used by settlement-oriented screens.
+     */
+    public function markTransferred(SettlementPeriod $period, User $actor, ?string $providerPayoutId = null): SettlementPeriod
+    {
+        $period = SettlementPeriod::query()->findOrFail($period->getKey());
+
+        if ($period->payout_request_id === null) {
+            throw new BusinessRuleException('This settlement has no payout request.');
+        }
+
+        $payout = PayoutRequest::query()->findOrFail($period->payout_request_id);
+
+        // The provider id is transfer evidence, not a receipt path.
+        if ($providerPayoutId !== null) {
+            $payout->forceFill(['provider_payout_id' => $providerPayoutId])->save();
+        }
+
+        $this->markPayoutTransferred($payout, $actor);
+
+        return $period->refresh();
+    }
+
+    public function markFailed(SettlementPeriod $period, User $actor, string $reason): SettlementPeriod
+    {
+        $period = SettlementPeriod::query()->findOrFail($period->getKey());
+
+        if ($period->payout_request_id === null) {
+            throw new BusinessRuleException('This settlement has no payout request.');
+        }
+
+        $this->markPayoutFailed(PayoutRequest::query()->findOrFail($period->payout_request_id), $actor, $reason);
+
+        return $period->refresh();
     }
 
     /*
@@ -355,6 +628,25 @@ class SettlementService
         return $this->applyFilters($query, $filters);
     }
 
+    /**
+     * @param  array{status?:string,from?:string,to?:string,organization_id?:int}  $filters
+     */
+    public function payoutQuery(array $filters = []): Builder
+    {
+        $query = PayoutRequest::query()
+            ->with(['organization:id,name,type', 'payoutAccount', 'items']);
+
+        if (! empty($filters['organization_id'])) {
+            $query->where('organization_id', (int) $filters['organization_id']);
+        }
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        return $query;
+    }
+
     public function paginate(Builder $query, int $perPage = 20): LengthAwarePaginator
     {
         return $query->orderByDesc('period_start')->orderByDesc('id')->paginate(min(max($perPage, 1), 100));
@@ -373,7 +665,7 @@ class SettlementService
                 'COALESCE(SUM(sales_cents), 0) as sales, '
                 .'COALESCE(SUM(commission_cents), 0) as commission, '
                 ."COALESCE(SUM(CASE WHEN status = 'pending' THEN due_cents ELSE 0 END), 0) as pending_due, "
-                ."COALESCE(SUM(CASE WHEN status = 'processing' THEN due_cents ELSE 0 END), 0) as processing_due, "
+                ."COALESCE(SUM(CASE WHEN status IN ('reserved','processing') THEN due_cents ELSE 0 END), 0) as processing_due, "
                 ."COALESCE(SUM(CASE WHEN status = 'failed' THEN due_cents ELSE 0 END), 0) as failed_due, "
                 ."COALESCE(SUM(CASE WHEN status = 'transferred' THEN due_cents ELSE 0 END), 0) as transferred"
             )
@@ -413,6 +705,7 @@ class SettlementService
             ->forOrganization($organization)
             ->whereIn('status', [
                 SettlementPeriod::STATUS_PENDING,
+                SettlementPeriod::STATUS_RESERVED,
                 SettlementPeriod::STATUS_PROCESSING,
                 SettlementPeriod::STATUS_FAILED,
             ])->sum('due_cents');
@@ -523,7 +816,7 @@ class SettlementService
         $start = $window['start']->toDateString();
         $end = $window['end']->toDateString();
 
-        return DB::transaction(function () use ($organization, $window, $start, $end) {
+        return DB::transaction(function () use ($organization, $start, $end) {
             // Serializes concurrent computes for one partner.
             Organization::query()->whereKey($organization->getKey())->lockForUpdate()->firstOrFail();
 
@@ -641,12 +934,105 @@ class SettlementService
             'failure_reason' => null,
             'computed_at' => now(),
             // A period with nothing payable closes immediately; a negative result is carried forward.
-            'status' => $nothingToPay ? SettlementPeriod::STATUS_TRANSFERRED : SettlementPeriod::STATUS_PENDING,
+            'status' => $nothingToPay ? SettlementPeriod::STATUS_NO_PAYOUT : SettlementPeriod::STATUS_PENDING,
             'submitted_at' => $nothingToPay ? now() : null,
-            'transferred_at' => $nothingToPay ? now() : null,
+            'transferred_at' => null,
         ])->save();
 
         return $period->refresh();
+    }
+
+    /**
+     * @param  array<int, array{period: SettlementPeriod, amount_cents: int}>  $items
+     */
+    private function openPayout(Organization $organization, PayoutAccount $account, User $actor, array $items): PayoutRequest
+    {
+        $total = array_sum(array_map(fn (array $item) => (int) $item['amount_cents'], $items));
+
+        if ($total < 1) {
+            throw new BusinessRuleException('A payout must be greater than zero.');
+        }
+
+        $payout = PayoutRequest::create([
+            'reference' => $this->newPayoutReference(),
+            'organization_id' => $organization->getKey(),
+            'payout_account_id' => $account->getKey(),
+            'amount_cents' => $total,
+            'currency' => $account->currency,
+            'status' => PayoutRequest::STATUS_REQUESTED,
+            'method' => PayoutRequest::METHOD_MANUAL,
+            'requested_by' => $actor->getKey(),
+            'requested_at' => now(),
+        ]);
+
+        foreach ($items as $item) {
+            PayoutItem::create([
+                'payout_request_id' => $payout->getKey(),
+                'settlement_period_id' => $item['period']->getKey(),
+                'amount_cents' => (int) $item['amount_cents'],
+                'active_settlement_period_id' => $item['period']->getKey(),
+            ]);
+        }
+
+        $payout->statusHistories()->create([
+            'from_status' => null,
+            'to_status' => PayoutRequest::STATUS_REQUESTED,
+            'actor_user_id' => $actor->getKey(),
+            'note' => 'Payout requested for '.count($items).' settlement period(s)',
+        ]);
+
+        return $payout;
+    }
+
+    /**
+     * Apply a terminal payout state to its settlement periods and release the
+     * one-active-payout reservation.
+     */
+    private function releaseReservations(PayoutRequest $payout, string $periodStatus, string $reason): void
+    {
+        $payout->items()->whereNotNull('active_settlement_period_id')->get()->each(function (PayoutItem $item) {
+            $item->release();
+        });
+
+        SettlementPeriod::query()
+            ->whereIn('id', $payout->items()->pluck('settlement_period_id'))
+            ->lockForUpdate()
+            ->get()
+            ->each(function (SettlementPeriod $period) use ($periodStatus, $reason) {
+                $from = $period->status;
+                $period->forceFill([
+                    'status' => $periodStatus,
+                    'payout_request_id' => null,
+                    'failure_reason' => $periodStatus === 'failed' ? $reason : null,
+                ])->save();
+
+                $period->statusHistories()->create([
+                    'from_status' => $from,
+                    'to_status' => $periodStatus,
+                    'note' => $reason,
+                ]);
+            });
+    }
+
+    private function eachReservedPeriod(PayoutRequest $payout, callable $callback): void
+    {
+        SettlementPeriod::query()
+            ->whereIn('id', $payout->items()->pluck('settlement_period_id'))
+            ->lockForUpdate()
+            ->get()
+            ->each($callback);
+    }
+
+    private function assertNoActiveReservation(SettlementPeriod $period): void
+    {
+        $reserved = PayoutItem::query()
+            ->where('settlement_period_id', $period->getKey())
+            ->whereNotNull('active_settlement_period_id')
+            ->exists();
+
+        if ($reserved) {
+            throw new BusinessRuleException('This settlement is reserved by an active payout.');
+        }
     }
 
     /**
@@ -672,7 +1058,7 @@ class SettlementService
      * BR-101: expired or unverified legal documents block payouts. Returns the
      * verified default payout account.
      */
-    private function assertPayoutEligible(Organization $organization): PayoutAccount
+    public function assertPayoutEligible(Organization $organization): PayoutAccount
     {
         if ($organization->status !== Organization::STATUS_ACTIVE) {
             throw new BusinessRuleException('Payouts are blocked while the organization is not active.');
@@ -749,12 +1135,6 @@ class SettlementService
         } while (PayoutRequest::query()->where('reference', $reference)->exists());
 
         return $reference;
-    }
-
-    private function label(SettlementPeriod $period): string
-    {
-        return CarbonImmutable::parse($period->period_start)->toDateString()
-            .' to '.CarbonImmutable::parse($period->period_end)->subDay()->toDateString();
     }
 
     private function money(int $cents): string

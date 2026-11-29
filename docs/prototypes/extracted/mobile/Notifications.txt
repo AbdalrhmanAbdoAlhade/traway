@@ -1,0 +1,1 @@
+الإشعارات | قراءة الكل | {{ t.label }} | {{ n.headLabel }} | {{ n.title }} | {{ n.body }} | {{ n.time }}

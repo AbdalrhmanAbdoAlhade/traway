@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Organization;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Membership\GrantPermissionRequest;
+use App\Http\Requests\Membership\UpdateMemberRequest;
 use App\Http\Requests\Membership\UpdateMemberRoleRequest;
 use App\Http\Requests\Membership\UpdateMemberScopesRequest;
 use App\Http\Resources\MembershipResource;
@@ -34,6 +35,18 @@ class MembershipController extends Controller
 
         return new MembershipResource(
             $this->membershipService->viewMember($request->user(), $membership)
+        );
+    }
+
+    public function update(
+        UpdateMemberRequest $request,
+        Organization $organization,
+        Membership $membership,
+    ): MembershipResource {
+        $membership = $this->scoped($organization, $membership);
+
+        return new MembershipResource(
+            $this->membershipService->updateProfile($request->user(), $membership, $request->validated())
         );
     }
 

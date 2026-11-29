@@ -67,7 +67,7 @@ class SchemaIntegrityTest extends TestCase
             $this->assertTrue(Schema::hasTable($table), "Missing table: {$table}");
         }
 
-        $this->assertFalse(Schema::hasTable('audit_logs'), 'Audit logs are removed from the architecture.');
+        $this->assertFalse(Schema::hasTable('audit_logs'), 'Audit logs were removed from the product by decision; status_histories is the only transition trail.');
     }
 
     public function test_a_user_cannot_hold_two_memberships_in_one_organization(): void

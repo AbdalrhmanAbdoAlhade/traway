@@ -1,0 +1,1 @@
+فنادق دبي | 4 – 11 ديسمبر · 2 نزلاء | {{ p.price }} | عرض القائمة | {{ sel.stars }} | {{ sel.name }} | {{ sel.area }} | {{ sel.rate }} | {{ sel.rateLabel }} | {{ sel.price }} | ج.م / ليلة

@@ -2,6 +2,7 @@
 
 namespace App\Services\Organization;
 
+use App\Events\Membership\MemberInvited;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Hotel;
 use App\Models\Membership;
@@ -13,10 +14,13 @@ use App\Models\User;
 use App\Services\Authorization\AuthorizationService;
 use App\Services\Authorization\TenantResolver;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+
 /**
  * Employee lifecycle inside one organization.
  *
@@ -54,7 +58,7 @@ class MembershipService
         array $hotelIds = [],
         ?string $jobTitle = null,
     ): InvitationResult {
-        $this->assertCanManage($actor, $organization, 'employees.create');
+        $this->assertCanInvite($actor, $organization);
 
         if ($organization->status !== Organization::STATUS_ACTIVE) {
             throw new BusinessRuleException('Only an active organization can invite employees.');
@@ -109,7 +113,12 @@ class MembershipService
             $this->authz->invalidate($membership);
             $this->tenants->forget($invitee);
 
-            return new InvitationResult($membership->refresh(), $token);
+            $created = $membership->refresh();
+
+            // Send only after commit; the plain token is never persisted.
+            DB::afterCommit(fn () => event(new MemberInvited($created, $token)));
+
+            return new InvitationResult($created, $token);
         });
     }
 
@@ -152,8 +161,9 @@ class MembershipService
 
         return $membership->refresh();
     }
+
     /**
-     * @return \Illuminate\Database\Eloquent\Collection<int, Membership>
+     * @return Collection<int, Membership>
      */
     public function listPendingInvitations(User $actor, Organization $organization)
     {
@@ -194,7 +204,11 @@ class MembershipService
             'invited_by' => $actor->getKey(),
         ])->save();
 
-        return new InvitationResult($membership->refresh(), $token);
+        $membership = $membership->refresh();
+
+        event(new MemberInvited($membership, $token));
+
+        return new InvitationResult($membership, $token);
     }
 
     public function revokeInvitation(User $actor, Organization $organization, int $invitationId): void
@@ -223,7 +237,7 @@ class MembershipService
         DB::transaction(fn () => $this->deleteInvitedMembership($membership));
     }
 
-        /*
+    /*
     |--------------------------------------------------------------------------
     | Members
     |--------------------------------------------------------------------------
@@ -256,7 +270,7 @@ class MembershipService
         User $actor,
         Organization $organization,
         int $perPage = 20
-    ): \Illuminate\Contracts\Pagination\LengthAwarePaginator {
+    ): LengthAwarePaginator {
         $this->assertCanManage($actor, $organization, 'employees.view');
 
         $members = Membership::query()
@@ -319,6 +333,23 @@ class MembershipService
     }
 
     /**
+     * Free-text job title and shift shown on the hotel/company team screen.
+     */
+    public function updateProfile(User $actor, Membership $target, array $attributes): Membership
+    {
+        $organization = $this->targetOrganization($target);
+
+        $this->assertCanManage($actor, $organization, 'employees.update');
+
+        $target->forceFill(array_filter([
+            'job_title' => $attributes['job_title'] ?? $target->job_title,
+            'shift' => array_key_exists('shift', $attributes) ? $attributes['shift'] : $target->shift,
+        ], fn ($value, $key) => array_key_exists($key, $attributes), ARRAY_FILTER_USE_BOTH))->save();
+
+        return $this->loadRoles($target->refresh()->load(['user', 'serviceScopes', 'hotelScopes']));
+    }
+
+    /**
      * One query for the roles of many members of the same organization.
      * Stored on each membership as the `assignedRoles` relation.
      *
@@ -339,12 +370,12 @@ class MembershipService
             ->where('mhr.'.$teamKey, $organization->getKey())
             ->whereIn('mhr.'.$morphKey, $memberships->pluck('user_id')->all())
             ->get(['mhr.'.$morphKey.' as user_id', 'mhr.'.$roleKey.' as role_id']);
-$roles = Role::query()
-    ->whereIn('id', $rows->pluck('role_id')->unique()->all())
-    ->where('organization_id', $organization->getKey())
-    ->where('guard_name', 'web')
-    ->get()
-    ->keyBy('id');
+        $roles = Role::query()
+            ->whereIn('id', $rows->pluck('role_id')->unique()->all())
+            ->where('organization_id', $organization->getKey())
+            ->where('guard_name', 'web')
+            ->get()
+            ->keyBy('id');
 
         $byUser = $rows->groupBy('user_id');
 
@@ -367,7 +398,7 @@ $roles = Role::query()
 
         return $membership;
     }
-    
+
     /*
     |--------------------------------------------------------------------------
     | Roles and direct grants
@@ -462,7 +493,7 @@ $roles = Role::query()
      * @param  array<int, string>  $serviceScopes
      * @param  array<int, int>  $hotelIds
      */
-       /**
+    /**
      * @param  array<int, string>  $serviceScopes
      * @param  array<int, int>  $hotelIds
      */
@@ -542,7 +573,7 @@ $roles = Role::query()
         return $target->refresh();
     }
 
-       public function remove(User $actor, Membership $target): Membership
+    public function remove(User $actor, Membership $target): Membership
     {
         $organization = $this->targetOrganization($target);
 
@@ -670,6 +701,7 @@ $roles = Role::query()
             throw new AuthorizationException('You cannot grant a property scope you do not hold.');
         }
     }
+
     private function assertDeactivatable(User $actor, Membership $target): void
     {
         $organization = $this->targetOrganization($target);
@@ -750,6 +782,20 @@ $roles = Role::query()
                 throw new AuthorizationException('You cannot grant a property scope you do not hold.');
             }
         }
+    }
+
+    private function assertCanInvite(User $actor, Organization $organization): void
+    {
+        if ($this->authz->allows($actor, 'employees.create', $organization)
+            || $this->authz->allows($actor, 'team.invite', $organization)) {
+            return;
+        }
+
+        if (! $organization->isPlatform() && $this->platformAllows($actor, 'platform.organization_access.manage')) {
+            return;
+        }
+
+        throw new AuthorizationException('This action is unauthorized.');
     }
 
     private function assertCanManage(User $actor, Organization $organization, string $permission): void
@@ -877,7 +923,8 @@ $roles = Role::query()
             ->where('membership_id', $membership->getKey())
             ->delete();
     }
-            /**
+
+    /**
      * Scoped to the organization, so an invitation id from another tenant is a 404.
      */
     private function findPendingInvitation(Organization $organization, int $invitationId): Membership

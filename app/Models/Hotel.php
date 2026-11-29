@@ -7,6 +7,7 @@ use App\Models\Concerns\HasTranslations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Hotel extends Model
@@ -16,9 +17,13 @@ class Hotel extends Model
     use SoftDeletes;
 
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_IN_REVIEW = 'in_review';
+
     public const STATUS_PUBLISHED = 'published';
+
     public const STATUS_SUSPENDED = 'suspended';
+
     protected $fillable = [
         'organization_id',
         'name',
@@ -64,6 +69,11 @@ class Hotel extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(HotelBooking::class);
+    }
+
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(Review::class, 'reviewable');
     }
 
     public function scopePublished(Builder $query): Builder

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Tour extends Model
@@ -17,10 +18,15 @@ class Tour extends Model
     use SoftDeletes;
 
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_IN_REVIEW = 'in_review';
+
     public const STATUS_PUBLISHED = 'published';
+
     public const STATUS_DOCUMENTS_REQUIRED = 'documents_required';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_EXPIRED = 'expired';
 
     protected $fillable = [
@@ -68,6 +74,11 @@ class Tour extends Model
         return $this->hasMany(TourPickupPoint::class)->orderBy('sort_order');
     }
 
+    public function inclusions(): HasMany
+    {
+        return $this->hasMany(TourInclusion::class)->orderBy('sort_order');
+    }
+
     public function slots(): HasMany
     {
         return $this->hasMany(TourSlot::class);
@@ -81,6 +92,11 @@ class Tour extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function reviews(): MorphMany
+    {
+        return $this->morphMany(Review::class, 'reviewable');
     }
 
     /**

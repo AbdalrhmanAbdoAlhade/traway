@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,8 +66,24 @@ class Booking extends Model
         'confirmed_at',
         'completed_at',
         'cancelled_at',
+        'cancellation_reason',
+        'cancelled_by',
+        'refunded_at',
+        'confirmed_by',
+        'metadata',
         'anonymized_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Booking $booking): void {
+            if ($booking->currency !== null && strtoupper((string) $booking->currency) !== Money::CURRENCY) {
+                throw new \LogicException('Bookings are USD-only.');
+            }
+
+            $booking->currency = Money::CURRENCY;
+        });
+    }
 
     protected function casts(): array
     {
@@ -83,6 +100,8 @@ class Booking extends Model
             'confirmed_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'refunded_at' => 'datetime',
+            'metadata' => 'array',
             'anonymized_at' => 'datetime',
         ];
     }

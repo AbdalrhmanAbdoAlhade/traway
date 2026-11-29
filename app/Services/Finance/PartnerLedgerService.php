@@ -28,7 +28,7 @@ class PartnerLedgerService
      */
     public function recordBookingSale(Booking $booking, ?int $createdBy = null): array
     {
-        $orgId     = (int) $booking->organization_id;
+        $orgId = (int) $booking->organization_id;
         $bookingId = (int) $booking->getKey();
 
         if ($orgId <= 0) {
@@ -37,7 +37,7 @@ class PartnerLedgerService
             );
         }
 
-        $gross      = (int) $booking->total_cents;
+        $gross = (int) $booking->total_cents;
         $commission = (int) $booking->commission_cents;
 
         // حجز بقيمة صفر: لا شيء ماليًا يُسجَّل
@@ -55,37 +55,36 @@ class PartnerLedgerService
 
         $entries[] = $this->insertOnce([
             'organization_id' => $orgId,
-            'entry_key'       => "sale:{$bookingId}",
-            'type'            => PartnerLedgerEntry::TYPE_SALE,
-            'amount_cents'    => $gross,
-            'booking_id'      => $bookingId,
-            'description'     => "Sale for booking #{$bookingId}",
-            'created_by'      => $createdBy,
+            'entry_key' => "sale:{$bookingId}",
+            'type' => PartnerLedgerEntry::TYPE_SALE,
+            'amount_cents' => $gross,
+            'booking_id' => $bookingId,
+            'description' => "Sale for booking #{$bookingId}",
+            'created_by' => $createdBy,
         ]);
 
         if ($commission > 0) {
             $entries[] = $this->insertOnce([
                 'organization_id' => $orgId,
-                'entry_key'       => "commission:{$bookingId}",
-                'type'            => PartnerLedgerEntry::TYPE_COMMISSION,
-                'amount_cents'    => -$commission,
-                'booking_id'      => $bookingId,
-                'description'     => "Platform commission for booking #{$bookingId}",
-                'created_by'      => $createdBy,
+                'entry_key' => "commission:{$bookingId}",
+                'type' => PartnerLedgerEntry::TYPE_COMMISSION,
+                'amount_cents' => -$commission,
+                'booking_id' => $bookingId,
+                'description' => "Platform commission for booking #{$bookingId}",
+                'created_by' => $createdBy,
             ]);
         }
 
         return $entries;
     }
 
-      /**
+    /**
      * قيد استرداد للعميل: refund:{refundId} = -amount.
      * idempotent على refund_id. يعكس دائماً مبلغ refund الكامل.
      *
-     * @param  int  $refundId        ID صف refunds
-     * @param  Booking  $booking     الحجز الأصلي
-     * @param  int  $amountCents     موجب. سيُسجَّل بالسالب
-     * @return PartnerLedgerEntry
+     * @param  int  $refundId  ID صف refunds
+     * @param  Booking  $booking  الحجز الأصلي
+     * @param  int  $amountCents  موجب. سيُسجَّل بالسالب
      */
     public function recordRefund(int $refundId, Booking $booking, int $amountCents): PartnerLedgerEntry
     {
@@ -93,7 +92,7 @@ class PartnerLedgerService
             throw new BusinessRuleException("Refund amount must be positive (got {$amountCents}).");
         }
 
-        $orgId     = (int) $booking->organization_id;
+        $orgId = (int) $booking->organization_id;
         $bookingId = (int) $booking->getKey();
 
         if ($orgId <= 0) {
@@ -104,12 +103,47 @@ class PartnerLedgerService
 
         return $this->insertOnce([
             'organization_id' => $orgId,
-            'entry_key'       => "refund:{$refundId}",
-            'type'            => PartnerLedgerEntry::TYPE_REFUND,
-            'amount_cents'    => -$amountCents,
-            'booking_id'      => $bookingId,
-            'refund_id'       => $refundId,
-            'description'     => "Refund #{$refundId} for booking #{$bookingId}",
+            'entry_key' => "refund:{$refundId}",
+            'type' => PartnerLedgerEntry::TYPE_REFUND,
+            'amount_cents' => -$amountCents,
+            'booking_id' => $bookingId,
+            'refund_id' => $refundId,
+            'description' => "Refund #{$refundId} for booking #{$bookingId}",
+        ]);
+    }
+
+    /**
+     * قيد رسوم بوابة الدفع الفعلية: gateway_fee:{paymentId} = -fee.
+     *
+     * لا يُسجَّل أي قيد إلا عند وصول قيمة مؤكدة من مزوّد الدفع أو من إثبات
+     * تحويل يدوي يحمل رسومًا صريحة. القيمة null أو صفر تعني «لا رسوم معروفة»
+     * ولا تُنشئ قيدًا وهميًا.
+     */
+    public function recordGatewayFee(
+        int $paymentId,
+        Booking $booking,
+        ?int $feeCents,
+    ): ?PartnerLedgerEntry {
+        if ($feeCents === null || $feeCents <= 0) {
+            return null;
+        }
+
+        $orgId = (int) $booking->organization_id;
+        $bookingId = (int) $booking->getKey();
+
+        if ($orgId <= 0) {
+            throw new BusinessRuleException(
+                "Booking #{$bookingId} has no organization_id; cannot write gateway fee entry."
+            );
+        }
+
+        return $this->insertOnce([
+            'organization_id' => $orgId,
+            'entry_key' => "gateway_fee:{$paymentId}",
+            'type' => PartnerLedgerEntry::TYPE_GATEWAY_FEE,
+            'amount_cents' => -$feeCents,
+            'booking_id' => $bookingId,
+            'description' => "Payment gateway fee for payment #{$paymentId}",
         ]);
     }
 
@@ -118,17 +152,17 @@ class PartnerLedgerService
      * قيد موجب من نوع adjustment — لأنه تصحيح وليس commission أصلي.
      * idempotent على commission_reversal:{refundId}.
      *
-     * @param  int  $refundId            ID صف refunds
-     * @param  Booking  $booking         الحجز الأصلي
-     * @param  int  $refundAmountCents   مبلغ الاسترداد (موجب)
-     * @return PartnerLedgerEntry|null   null لو مفيش commission أو مبلغ العكس صفر
+     * @param  int  $refundId  ID صف refunds
+     * @param  Booking  $booking  الحجز الأصلي
+     * @param  int  $refundAmountCents  مبلغ الاسترداد (موجب)
+     * @return PartnerLedgerEntry|null null لو مفيش commission أو مبلغ العكس صفر
      */
     public function recordCommissionReversal(
         int $refundId,
         Booking $booking,
         int $refundAmountCents
     ): ?PartnerLedgerEntry {
-        $totalCents      = (int) $booking->total_cents;
+        $totalCents = (int) $booking->total_cents;
         $commissionCents = (int) $booking->commission_cents;
 
         if ($totalCents <= 0 || $commissionCents <= 0) {
@@ -149,12 +183,12 @@ class PartnerLedgerService
 
         return $this->insertOnce([
             'organization_id' => (int) $booking->organization_id,
-            'entry_key'       => "commission_reversal:{$refundId}",
-            'type'            => PartnerLedgerEntry::TYPE_ADJUSTMENT,
-            'amount_cents'    => +$reversalCents,
-            'booking_id'      => (int) $booking->getKey(),
-            'refund_id'       => $refundId,
-            'description'     => sprintf(
+            'entry_key' => "commission_reversal:{$refundId}",
+            'type' => PartnerLedgerEntry::TYPE_ADJUSTMENT,
+            'amount_cents' => +$reversalCents,
+            'booking_id' => (int) $booking->getKey(),
+            'refund_id' => $refundId,
+            'description' => sprintf(
                 'Commission reversal on refund #%d (%.2f%% of %d¢ commission)',
                 $refundId,
                 $ratio * 100,
@@ -162,6 +196,7 @@ class PartnerLedgerService
             ),
         ]);
     }
+
     /**
      * إدراج قيد idempotent:
      * - إن كان entry_key موجود → يرجع الموجود.

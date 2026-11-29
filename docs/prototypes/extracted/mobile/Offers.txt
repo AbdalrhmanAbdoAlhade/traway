@@ -1,0 +1,1 @@
+كل العروض | {{ c.label }} | خصم 10% على أول حجز | TRAWAY10 | {{ copyLabel }} | {{ countLabel }} | {{ o.badge }} | {{ o.kind }} | {{ o.title }} | {{ o.sub }} | {{ o.ends }}

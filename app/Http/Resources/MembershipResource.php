@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Membership;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Membership
+ * @mixin Membership
  */
 class MembershipResource extends JsonResource
 {
@@ -23,6 +24,7 @@ class MembershipResource extends JsonResource
             'status' => $this->status,
             'is_owner' => (bool) $this->is_owner,
             'job_title' => $this->job_title,
+            'shift' => $this->shift,
             'roles' => $this->whenLoaded(
                 'assignedRoles',
                 fn () => RoleResource::collection($this->assignedRoles)

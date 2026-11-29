@@ -14,6 +14,9 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return array_merge(parent::toArray($request), [
+            'passport_expiry_warning' => $this->passport_expiry !== null
+                && $this->passport_expiry->lt(now()->addMonthsNoOverflow(6)),
+        ]);
     }
 }

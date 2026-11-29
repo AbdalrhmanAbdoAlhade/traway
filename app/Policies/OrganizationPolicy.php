@@ -14,20 +14,21 @@ class OrganizationPolicy extends TenantPolicy
 
     public function view(User $user, Organization $organization): bool
     {
-        return ($this->isMemberOf($user, $organization) && $this->allows($user, 'org.profile.view'))
+        return $this->isMemberOf($user, $organization)
+            && ($this->allows($user, 'org.profile.view') || $this->allows($user, 'settings.view'))
             || $this->platform($user, 'platform.partners.view');
     }
 
-  public function update(User $user, Organization $organization): bool
-{
-    return (
-        $this->isMemberOf($user, $organization)
-        && $this->allows($user, 'org.profile.update')
-    ) || (
-        ! $organization->isPlatform()
-        && $this->platform($user, 'platform.partners.update')
-    );
-}
+    public function update(User $user, Organization $organization): bool
+    {
+        return (
+            $this->isMemberOf($user, $organization)
+            && ($this->allows($user, 'org.profile.update') || $this->allows($user, 'settings.update'))
+        ) || (
+            ! $organization->isPlatform()
+            && $this->platform($user, 'platform.partners.update')
+        );
+    }
 
     public function approve(User $user, Organization $organization): bool
     {

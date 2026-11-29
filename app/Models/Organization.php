@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -89,6 +90,17 @@ class Organization extends Model
     public function visaOfferings(): HasMany
     {
         return $this->hasMany(VisaOffering::class);
+    }
+
+    public function serviceRecords(): HasMany
+    {
+        return $this->hasMany(OrganizationService::class);
+    }
+
+    public function visaCountries(): BelongsToMany
+    {
+        return $this->belongsToMany(Country::class, 'organization_visa_countries')
+            ->withTimestamps();
     }
 
     public function coupons(): HasMany

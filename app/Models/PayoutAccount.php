@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -36,6 +37,8 @@ class PayoutAccount extends Model
         'status',
         'verified_by',
         'verified_at',
+        'rejection_reason',
+        'last_used_at',
         'created_by',
     ];
 
@@ -51,13 +54,19 @@ class PayoutAccount extends Model
             'iban' => 'encrypted',
             'is_default' => 'boolean',
             'verified_at' => 'datetime',
+            'last_used_at' => 'datetime',
         ];
     }
 
     protected static function booted(): void
     {
         // Mirrors payment_methods: one default account per organization, enforced by a unique column.
-        static::saving(function (PayoutAccount $account) {
+        static::saving(function (PayoutAccount $account): void {
+            if ($account->currency !== null && strtoupper((string) $account->currency) !== Money::CURRENCY) {
+                throw new \LogicException('Payout accounts are USD-only.');
+            }
+
+            $account->currency = Money::CURRENCY;
             $account->default_owner_key = $account->is_default ? $account->organization_id : null;
         });
 
@@ -84,5 +93,29 @@ class PayoutAccount extends Model
     public function isVerified(): bool
     {
         return $this->status === self::STATUS_VERIFIED;
+    }
+
+    /**
+     * Show only the last four characters. The full value never leaves the model.
+     */
+    public function maskedAccountNumber(): ?string
+    {
+        return $this->mask($this->account_number);
+    }
+
+    public function maskedIban(): ?string
+    {
+        return $this->mask($this->iban);
+    }
+
+    private function mask(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $tail = substr($value, -4);
+
+        return str_repeat('*', max(0, strlen($value) - 4)).$tail;
     }
 }

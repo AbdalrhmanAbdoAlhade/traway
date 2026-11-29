@@ -69,8 +69,7 @@ class TourController extends Controller
                 }
 
                 $hasTranslation = collect($value)->contains(
-                    fn ($translation) =>
-                        is_string($translation)
+                    fn ($translation) => is_string($translation)
                         && trim($translation) !== ''
                 );
 
@@ -313,12 +312,11 @@ class TourController extends Controller
 
         foreach ($validated['days'] as $index => $day) {
             $hasTranslation = collect($day['title'])->contains(
-                fn ($value) =>
-                    is_string($value) && trim($value) !== ''
+                fn ($value) => is_string($value) && trim($value) !== ''
             );
 
             if (! $hasTranslation) {
-                abort(422, "Day " . ($index + 1) . " must have at least one non-empty title translation.");
+                abort(422, 'Day '.($index + 1).' must have at least one non-empty title translation.');
             }
         }
 
@@ -329,6 +327,40 @@ class TourController extends Controller
 
         return response()->json([
             'data' => $tourModel,
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Inclusions
+    |--------------------------------------------------------------------------
+    */
+
+    public function setInclusions(Request $request, int $tour): JsonResponse
+    {
+        $tourModel = $this->findAuthorizedTour($request, $tour, 'update');
+
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'max:50'],
+            'items.*.label' => ['required', 'array:ar,en', 'min:1'],
+            'items.*.label.ar' => ['nullable', 'string', 'max:255'],
+            'items.*.label.en' => ['nullable', 'string', 'max:255'],
+            'items.*.is_included' => ['sometimes', 'boolean'],
+            'items.*.sort_order' => ['sometimes', 'integer', 'min:0'],
+        ]);
+
+        foreach ($validated['items'] as $index => $item) {
+            $hasTranslation = collect($item['label'])->contains(
+                fn ($value) => is_string($value) && trim($value) !== ''
+            );
+
+            if (! $hasTranslation) {
+                abort(422, 'Inclusion '.($index + 1).' must have at least one non-empty label translation.');
+            }
+        }
+
+        return response()->json([
+            'data' => $this->tours->setInclusions($tourModel, $validated['items']),
         ]);
     }
 
@@ -423,5 +455,77 @@ class TourController extends Controller
         );
 
         return response()->json(null, 204);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pickup points
+    |--------------------------------------------------------------------------
+    */
+
+    public function storePickupPoint(Request $request, int $tour): JsonResponse
+    {
+        $tourModel = $this->findAuthorizedTour($request, $tour, 'update');
+
+        $validated = $this->validatePickupPoint($request, true);
+
+        return response()->json([
+            'data' => $this->tours->addPickupPoint($tourModel, $validated),
+        ], 201);
+    }
+
+    public function updatePickupPoint(Request $request, int $tour, int $pickupPoint): JsonResponse
+    {
+        $tourModel = $this->findAuthorizedTour($request, $tour, 'update');
+
+        $validated = $this->validatePickupPoint($request, false);
+
+        return response()->json([
+            'data' => $this->tours->updatePickupPoint($tourModel, $pickupPoint, $validated),
+        ]);
+    }
+
+    public function destroyPickupPoint(Request $request, int $tour, int $pickupPoint): JsonResponse
+    {
+        $tourModel = $this->findAuthorizedTour($request, $tour, 'update');
+
+        $this->tours->deletePickupPoint($tourModel, $pickupPoint);
+
+        return response()->json(null, 204);
+    }
+
+    public function storeMedia(Request $request, int $tour): JsonResponse
+    {
+        $tourModel = $this->findAuthorizedTour($request, $tour, 'update');
+
+        $validated = $request->validate([
+            'images' => ['required', 'array', 'min:1', 'max:10'],
+            'images.*' => [
+                'file',
+                'max:'.(int) config('traway.uploads.max_kb', 10240),
+                'mimes:'.implode(',', (array) config('traway.uploads.image_mimes', ['jpg', 'jpeg', 'png', 'webp'])),
+            ],
+        ]);
+
+        return response()->json([
+            'data' => $this->tours->addMedia($tourModel, $validated['images']),
+        ], 201);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatePickupPoint(Request $request, bool $creating): array
+    {
+        $required = $creating ? 'required' : 'sometimes';
+
+        return $request->validate([
+            'name' => [$required, 'array:ar,en'],
+            'name.ar' => ['nullable', 'string', 'max:255'],
+            'name.en' => ['nullable', 'string', 'max:255'],
+            'latitude' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
+            'sort_order' => ['sometimes', 'integer', 'min:0'],
+        ]);
     }
 }

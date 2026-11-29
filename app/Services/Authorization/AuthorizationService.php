@@ -2,18 +2,16 @@
 
 namespace App\Services\Authorization;
 
+use App\Models\Hotel;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Permission;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
-use App\Models\Hotel;
-use Illuminate\Database\Eloquent\Builder;
-
-
 
 /**
  * Single entry point for every authorization decision.
@@ -32,16 +30,18 @@ use Illuminate\Database\Eloquent\Builder;
 class AuthorizationService
 {
     private const CACHE_PREFIX = 'traway.authz.membership';
+
     /**
      * Membership service scopes are plural, bookings.service values are singular.
      */
     private const SERVICE_ALIASES = [
-        'hotels'  => 'hotel',
-        'tours'   => 'tour',
-        'visas'   => 'visa',
+        'hotels' => 'hotel',
+        'tours' => 'tour',
+        'visas' => 'visa',
         'flights' => 'flight',
-        'esim'    => 'esim',
+        'esim' => 'esim',
     ];
+
     public function __construct(private readonly PermissionRegistrar $registrar) {}
 
     /*
@@ -125,6 +125,9 @@ class AuthorizationService
     public function invalidate(Membership $membership): void
     {
         $membership->bumpPermissionsVersion();
+        // `assignedRoles` is a hydrated (non-Eloquent) relation; refreshing would
+        // otherwise try to lazy-load it and fail because no query relation exists.
+        $membership->unsetRelation('assignedRoles');
         $membership->refresh();
         $this->flush($membership);
     }
@@ -213,8 +216,8 @@ class AuthorizationService
     |--------------------------------------------------------------------------
     */
 
-      /**
-     * @param array{service?:?string, hotel_id?:?int, resource?:?Model, listing?:bool} $context
+    /**
+     * @param  array{service?:?string, hotel_id?:?int, resource?:?Model, listing?:bool}  $context
      */
     public function allows(
         User $user,
@@ -300,7 +303,7 @@ class AuthorizationService
         return (bool) $membership->is_owner;
     }
 
-      /**
+    /**
      * Employees act only inside the services they hold an explicit row for.
      * Owners reach every service by ownership. An empty scope grants nothing.
      */
@@ -403,7 +406,7 @@ class AuthorizationService
      * may grant a permission they do not hold. Owners may grant any delegable
      * organization permission they hold.
      */
-      public function canGrant(User $granter, string $permission, Membership $target): bool
+    public function canGrant(User $granter, string $permission, Membership $target): bool
     {
         $organization = $target->organization;
 

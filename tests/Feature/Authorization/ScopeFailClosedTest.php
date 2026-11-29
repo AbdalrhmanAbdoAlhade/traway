@@ -4,9 +4,7 @@ namespace Tests\Feature\Authorization;
 
 use App\Models\Booking;
 use App\Models\Hotel;
-use App\Models\Membership;
 use App\Models\Organization;
-use App\Models\User;
 use App\Services\Authorization\AuthorizationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsTenants;
@@ -77,7 +75,7 @@ class ScopeFailClosedTest extends TestCase
         [$org, $hotelA, $hotelB] = $this->hotelOrganizationWithTwoHotels();
         $user = $this->createUser('hotel-staff@example.test');
         $membership = $this->createMembership($user, $org);
-        $this->attachRoleByName($user, $org, 'hotel_manager');
+        $this->attachRoleByName($user, $org, 'hotel_bookings_manager');
         $membership->hotelScopes()->create(['hotel_id' => $hotelA->id]);
         $membership->unsetRelation('hotelScopes');
 

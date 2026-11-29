@@ -2,12 +2,16 @@
 
 namespace App\Services\Company;
 
+use App\Events\Tours\TourSubmittedForReview;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Tour;
+use App\Models\TourBooking;
+use App\Models\TourPickupPoint;
 use App\Models\TourSlot;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use App\Models\TourBooking;
+use Illuminate\Support\Facades\Storage;
 
 class TourService
 {
@@ -51,6 +55,7 @@ class TourService
                 'slots' => fn ($query) => $query->orderBy('starts_at'),
                 'itineraryDays',
                 'pickupPoints',
+                'inclusions',
             ])
             ->findOrFail($tourId);
     }
@@ -70,6 +75,7 @@ class TourService
                 'slots',
                 'itineraryDays',
                 'pickupPoints',
+                'inclusions',
             ]);
         });
     }
@@ -88,6 +94,7 @@ class TourService
             'slots',
             'itineraryDays',
             'pickupPoints',
+            'inclusions',
         ]);
     }
 
@@ -121,19 +128,20 @@ class TourService
             );
         }
     }
-  private function ensureSlotsManageable(Tour $tour): void
-{
-    if (! in_array($tour->status, [
-        Tour::STATUS_DRAFT,
-        Tour::STATUS_REJECTED,
-        Tour::STATUS_DOCUMENTS_REQUIRED,
-        Tour::STATUS_PUBLISHED,
-    ], true)) {
-        throw new BusinessRuleException(
-            'Slots cannot be managed while the tour is in its current status.'
-        );
+
+    private function ensureSlotsManageable(Tour $tour): void
+    {
+        if (! in_array($tour->status, [
+            Tour::STATUS_DRAFT,
+            Tour::STATUS_REJECTED,
+            Tour::STATUS_DOCUMENTS_REQUIRED,
+            Tour::STATUS_PUBLISHED,
+        ], true)) {
+            throw new BusinessRuleException(
+                'Slots cannot be managed while the tour is in its current status.'
+            );
+        }
     }
-}
 
     public function submitForReview(Tour $tour): Tour
     {
@@ -168,6 +176,8 @@ class TourService
                 'submitted_at' => now(),
                 'rejection_reason' => null,
             ]);
+
+            DB::afterCommit(fn () => event(new TourSubmittedForReview($lockedTour)));
 
             return $lockedTour->fresh([
                 'slots',
@@ -212,7 +222,7 @@ class TourService
 
     public function addSlot(Tour $tour, array $data): TourSlot
     {
-       $this->ensureSlotsManageable($tour);
+        $this->ensureSlotsManageable($tour);
 
         return $tour->slots()->create([
             'starts_at' => $data['starts_at'],
@@ -252,11 +262,11 @@ class TourService
                 );
             }
 
-           if ($bookedCount > 0 && array_key_exists('starts_at', $data)) {
-    throw new BusinessRuleException(
-        'A slot with existing bookings cannot have its start time changed.'
-    );
-}
+            if ($bookedCount > 0 && array_key_exists('starts_at', $data)) {
+                throw new BusinessRuleException(
+                    'A slot with existing bookings cannot have its start time changed.'
+                );
+            }
 
             if (
                 $bookedCount > 0
@@ -280,7 +290,7 @@ class TourService
     public function deleteSlot(Tour $tour, int $slotId): void
     {
         DB::transaction(function () use ($tour, $slotId) {
-           $this->ensureSlotsManageable($tour);
+            $this->ensureSlotsManageable($tour);
 
             $slot = $tour->slots()
                 ->whereKey($slotId)
@@ -292,13 +302,13 @@ class TourService
                     'A slot with existing bookings cannot be deleted.'
                 );
             }
-if (TourBooking::query()
-    ->where('tour_slot_id', $slot->getKey())
-    ->exists()) {
-    throw new BusinessRuleException(
-        'A slot referenced by bookings cannot be deleted.'
-    );
-}
+            if (TourBooking::query()
+                ->where('tour_slot_id', $slot->getKey())
+                ->exists()) {
+                throw new BusinessRuleException(
+                    'A slot referenced by bookings cannot be deleted.'
+                );
+            }
 
             $slot->delete();
         });
@@ -331,5 +341,105 @@ if (TourBooking::query()
                 'pickupPoints',
             ]);
         });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Inclusions
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * @param  array<int, array{label: array<string, string>, is_included?: bool, sort_order?: int}>  $items
+     */
+    public function setInclusions(Tour $tour, array $items): Tour
+    {
+        $this->ensureEditable($tour);
+
+        return DB::transaction(function () use ($tour, $items): Tour {
+            $tour->inclusions()->delete();
+
+            foreach ($items as $index => $item) {
+                $tour->inclusions()->create([
+                    'label' => $item['label'],
+                    'is_included' => (bool) ($item['is_included'] ?? true),
+                    'sort_order' => (int) ($item['sort_order'] ?? $index),
+                ]);
+            }
+
+            return $tour->fresh(['inclusions']);
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pickup points
+    |--------------------------------------------------------------------------
+    */
+
+    public function addPickupPoint(Tour $tour, array $data): TourPickupPoint
+    {
+        $this->ensureEditable($tour);
+
+        return $tour->pickupPoints()->create([
+            'name' => $data['name'],
+            'latitude' => $data['latitude'] ?? null,
+            'longitude' => $data['longitude'] ?? null,
+            'sort_order' => $data['sort_order'] ?? ($tour->pickupPoints()->max('sort_order') + 1),
+        ]);
+    }
+
+    public function updatePickupPoint(Tour $tour, int $pickupPointId, array $data): TourPickupPoint
+    {
+        $this->ensureEditable($tour);
+
+        $point = $tour->pickupPoints()->whereKey($pickupPointId)->firstOrFail();
+
+        $point->update(array_intersect_key($data, array_flip([
+            'name',
+            'latitude',
+            'longitude',
+            'sort_order',
+        ])));
+
+        return $point->fresh();
+    }
+
+    public function deletePickupPoint(Tour $tour, int $pickupPointId): void
+    {
+        $this->ensureEditable($tour);
+
+        $tour->pickupPoints()->whereKey($pickupPointId)->firstOrFail()->delete();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Gallery media
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Store uploaded images and append their public URLs to the tour gallery.
+     *
+     * @param  array<int, UploadedFile>  $files
+     */
+    public function addMedia(Tour $tour, array $files): Tour
+    {
+        $this->ensureEditable($tour);
+
+        $gallery = $tour->gallery ?? [];
+
+        if (count($gallery) + count($files) > 30) {
+            throw new BusinessRuleException('A tour can have at most 30 gallery images.');
+        }
+
+        foreach ($files as $file) {
+            $path = $file->store('tours/'.$tour->getKey(), 'public');
+            $gallery[] = Storage::disk('public')->url($path);
+        }
+
+        $tour->update(['gallery' => array_values($gallery)]);
+
+        return $tour->fresh();
     }
 }

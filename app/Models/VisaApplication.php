@@ -14,11 +14,18 @@ class VisaApplication extends Model
     use BelongsToOrganization;
 
     public const STATUS_SUBMITTED = 'submitted';
+
     public const STATUS_UNDER_REVIEW = 'under_review';
+
     public const STATUS_DOCUMENTS_REQUIRED = 'documents_required';
+
     public const STATUS_PROCESSING = 'processing';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_REJECTED = 'rejected';
+
+    public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
         'booking_id',
@@ -89,6 +96,11 @@ class VisaApplication extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(VisaApplicationDocument::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(VisaApplicationMessage::class)->orderBy('created_at');
     }
 
     public function statusHistories(): MorphMany

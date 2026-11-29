@@ -3,16 +3,24 @@
 namespace App\Listeners\Membership;
 
 use App\Events\Membership\MemberInvited;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Support\Facades\Mail;
+use App\Notifications\OrganizationInvitation;
+use Illuminate\Support\Facades\Notification;
 
-class SendInvitationNotification implements ShouldQueue
+/**
+ * Emails the invitation link. Runs synchronously so the plain token is never
+ * written into the queue payload.
+ */
+class SendInvitationNotification
 {
     public function handle(MemberInvited $event): void
     {
-        // Mail::to($event->invitation->email)->send(new ...);
-        // أو Notification:
-        // \Notification::route('mail', $event->invitation->email)
-        //     ->notify(new \App\Notifications\OrganizationInvitation($event->invitation));
+        $user = $event->membership->user;
+
+        if ($user === null || $user->email === null) {
+            return;
+        }
+
+        Notification::route('mail', $user->email)
+            ->notify(new OrganizationInvitation($event->membership, $event->plainToken));
     }
 }

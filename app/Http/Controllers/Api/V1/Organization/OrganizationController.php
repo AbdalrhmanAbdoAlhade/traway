@@ -7,6 +7,7 @@ use App\Http\Requests\Organization\StoreOrganizationRequest;
 use App\Http\Requests\Organization\TransferOwnershipRequest;
 use App\Http\Requests\Organization\UpdateOrganizationRequest;
 use App\Http\Resources\OrganizationResource;
+use App\Models\Membership;
 use App\Models\Organization;
 use App\Services\Organization\OrganizationService;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ class OrganizationController extends Controller
     {
         $organizations = $this->organizationService->listForUser(
             $request->user(),
-            $request->only(['search', 'status', 'type'])
+            $request->only(['search', 'status', 'type', 'per_page'])
         );
 
         return OrganizationResource::collection($organizations);
@@ -55,6 +56,7 @@ class OrganizationController extends Controller
         $this->authorize('update', $organization);
 
         $organization = $this->organizationService->update(
+            $request->user(),
             $organization,
             $request->validated()
         );
@@ -64,21 +66,27 @@ class OrganizationController extends Controller
 
     public function destroy(Request $request, Organization $organization): JsonResponse
     {
-        $this->authorize('delete', $organization);
+        // The API closes (soft lifecycle), it never hard-deletes an organization.
+        $this->authorize('close', $organization);
 
-        $this->organizationService->delete($organization, $request->user());
+        $this->organizationService->close($request->user(), $organization);
 
-        return response()->json(['message' => 'Organization deleted successfully.']);
+        return response()->json(['message' => 'Organization closed successfully.']);
     }
 
     public function transferOwnership(TransferOwnershipRequest $request, Organization $organization): JsonResponse
     {
         $this->authorize('transferOwnership', $organization);
 
+        $membership = Membership::query()
+            ->where('organization_id', $organization->getKey())
+            ->where('user_id', $request->validated('new_owner_id'))
+            ->firstOrFail();
+
         $this->organizationService->transferOwnership(
-            $organization,
             $request->user(),
-            $request->validated('new_owner_id')
+            $organization,
+            $membership,
         );
 
         return response()->json(['message' => 'Ownership transferred successfully.']);

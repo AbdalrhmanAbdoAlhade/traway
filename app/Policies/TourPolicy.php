@@ -9,12 +9,14 @@ class TourPolicy extends TenantPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $this->allows($user, 'tours.view');
+        return $this->allows($user, 'tours.view')
+            || $this->platform($user, 'platform.tours.view');
     }
 
     public function view(User $user, Tour $tour): bool
     {
-        return $this->allows($user, 'tours.view', ['resource' => $tour]);
+        return $this->allows($user, 'tours.view', ['resource' => $tour])
+            || $this->platform($user, 'platform.tours.view');
     }
 
     public function create(User $user): bool
@@ -40,5 +42,15 @@ class TourPolicy extends TenantPolicy
     public function manageSlots(User $user, Tour $tour): bool
     {
         return $this->allows($user, 'tours.slots.manage', ['resource' => $tour]);
+    }
+
+    public function review(User $user, Tour $tour): bool
+    {
+        return $this->platform($user, 'platform.tours.review');
+    }
+
+    public function publish(User $user, Tour $tour): bool
+    {
+        return $this->platform($user, 'platform.tours.publish');
     }
 }

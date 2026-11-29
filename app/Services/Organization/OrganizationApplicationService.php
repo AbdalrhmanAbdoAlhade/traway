@@ -2,14 +2,20 @@
 
 namespace App\Services\Organization;
 
+use App\Events\Organizations\OrganizationApplicationApproved;
+use App\Events\Organizations\PartnerInvited;
 use App\Exceptions\BusinessRuleException;
+use App\Models\Country;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\OrganizationApplication;
+use App\Models\OrganizationService as ServiceScope;
 use App\Models\User;
 use App\Services\Authorization\AuthorizationService;
 use App\Services\Authorization\TenantResolver;
+use App\Services\Support\NotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -33,7 +39,25 @@ class OrganizationApplicationService
         private readonly TenantResolver $tenants,
         private readonly OrganizationService $organizations,
         private readonly RoleTemplateService $templates,
+        private readonly NotificationService $notifications,
     ) {}
+
+    /**
+     * Platform review queue. Scoped by status/type so the dashboard can page it.
+     *
+     * @return LengthAwarePaginator
+     */
+    public function list(User $actor, ?string $status = null, ?string $type = null, int $perPage = 20)
+    {
+        $this->assertPlatform($actor, 'platform.partner_requests.view');
+
+        return OrganizationApplication::query()
+            ->with(['reviewer:id,name', 'organization:id,name,type,status'])
+            ->when($status !== null && $status !== '', fn ($q) => $q->where('status', $status))
+            ->when($type !== null && $type !== '', fn ($q) => $q->where('type', $type))
+            ->latest('id')
+            ->paginate(min(max($perPage, 1), 100));
+    }
 
     /**
      * @param  array<string, mixed>  $attributes
@@ -69,7 +93,7 @@ class OrganizationApplicationService
             throw new BusinessRuleException('A request for this organization type is already under review.');
         }
 
-        return OrganizationApplication::create([
+        $application = OrganizationApplication::create([
             'type' => $type,
             'business_name' => $attributes['business_name'],
             'country_code' => $attributes['country_code'] ?? null,
@@ -80,6 +104,18 @@ class OrganizationApplicationService
             'status' => OrganizationApplication::STATUS_SUBMITTED,
             'terms_accepted_at' => now(),
         ]);
+
+        $this->notifications->sendToPlatformStaff(
+            'partner_application',
+            'New partner application',
+            $application->business_name.' applied as '.$application->type.'.',
+            [
+                'application_id' => $application->getKey(),
+                'target' => ['screen' => 'AdminPartners', 'id' => $application->getKey()],
+            ],
+        );
+
+        return $application;
     }
 
     /**
@@ -124,7 +160,103 @@ class OrganizationApplicationService
             return $organization;
         });
 
+        event(new OrganizationApplicationApproved($application->refresh(), $token));
+
         return ['organization' => $organization, 'activation_token' => $token];
+    }
+
+    /**
+     * Platform-created partner (D08). It uses the same activation flow as an
+     * approved join request, so the owner chooses their own password.
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array{organization: Organization, application: OrganizationApplication, activation_token: string}
+     */
+    public function provision(User $actor, array $attributes): array
+    {
+        $this->assertPlatform($actor, 'platform.partners.create');
+
+        $type = $attributes['type'] ?? null;
+
+        if (! in_array($type, OrganizationService::CREATABLE_TYPES, true)) {
+            throw new BusinessRuleException('Unsupported organization type.');
+        }
+
+        $email = trim((string) ($attributes['email'] ?? ''));
+
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new BusinessRuleException('A valid owner email is required.');
+        }
+
+        $name = trim((string) ($attributes['business_name'] ?? ''));
+
+        if ($name === '') {
+            throw new BusinessRuleException('A business name is required.');
+        }
+
+        $token = Str::random(64);
+
+        $application = DB::transaction(function () use ($actor, $attributes, $type, $email, $name, $token) {
+            $organization = $this->organizations->createRecord([
+                'type' => $type,
+                'name' => $name,
+                'legal_name' => $attributes['legal_name'] ?? $name,
+                'country_code' => $attributes['country_code'] ?? null,
+                'city' => $attributes['city'] ?? null,
+                'phone' => $attributes['phone'] ?? null,
+                'email' => $email,
+                'commission_rate_bp' => (int) ($attributes['commission_rate_bp'] ?? 0),
+                'status' => Organization::STATUS_PENDING,
+            ]);
+
+            foreach (array_values(array_unique($attributes['services'] ?? [])) as $service) {
+                if (! in_array($service, ServiceScope::ALL, true)) {
+                    throw new BusinessRuleException("Unknown partner service: {$service}.");
+                }
+
+                $organization->serviceRecords()->create(['service' => $service]);
+            }
+
+            $countryIds = array_values(array_unique(array_map('intval', $attributes['visa_country_ids'] ?? [])));
+
+            if ($countryIds !== []) {
+                $active = Country::query()
+                    ->whereIn('id', $countryIds)
+                    ->where('is_active', true)
+                    ->count();
+
+                if ($active !== count($countryIds)) {
+                    throw new BusinessRuleException('One or more visa countries are invalid or inactive.');
+                }
+
+                $organization->visaCountries()->sync($countryIds);
+            }
+
+            return OrganizationApplication::create([
+                'type' => $type,
+                'business_name' => $name,
+                'country_code' => $attributes['country_code'] ?? null,
+                'city' => $attributes['city'] ?? null,
+                'responsible_name' => (string) ($attributes['owner_name'] ?? $name),
+                'phone' => (string) ($attributes['phone'] ?? ''),
+                'email' => $email,
+                'status' => OrganizationApplication::STATUS_APPROVED,
+                'terms_accepted_at' => now(),
+                'reviewed_by' => $actor->getKey(),
+                'reviewed_at' => now(),
+                'organization_id' => $organization->getKey(),
+                'activation_token_hash' => hash('sha256', $token),
+                'activation_expires_at' => now()->addDays(self::ACTIVATION_TTL_DAYS),
+            ]);
+        });
+
+        event(new PartnerInvited($application, $token));
+
+        return [
+            'organization' => $application->organization()->firstOrFail(),
+            'application' => $application->refresh(),
+            'activation_token' => $token,
+        ];
     }
 
     public function reject(User $actor, OrganizationApplication $application, string $reason): OrganizationApplication
@@ -136,6 +268,12 @@ class OrganizationApplicationService
             OrganizationApplication::STATUS_REJECTED,
         ], true)) {
             throw new BusinessRuleException('This request has already been decided.');
+        }
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw new BusinessRuleException('A rejection reason is required.');
         }
 
         $application->forceFill([

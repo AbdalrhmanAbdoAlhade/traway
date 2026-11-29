@@ -24,6 +24,7 @@ class Membership extends Model
         'status',
         'is_owner',
         'job_title',
+        'shift',
         'invited_by',
         'invitation_token_hash',
         'invitation_expires_at',

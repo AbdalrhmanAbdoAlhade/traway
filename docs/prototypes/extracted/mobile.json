@@ -1,0 +1,697 @@
+{
+  "AccountReady.dc.html": {
+    "title": "05هـ الحساب جاهز",
+    "height": 844,
+    "text": "حسابك جاهز يا مريم\nتم تأكيد بريدك. كمّل بياناتك عشان تحجز وتجهّز تأشيرتك أسرع.\nأضف رقم موبايلك\nلإشعارات الرحلة والتأكيدات\nبيانات جواز السفر\nتتملى تلقائياً في الحجوزات\nابدأ الاستكشاف\n\n[attributes]\nمسافرتان في المطار",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "AddCard.dc.html": {
+    "title": "34 إضافة بطاقة",
+    "height": 844,
+    "text": "إضافة بطاقة\n{{ brand }}\n{{ num }}\n{{ name }}\n{{ exp }}\nرقم البطاقة\nالاسم على البطاقة\nتاريخ الانتهاء\nCVV\nاجعلها وسيلة الدفع الافتراضية\nبياناتك مشفّرة ومحفوظة عند بوابة دفع معتمدة\nحفظ البطاقة\n\n[attributes]\nرجوع\n0000 0000 0000 0000\nMARIAM HASSAN\nMM/YY\n•••",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { num: '5412 7590', name: 'MARIAM HASSAN', exp: '' }; }\n  renderVals() {\n    const s = this.state;\n    const digits = (s.num || '').replace(/[^0-9]/g, '').slice(0, 16);\n    const padded = (digits + '••••••••••••••••').slice(0, 16);\n    const num = padded.replace(/(.{4})/g, '$1 ').trim();\n    const brand = digits[0] === '4' ? 'VISA' : digits[0] === '5' ? 'Mastercard' : digits.slice(0, 2) === '50' ? 'Meeza' : 'CARD';\n    return { num, brand, name: s.name || 'YOUR NAME', exp: s.exp || 'MM/YY', numRaw: s.num, nameRaw: s.name, expRaw: s.exp,\n      onNum: (e) => this.setState({ num: e.target.value }), onName: (e) => this.setState({ name: e.target.value }), onExp: (e) => this.setState({ exp: e.target.value }) };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "BookingDetails.dc.html": {
+    "title": "19ب تفاصيل الحجز",
+    "height": 844,
+    "text": "رحلة ذهاب وعودة\nالقاهرة ⇄ دبي\nمؤكد\n{{ t.label }}\n{{ l.tag }}\n{{ l.date }}\n{{ l.t1 }}\n{{ l.a1 }}\n{{ l.dur }}\n{{ l.t2 }}\n{{ l.a2 }}\n{{ l.meta }}\nتغيير الموعد\nإضافة حقيبة\nإلغاء الحجز\n{{ p.ini }}\n{{ p.name }}\n{{ p.meta }}\n{{ p.seat }}\nالتذاكر (3 مسافرين)\n26,760 ج.م\nاختيار المقاعد\n380 ج.م\nخصم TRAWAY10\n− 1,200 ج.م\nالمدفوع\n25,940 ج.م\nVisa •••• 4821\n4 نوفمبر 2026\nالتذكرة الإلكترونية\n\n[attributes]\nأفق دبي\nرجوع\nمشاركة الحجز\nمساعدة في هذا الحجز",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { tab: 0 }; }\n  renderVals() {\n    const tab = this.state.tab;\n    const labels = ['الرحلة', 'المسافرين', 'الدفع'];\n    return {\n      tabs: labels.map((l, i) => ({ label: l, on: i === tab ? 'true' : 'false', pick: () => this.setState({ tab: i }),\n        style: 'height: 40px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === tab ? 'background: #FFFFFF; color: #0B4235; font-weight: 800; box-shadow: 0 2px 6px rgba(11,66,53,0.08)' : 'background: transparent; color: #4F6560; font-weight: 600') })),\n      isTrip: tab === 0, isPax: tab === 1, isPay: tab === 2,\n      legs: [\n        { tag: 'ذهاب · مصر للطيران MS 912', date: 'الخميس 4 ديسمبر', t1: '08:15', a1: 'CAI', t2: '12:50', a2: 'DXB', dur: '3h 35m', meta: 'مباشر · اقتصادية · حقيبة 23 كجم · بوابة الركوب تظهر قبل الرحلة بـ 3 ساعات' },\n        { tag: 'عودة · مصر للطيران MS 913', date: 'الخميس 11 ديسمبر', t1: '14:10', a1: 'DXB', t2: '16:05', a2: 'CAI', dur: '3h 55m', meta: 'مباشر · اقتصادية · حقيبة 23 كجم' }\n      ],\n      pax: [\n        { ini: 'M', name: 'MARIAM HASSAN', meta: 'بالغ · جواز A1•••••78', seat: 'مقعد 14A' },\n        { ini: 'O', name: 'OMAR HASSAN', meta: 'بالغ · جواز A2•••••41', seat: 'مقعد 14B' },\n        { ini: 'Y', name: 'YOUSSEF HASSAN', meta: 'طفل · 7 سنين', seat: 'مقعد 14C' }\n      ]\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "labels",
+        "value": "['الرحلة', 'المسافرين', 'الدفع']"
+      }
+    ]
+  },
+  "BookingSuccess.dc.html": {
+    "title": "10د تأكيد الحجز",
+    "height": 844,
+    "text": "تم تأكيد حجزك\nبعتنا التذاكر والإيصال على بريدك\nCAI\n08:15 · Dec 4\n3h 35m\nDXB\n12:50 · Dec 4\nرقم الحجز\nTRW7K2\nالمسافرين\n3\nالدرجة\nاقتصادية\nكمّل تجهيز رحلتك لدبي\neSIM الإمارات\nاتصل بالإنترنت أول ما تنزل\nتأشيرة الإمارات\nاعرف المستندات وارفعها\nعرض الحجز\nالرئيسية\n\n[attributes]\nأفق دبي\nإغلاق",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Bookings.dc.html": {
+    "title": "19 حجوزاتي",
+    "height": 844,
+    "text": "حجوزاتي\nالقادمة\nالسابقة\nالملغاة\nبعد 15 يوم\nالقاهرة ← دبي\nمصر للطيران · ذهاب وعودة\nمؤكد\nالمغادرة\nالخميس 4 ديسمبر ·\n08:15\nرقم الحجز\nTRW7K2\neSIM الإمارات · 5GB\nجاهزة للتثبيت · 15 يوم\nعرض QR\nلم يتم الاستخدام بعد · 0 من 5GB\nتأشيرة سياحة · السعودية\nتم رفع 3 من 5 مستندات\nناقص مستندات\nكمّل رفع المستندات\nالرئيسية\nحجوزاتي\nالتأشيرات\neSIM\nحسابي\n\n[attributes]\nأفق دبي\nالتنقل الرئيسي",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "DeleteAccount.dc.html": {
+    "title": "38 حذف الحساب",
+    "height": 844,
+    "text": "حذف الحساب\nمتأكد إنك عايز تحذف حسابك؟\nالخطوة دي نهائية ومش هينفع نرجّع حسابك بعدها.\n•\nالمستندات المرفوعة وبيانات الجوازات هتتمسح\n•\nالمسافرين المحفوظين والمفضلة والكوبونات هتضيع\n•\nالحجوزات القائمة مش هتتلغي تلقائياً\nعندك حجز قادم لدبي في 4 ديسمبر — راجعه الأول\nليه عايز تمشي؟ (اختياري)\n{{ r.label }}\nاكتب كلمة \"حذف\" للتأكيد\nحذف حسابي نهائياً\nتراجع\n\n[attributes]\nرجوع\nسبب الحذف\nحذف",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { r: -1, txt: '' }; }\n  renderVals() {\n    const ok = (this.state.txt || '').trim() === 'حذف';\n    const reasons = ['مش بسافر كتير', 'لقيت تطبيق تاني', 'مشكلة في حجز', 'سبب تاني'];\n    return {\n      reasons: reasons.map((l, i) => ({ label: l, on: i === this.state.r ? 'true' : 'false', pick: () => this.setState({ r: i }),\n        style: 'height: 38px; padding: 0 12px; border-radius: 19px; font-family: inherit; font-size: 12px; cursor: pointer; ' + (i === this.state.r ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })),\n      txt: this.state.txt, onTxt: (e) => this.setState({ txt: e.target.value }), disabled: !ok,\n      inputStyle: 'height: 50px; border-radius: 14px; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #0B4235; box-sizing: border-box; outline: none; border: ' + (ok ? '2px solid #B42318' : '1.5px solid #D8E2D9'),\n      delStyle: 'height: 56px; border-radius: 18px; border: 0; font-family: inherit; font-size: 16px; font-weight: 700; transition: background-color .2s ease; ' + (ok ? 'background: #B42318; color: #FFFFFF; cursor: pointer' : 'background: #E7D9D7; color: #8A5A55; cursor: not-allowed') };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "reasons",
+        "value": "['مش بسافر كتير', 'لقيت تطبيق تاني', 'مشكلة في حجز', 'سبب تاني']"
+      }
+    ]
+  },
+  "Destinations.dc.html": {
+    "title": "10و كل الوجهات المميزة",
+    "height": 844,
+    "text": "وجهات مميزة\n{{ r.label }}\nوجهة الشهر\nدبي\nالإمارات · 3س 35د من القاهرة\nتأشيرة إلكترونية\neSIM متاح\nطيران من\n8,920\n{{ count }}\n{{ d.visa }}\n{{ d.name }}\n{{ d.country }}\nمن {{ d.price }} ج.م\n\n[attributes]\nرجوع\nبحث\nبرج خليفة في دبي",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { r: 0 }; }\n  renderVals() {\n    const regions = ['الكل', 'الخليج', 'أوروبا', 'آسيا', 'جزر وشواطئ'];\n    const all = [\n      { reg: 1, name: 'السعودية', country: 'الرياض · جدة · العُلا', price: '6,300', visa: 'تأشيرة إلكترونية', v: 1, img: '/_blob/1b4014aa4965e59791f1a258292fb75e', alt: 'تكوينات صخرية في الصحراء', href: 'VisaTypes.dc.html' },\n      { reg: 2, name: 'سانتوريني', country: 'اليونان', price: '12,400', visa: 'شنغن', v: 2, img: '/_blob/53708a690094a52ca8d030f7230ba328', alt: 'سانتوريني', href: 'FlightSearch.dc.html' },\n      { reg: 2, name: 'البندقية', country: 'إيطاليا', price: '15,300', visa: 'شنغن', v: 2, img: '/_blob/550e1fe9b0aeffd4cd2819d3e82c7277', alt: 'قنوات البندقية', href: 'FlightSearch.dc.html' },\n      { reg: 3, name: 'كيوتو', country: 'اليابان', price: '27,800', visa: 'تأشيرة مطلوبة', v: 2, img: '/_blob/7ac041dbf20a0d0d23c0bb5d3eaccfd7', alt: 'معبد في كيوتو', href: 'FlightSearch.dc.html' },\n      { reg: 4, name: 'المالديف', country: 'جزر المحيط الهندي', price: '21,700', visa: 'عند الوصول', v: 0, img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', alt: 'منتجع في المالديف', href: 'ToursList.dc.html' },\n      { reg: 2, name: 'جبال الألب', country: 'سويسرا', price: '18,900', visa: 'شنغن', v: 2, img: '/_blob/8d0591384cadd244a94951d566b33127', alt: 'بحيرة بين الجبال', href: 'TourDetails.dc.html' },\n      { reg: 4, name: 'الريفييرا', country: 'ساحل البحر المتوسط', price: '14,200', visa: 'شنغن', v: 2, img: '/_blob/b032acd542b154f2cfe2795a28cc6b2e', alt: 'ساحل وقوارب', href: 'FlightSearch.dc.html' }\n    ];\n    const vc = ['background: #DDF3E6; color: #0B5F3A', 'background: #E3EFE8; color: #0D766F', 'background: #FFF4D6; color: #7A4D00'];\n    const r = this.state.r;\n    const list = all.filter(d => r === 0 || d.reg === r || (r === 1 && false)).map(d => Object.assign({}, d, {\n      visaStyle: 'position: absolute; top: 10px; right: 10px; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 7px; ' + vc[d.v]\n    }));\n    return {\n      regions: regions.map((l, i) => ({ label: l, on: i === r ? 'true' : 'false', pick: () => this.setState({ r: i }),\n        style: 'flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 19px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === r ? 'border: 0; background: #0B4235; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235; font-weight: 600') })),\n      showHero: r === 0 || r === 1,\n      list,\n      count: (list.length + (r === 0 || r === 1 ? 1 : 0)) + ' وجهات'\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "regions",
+        "value": "['الكل', 'الخليج', 'أوروبا', 'آسيا', 'جزر وشواطئ']"
+      },
+      {
+        "name": "all",
+        "value": "[\n      { reg: 1, name: 'السعودية', country: 'الرياض · جدة · العُلا', price: '6,300', visa: 'تأشيرة إلكترونية', v: 1, img: '/_blob/1b4014aa4965e59791f1a258292fb75e', alt: 'تكوينات صخرية في الصحراء', href: 'VisaTypes.dc.html' },\n      { reg: 2, name: 'سانتوريني', country: 'اليونان', price: '12,400', visa: 'شنغن', v: 2, img: '/_blob/53708a690094a52ca8d030f7230ba328', alt: 'سانتوريني', href: 'FlightSearch.dc.html' },\n      { reg: 2, name: 'البندقية', country: 'إيطاليا', price: '15,300', visa: 'شنغن', v: 2, img: '/_blob/550e1fe9b0aeffd4cd2819d3e82c7277', alt: 'قنوات البندقية', href: 'FlightSearch.dc.html' },\n      { reg: 3, name: 'كيوتو', country: 'اليابان', price: '27,800', visa: 'تأشيرة مطلوبة', v: 2, img: '/_blob/7ac041dbf20a0d0d23c0bb5d3eaccfd7', alt: 'معبد في كيوتو', href: 'FlightSearch.dc.html' },\n      { reg: 4, name: 'المالديف', country: 'جزر المحيط الهندي', price: '21,700', visa: 'عند الوصول', v: 0, img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', alt: 'منتجع في المالديف', href: 'ToursList.dc.html' },\n      { reg: 2, name: 'جبال الألب', country: 'سويسرا', price: '18,900', visa: 'شنغن', v: 2, img: '/_blob/8d0591384cadd244a94951d566b33127', alt: 'بحيرة بين الجبال', href: 'TourDetails.dc.html' },\n      { reg: 4, name: 'الريفييرا', country: 'ساحل البحر المتوسط', price: '14,200', visa: 'شنغن', v: 2, img: '/_blob/b032acd542b154f2cfe2795a28cc6b2e', alt: 'ساحل وقوارب', href: 'FlightSearch.dc.html' }\n    ]"
+      },
+      {
+        "name": "vc",
+        "value": "['background: #DDF3E6; color: #0B5F3A', 'background: #E3EFE8; color: #0D766F', 'background: #FFF4D6; color: #7A4D00']"
+      }
+    ]
+  },
+  "ETicket.dc.html": {
+    "title": "19ج التذكرة الإلكترونية",
+    "height": 844,
+    "text": "التذكرة الإلكترونية\n{{ t.label }}\n{{ p.ini }}\n{{ p.first }}\nMS\nمصر للطيران\n{{ cls }}\n{{ from }}\n{{ fromCity }}\n{{ dur }}\n{{ to }}\n{{ toCity }}\nاسم المسافر\n{{ name }}\nالتاريخ\n{{ date }}\nالرحلة\n{{ flight }}\nالمقعد\n{{ seat }}\nالإقلاع\n{{ dep }}\nالصعود\n{{ board }}\nالبوابة\nتحدد لاحقاً\nرقم التذكرة\n{{ ticket }}\nرقم الحجز\nTRW7K2\n{{ bag }}\nاتواجد في المطار قبل الإقلاع بـ 3 ساعات، وارفع إضاءة الشاشة وقت مسح الكود.\nأضف للمحفظة\nتحميل PDF\n\n[attributes]\nرجوع\nمشاركة التذكرة\nاتجاه الرحلة\nالمسافر\nرمز الصعود للطائرة",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { leg: 0, pax: 0 }; }\n  renderVals() {\n    const legs = [\n      { label: 'ذهاب · 4 ديسمبر', from: 'CAI', fromCity: 'القاهرة', to: 'DXB', toCity: 'دبي', dur: '3h 35m', date: '4 ديسمبر', flight: 'MS 912', dep: '08:15', board: '07:25' },\n      { label: 'عودة · 11 ديسمبر', from: 'DXB', fromCity: 'دبي', to: 'CAI', toCity: 'القاهرة', dur: '3h 55m', date: '11 ديسمبر', flight: 'MS 913', dep: '14:10', board: '13:20' }\n    ];\n    const pax = [\n      { ini: 'M', first: 'مريم', name: 'HASSAN / MARIAM MS', seat: ['14A', '22C'], ticket: '077-2190334567', bag: 'حقيبة 23 كجم + حقيبة يد' },\n      { ini: 'O', first: 'عمر', name: 'HASSAN / OMAR MR', seat: ['14B', '22D'], ticket: '077-2190334568', bag: 'حقيبة 23 كجم + حقيبة يد' },\n      { ini: 'Y', first: 'يوسف', name: 'HASSAN / YOUSSEF MSTR', seat: ['14C', '22E'], ticket: '077-2190334569', bag: 'حقيبة 23 كجم (طفل)' }\n    ];\n    const s = this.state, L = legs[s.leg], P = pax[s.pax];\n    return Object.assign({}, L, {\n      legsTabs: legs.map((l, i) => ({ label: l.label, on: i === s.leg ? 'true' : 'false', pick: () => this.setState({ leg: i }),\n        style: 'height: 40px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === s.leg ? 'background: #FFFFFF; color: #0B4235; font-weight: 800; box-shadow: 0 2px 6px rgba(11,66,53,0.08)' : 'background: transparent; color: #4F6560; font-weight: 600') })),\n      paxTabs: pax.map((p, i) => {\n        const on = i === s.pax;\n        return { ini: p.ini, first: p.first, on: on ? 'true' : 'false', pick: () => this.setState({ pax: i }),\n          style: 'height: 40px; padding: 0 12px 0 6px; border-radius: 20px; font-family: inherit; font-size: 13px; display: flex; align-items: center; gap: 6px; cursor: pointer; ' + (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600'),\n          dot: 'width: 26px; height: 26px; border-radius: 13px; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; ' + (on ? 'background: #0D766F; color: #FFFFFF' : 'background: #E3EFE8; color: #0D766F') };\n      }),\n      name: P.name, seat: P.seat[s.leg], ticket: P.ticket, bag: P.bag, cls: 'اقتصادية',\n      cardKey: s.leg + '-' + s.pax\n    });\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "legs",
+        "value": "[\n      { label: 'ذهاب · 4 ديسمبر', from: 'CAI', fromCity: 'القاهرة', to: 'DXB', toCity: 'دبي', dur: '3h 35m', date: '4 ديسمبر', flight: 'MS 912', dep: '08:15', board: '07:25' },\n      { label: 'عودة · 11 ديسمبر', from: 'DXB', fromCity: 'دبي', to: 'CAI', toCity: 'القاهرة', dur: '3h 55m', date: '11 ديسمبر', flight: 'MS 913', dep: '14:10', board: '13:20' }\n    ]"
+      },
+      {
+        "name": "pax",
+        "value": "[\n      { ini: 'M', first: 'مريم', name: 'HASSAN / MARIAM MS', seat: ['14A', '22C'], ticket: '077-2190334567', bag: 'حقيبة 23 كجم + حقيبة يد' },\n      { ini: 'O', first: 'عمر', name: 'HASSAN / OMAR MR', seat: ['14B', '22D'], ticket: '077-2190334568', bag: 'حقيبة 23 كجم + حقيبة يد' },\n      { ini: 'Y', first: 'يوسف', name: 'HASSAN / YOUSSEF MSTR', seat: ['14C', '22E'], ticket: '077-2190334569', bag: 'حقيبة 23 كجم (طفل)' }\n    ]"
+      }
+    ]
+  },
+  "EditProfile.dc.html": {
+    "title": "20ب تعديل البيانات",
+    "height": 844,
+    "text": "البيانات الشخصية\nم\nمريم حسن\nعضو منذ نوفمبر 2026\nالملف مكتمل 80%\nالاسم الأول (EN)\nاسم العائلة (EN)\nالبريد الإلكتروني\nموثّق\nرقم الموبايل\nالنوع\n{{ g.label }}\nجواز السفر\nامسح الجواز\nرقم الجواز\nتاريخ الانتهاء\nالجواز ينتهي خلال أقل من 6 شهور — بعض الدول بتطلب صلاحية أطول\nحفظ التغييرات\n\n[attributes]\nرجوع\nتغيير الصورة\nالنوع",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { g: 1 }; }\n  renderVals() {\n    return { genders: ['ذكر', 'أنثى'].map((l, i) => ({ label: l, on: i === this.state.g ? 'true' : 'false', pick: () => this.setState({ g: i }),\n      style: 'height: 46px; border-radius: 14px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === this.state.g ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })) };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "EsimActivated.dc.html": {
+    "title": "18 eSIM · التفعيل QR",
+    "height": 844,
+    "text": "طلب رقم\n#TW-58210\nشريحتك جاهزة للتثبيت\nالإمارات · 5GB · 15 يوم\nQR Code\nبيانات يدوية\nمن موبايل تاني أو اطبعه، وامسحه من\nالإعدادات ← الشبكة الخلوية ← إضافة eSIM\nكود التفعيل\nLPA:1$smdp.[provider].com$K2-9XQ4-7HT\nتثبيت مباشر على هذا الجهاز\nعرض في حجوزاتي\n\n[attributes]\nإغلاق\nرمز QR لتفعيل الشريحة\nنسخ كود التفعيل",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "EsimCheckout.dc.html": {
+    "title": "17 eSIM · تفاصيل وشراء",
+    "height": 844,
+    "text": "تفاصيل الباقة والدفع\nالإمارات\n5GB\nصالحة 15 يوم من التفعيل\neSIM · بيانات\nالتغطية\nالإمارات كاملة\nالسرعة\n5G / 4G LTE\nمزود الخدمة\n[اسم المزود]\nالاسترداد\nقبل التثبيت فقط\nطريقة الدفع\nبطاقة بنكية\n•••• 4821\nمحفظة إلكترونية\nكود الخصم\nتطبيق\nالإجمالي شامل الضريبة\n690\nج.م\nادفع بأمان\n\n[attributes]\nرجوع\nطريقة الدفع\nعندك كود خصم؟",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "EsimCountries.dc.html": {
+    "title": "15 eSIM · الدول",
+    "height": 844,
+    "text": "شرائح eSIM\nشرائحي (1)\nاختار الدولة اللي مسافر لها واتصل بالإنترنت أول ما توصل\nابحث عن دولة أو منطقة\nجهازك يدعم eSIM؟\nاتأكد الآن\nدول\nمناطق (عدة دول)\nالأكثر طلباً\nالإمارات\n3 باقات · من 3GB\nالسعودية\n3 باقات · من 1GB\nتركيا\nحسب المدة والاستخدام\nفرنسا\nباقات أوروبا\nالرئيسية\nحجوزاتي\nالتأشيرات\neSIM\nحسابي\n\n[attributes]\nمعبد في كيوتو\nالتنقل الرئيسي",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "EsimPackages.dc.html": {
+    "title": "16 eSIM · الباقات",
+    "height": 844,
+    "text": "eSIM الإمارات\nشبكة 5G/4G · تفعيل فوري\nبيانات فقط\nتبدأ عند الوصول\nهوت سبوت\nاختار الباقة\n{{ p.data }}\nصالحة {{ p.days }} يوم\nالأكثر طلباً\n{{ p.price }}\nج.م\nالشريحة بيانات فقط ومش بتشمل رقم للمكالمات. تقدر تثبّتها قبل السفر وتتفعل أول ما تتصل بالشبكة هناك.\nالإجمالي · {{ selData }}\n{{ selPrice }}\nج.م\nمتابعة\n\n[attributes]\nبرج خليفة في دبي\nرجوع\nباقات الإنترنت",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { sel: 1 }; }\n  renderVals() {\n    const base = [\n      { data: '3GB', days: 7, price: '450', popular: false },\n      { data: '5GB', days: 15, price: '690', popular: true },\n      { data: '10GB', days: 30, price: '1,150', popular: false }\n    ];\n    const sel = this.state.sel;\n    const plans = base.map((p, i) => {\n      const on = i === sel;\n      return Object.assign({}, p, {\n        checked: on ? 'true' : 'false',\n        pick: () => this.setState({ sel: i }),\n        cardStyle: 'width: 100%; min-height: 76px; border-radius: 20px; background: #FFFFFF; padding: 12px 16px; display: flex; align-items: center; gap: 14px; font-family: inherit; text-align: right; cursor: pointer; box-sizing: border-box; border: ' + (on ? '2px solid #0D766F; box-shadow: 0 6px 18px rgba(13,118,111,0.14)' : '1.5px solid #E3E8DF'),\n        dotStyle: 'width: 24px; height: 24px; border-radius: 12px; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 2px solid ' + (on ? '#0D766F' : '#B8C7BE'),\n        dotInner: 'width: 12px; height: 12px; border-radius: 6px; display: block; background: ' + (on ? '#0D766F' : 'transparent')\n      });\n    });\n    return { plans, selData: base[sel].data + ' / ' + base[sel].days + ' يوم', selPrice: base[sel].price };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "base",
+        "value": "[\n      { data: '3GB', days: 7, price: '450', popular: false },\n      { data: '5GB', days: 15, price: '690', popular: true },\n      { data: '10GB', days: 30, price: '1,150', popular: false }\n    ]"
+      }
+    ]
+  },
+  "Favorites.dc.html": {
+    "title": "20و المفضلة",
+    "height": 844,
+    "text": "المفضلة\n{{ t.label }}\n{{ it.title }}\n{{ it.sub }}\n{{ it.price }}\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { tab: 0, off: {} }; }\n  renderVals() {\n    const tab = this.state.tab, off = this.state.off;\n    const data = [\n      [ { id: 'h1', title: 'منتجع شاطئ النخلة', sub: 'دبي · 5 نجوم · 9.1', price: '6,400 ج.م / ليلة', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', href: 'HotelDetails.dc.html' },\n        { id: 'h2', title: 'داون تاون سويتس', sub: 'دبي · 4 نجوم · 8.6', price: '3,250 ج.م / ليلة', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad', href: 'HotelDetails.dc.html' },\n        { id: 'h3', title: 'بيت البلكونة', sub: 'سانتوريني · 4 نجوم', price: '4,900 ج.م / ليلة', img: '/_blob/f91e6d12c854487011dac5a5666bd5a6', href: 'HotelDetails.dc.html' },\n        { id: 'h4', title: 'لاونج ريزيدنس', sub: 'إسطنبول · 4 نجوم', price: '2,800 ج.م / ليلة', img: '/_blob/9e273f420599dff8c0f7a8397dabc65b', href: 'HotelDetails.dc.html' } ],\n      [ { id: 'd1', title: 'دبي', sub: 'الإمارات', price: 'طيران من 8,920', img: '/_blob/46310707d7a29e6724e0f7441ad34552', href: 'FlightSearch.dc.html' },\n        { id: 'd2', title: 'البندقية', sub: 'إيطاليا', price: 'طيران من 15,300', img: '/_blob/550e1fe9b0aeffd4cd2819d3e82c7277', href: 'FlightSearch.dc.html' },\n        { id: 'd3', title: 'كيوتو', sub: 'اليابان', price: 'طيران من 27,800', img: '/_blob/7ac041dbf20a0d0d23c0bb5d3eaccfd7', href: 'FlightSearch.dc.html' },\n        { id: 'd4', title: 'سانتوريني', sub: 'اليونان', price: 'طيران من 12,400', img: '/_blob/53708a690094a52ca8d030f7230ba328', href: 'FlightSearch.dc.html' } ],\n      [ { id: 't1', title: 'البحيرات والجبال', sub: 'جولة يومية · 8 ساعات', price: 'من 2,900 ج.م', img: '/_blob/8d0591384cadd244a94951d566b33127', href: 'TourDetails.dc.html' },\n        { id: 't2', title: 'شهر عسل المالديف', sub: 'برنامج 6 ليالي', price: 'من 58,000 ج.م', img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', href: 'TourDetails.dc.html' },\n        { id: 't3', title: 'هايكنج وتخييم', sub: 'مغامرة 3 أيام', price: 'من 7,400 ج.م', img: '/_blob/6a32a5fccb1f394f066c0478a584bf0d', href: 'TourDetails.dc.html' } ]\n    ];\n    const labels = ['فنادق', 'وجهات', 'رحلات'];\n    return {\n      tabs: labels.map((l, i) => ({ label: l, on: i === tab ? 'true' : 'false', pick: () => this.setState({ tab: i }),\n        style: 'height: 40px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === tab ? 'background: #FFFFFF; color: #0B4235; font-weight: 800; box-shadow: 0 2px 6px rgba(11,66,53,0.08)' : 'background: transparent; color: #4F6560; font-weight: 600') })),\n      items: data[tab].map(it => {\n        const liked = !off[it.id];\n        return Object.assign({}, it, {\n          liked: liked ? 'true' : 'false', key: it.id + (liked ? '1' : '0'),\n          aria: (liked ? 'إزالة ' : 'إضافة ') + it.title + (liked ? ' من المفضلة' : ' للمفضلة'),\n          fill: liked ? '#E5484D' : 'none', stroke: liked ? '#E5484D' : '#0B4235',\n          toggle: () => { const n = Object.assign({}, off); n[it.id] = liked; this.setState({ off: n }); }\n        });\n      })\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "data",
+        "value": "[\n      [ { id: 'h1', title: 'منتجع شاطئ النخلة', sub: 'دبي · 5 نجوم · 9.1', price: '6,400 ج.م / ليلة', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', href: 'HotelDetails.dc.html' },\n        { id: 'h2', title: 'داون تاون سويتس', sub: 'دبي · 4 نجوم · 8.6', price: '3,250 ج.م / ليلة', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad', href: 'HotelDetails.dc.html' },\n        { id: 'h3', title: 'بيت البلكونة', sub: 'سانتوريني · 4 نجوم', price: '4,900 ج.م / ليلة', img: '/_blob/f91e6d12c854487011dac5a5666bd5a6', href: 'HotelDetails.dc.html' },\n        { id: 'h4', title: 'لاونج ريزيدنس', sub: 'إسطنبول · 4 نجوم', price: '2,800 ج.م / ليلة', img: '/_blob/9e273f420599dff8c0f7a8397dabc65b', href: 'HotelDetails.dc.html' } ],\n      [ { id: 'd1', title: 'دبي', sub: 'الإمارات', price: 'طيران من 8,920', img: '/_blob/46310707d7a29e6724e0f7441ad34552', href: 'FlightSearch.dc.html' },\n        { id: 'd2', title: 'البندقية', sub: 'إيطاليا', price: 'طيران من 15,300', img: '/_blob/550e1fe9b0aeffd4cd2819d3e82c7277', href: 'FlightSearch.dc.html' },\n        { id: 'd3', title: 'كيوتو', sub: 'اليابان', price: 'طيران من 27,800', img: '/_blob/7ac041dbf20a0d0d23c0bb5d3eaccfd7', href: 'FlightSearch.dc.html' },\n        { id: 'd4', title: 'سانتوريني', sub: 'اليونان', price: 'طيران من 12,400', img: '/_blob/53708a690094a52ca8d030f7230ba328', href: 'FlightSearch.dc.html' } ],\n      [ { id: 't1', title: 'البحيرات والجبال', sub: 'جولة يومية · 8 ساعات', price: 'من 2,900 ج.م', img: '/_blob/8d0591384cadd244a94951d566b33127', href: 'TourDetails.dc.html' },\n        { id: 't2', title: 'شهر عسل المالديف', sub: 'برنامج 6 ليالي', price: 'من 58,000 ج.م', img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', href: 'TourDetails.dc.html' },\n        { id: 't3', title: 'هايكنج وتخييم', sub: 'مغامرة 3 أيام', price: 'من 7,400 ج.م', img: '/_blob/6a32a5fccb1f394f066c0478a584bf0d', href: 'TourDetails.dc.html' } ]\n    ]"
+      },
+      {
+        "name": "labels",
+        "value": "['فنادق', 'وجهات', 'رحلات']"
+      }
+    ]
+  },
+  "FlightPassengers.dc.html": {
+    "title": "10ب بيانات المسافرين",
+    "height": 844,
+    "text": "بيانات المسافرين\nخطوة 1 من 2\nMS\nالقاهرة ← دبي · ذهاب وعودة\n4 – 11 ديسمبر · مباشر · اقتصادية\nتغيير\nبالغ 1 · من ملفك\nMARIAM HASSAN\nتعديل\nبالغ 2\nامسح الجواز\nالاسم الأول\nاسم العائلة\nرقم جواز السفر\nرقم الجواز مطلوب لإصدار التذكرة\nطفل (2-11 سنة)\nأضف بيانات الطفل\nحقيبة إضافية\n+ 950 ج.م\nاختيار المقاعد\n+ 380 ج.م\nالإجمالي · 3 مسافرين\n27,140\nج.م\nمتابعة للدفع\n\n[attributes]\nرجوع\nA12345678",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "FlightPayment.dc.html": {
+    "title": "10ج الدفع",
+    "height": 844,
+    "text": "الدفع\nخطوة 2 من 2\nالسعر محجوز لك لمدة\n14\n:\n32\nاختار طريقة الدفع\n{{ m.title }}\n{{ m.sub }}\nرقم البطاقة\nتاريخ الانتهاء\nCVV\nتذاكر (2 بالغ + 1 طفل)\n26,760 ج.م\nاختيار المقاعد\n380 ج.م\nكود خصم TRAWAY10\n− 1,200 ج.م\nالإجمالي\n25,940 ج.م\nدفع مشفّر وآمن · إيصال على بريدك\nادفع 25,940 ج.م\n\n[attributes]\nرجوع\nطريقة الدفع\n•••",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { sel: 0 }; }\n  renderVals() {\n    const list = [\n      { title: 'بطاقة بنكية', sub: 'Visa · Mastercard · Meeza' },\n      { title: 'محفظة إلكترونية', sub: 'ادفع من محفظة موبايلك' },\n      { title: 'Apple Pay', sub: 'دفع سريع بلمسة' }\n    ];\n    const sel = this.state.sel;\n    const methods = list.map((m, i) => {\n      const on = i === sel;\n      return Object.assign({}, m, {\n        checked: on ? 'true' : 'false',\n        pick: () => this.setState({ sel: i }),\n        style: 'width: 100%; min-height: 60px; border-radius: 16px; background: #FFFFFF; padding: 10px 14px; display: flex; align-items: center; gap: 12px; font-family: inherit; cursor: pointer; box-sizing: border-box; border: ' + (on ? '2px solid #0D766F; box-shadow: 0 6px 16px rgba(13,118,111,0.12)' : '1.5px solid #E3E8DF'),\n        dot: 'width: 22px; height: 22px; border-radius: 11px; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 2px solid ' + (on ? '#0D766F' : '#B8C7BE'),\n        inner: 'width: 10px; height: 10px; border-radius: 5px; display: block; background: ' + (on ? '#0D766F' : 'transparent')\n      });\n    });\n    return { methods, isCard: sel === 0 };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "list",
+        "value": "[\n      { title: 'بطاقة بنكية', sub: 'Visa · Mastercard · Meeza' },\n      { title: 'محفظة إلكترونية', sub: 'ادفع من محفظة موبايلك' },\n      { title: 'Apple Pay', sub: 'دفع سريع بلمسة' }\n    ]"
+      }
+    ]
+  },
+  "FlightResults.dc.html": {
+    "title": "10 نتائج الرحلات",
+    "height": 844,
+    "text": "القاهرة ← دبي\n4 – 11 ديسمبر · 3 مسافرين · اقتصادية\nتعديل\nثلاثاء 2\n9,850\nأربعاء 3\n9,400\nخميس 4\n8,920\nجمعة 5\n10,200\nسبت 6\n11,050\nالأرخص\nالأسرع\nمباشر\n24 رحلة متاحة · الأسعار شاملة الضرائب لكل الركاب\nالأرخص\nMS\nمصر للطيران\nحقيبة 23 كجم\n08:15\nCAI\n3س 35د\nمباشر\n12:50\nDXB\nاختيار الرحلة\n8,920\nج.م\nFZ\nفلاي دبي\nحقيبة 20 كجم\n14:40\nCAI\n3س 30د\nمباشر\n19:10\nDXB\nغير قابلة للاسترداد\n9,340\nج.م\nوفّر لما تحجز الاتنين\nضيف فندق في دبي\n\n[attributes]\nرجوع\nالفلاتر\nفندق بحمام سباحة في دبي",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "FlightSearch.dc.html": {
+    "title": "09 بحث الطيران",
+    "height": 844,
+    "text": "حجز طيران\nذهاب فقط\nذهاب وعودة\nمتعددة\nمن\nالقاهرة\nCAI\nإلى\nدبي\nDXB\nالمغادرة\nالخميس، 4 ديسمبر\nالعودة\nالخميس، 11 ديسمبر\nالمسافرين\n2 بالغين، 1 طفل\nالدرجة\nاقتصادية\nرحلات مباشرة فقط\nابحث عن رحلات\nوجهات شائعة من القاهرة\nالمزيد\nدبي\nمن 8,920 ج.م\nأثينا\nمن 12,400 ج.م\nماليه\nمن 21,700 ج.م\n\n[attributes]\nرجوع\nتبديل المغادرة والوصول\nرحلات مباشرة فقط\nبرج خليفة\nسانتوريني\nالمالديف",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "ForgotPassword.dc.html": {
+    "title": "05و نسيت كلمة المرور",
+    "height": 844,
+    "text": "نسيت كلمة المرور؟\nولا يهمك. اكتب الإيميل اللي سجلت بيه وهنبعتلك كود لإعادة تعيين كلمة المرور.\nالبريد الإلكتروني\nلو مش لاقي الرسالة، بص في فولدر الـ Spam أو الرسائل غير المرغوب فيها.\nإرسال كود الاستعادة\nافتكرتها؟\nارجع لتسجيل الدخول\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Home.dc.html": {
+    "title": "08 الرئيسية (الصفحة كاملة)",
+    "height": 2660,
+    "text": "م\nصباح الخير\nمريم حسن\nرايح فين المرة دي؟\nاحجز طيرانك وفندقك وجهّز تأشيرتك من مكان واحد\n{{ t.label }}\nمن\nالقاهرة\nCAI\nإلى\nاختار وجهتك\nالتاريخ\n4 – 11 ديسمبر\nالمسافرين\n1 بالغ · اقتصادية\nابحث عن طيران\nالوجهة أو اسم الفندق\nدبي، الإمارات\nتسجيل الدخول\nخميس 4 ديسمبر\nتسجيل الخروج\nخميس 11 ديسمبر\nالغرف والنزلاء\n{{ roomsLabel }}\nابحث عن فنادق · {{ nights }} ليالي\nرايح فين؟\nسويسرا · جبال الألب\nالتاريخ\nالسبت 6 ديسمبر\nالمشاركين\n2 بالغين\n{{ k.label }}\nابحث عن {{ kindLabel }}\nالتأشيرات\nالمتطلبات ورفع المستندات\nشرائح eSIM\nإنترنت فوري في سفرك\nرحلتك الجاية\nبعد 15 يوم\nCAI\nالقاهرة\nDXB\nدبي\nجاهزية السفر\n2 من 3\nالتذكرة\neSIM\nمستندات ناقصة\nعروض لك\nكل العروض\nخصم 20%\nشهر عسل في المالديف\nطيران + فندق 5 نجوم · 6 ليالي\nصيف اليونان\nباقات تبدأ من 4 ليالي\nوجهات مميزة\nعرض الكل\nدبي\nالإمارات\nالبندقية\nإيطاليا\nكيوتو\nاليابان\nفنادق مقترحة في دبي\nعرض الكل\nمنتجع شاطئ النخلة\nجزيرة النخلة · 2.1 كم من الشاطئ\n9.1 ممتاز\n6,400\nج.م / ليلة\n4 نجوم\nفندق داون تاون سويتس\nوسط المدينة · قريب من المترو\n8.6 رائع\n3,250\nج.م / ليلة\nرحلات وتجارب سياحية\nعرض الكل\nجولة يومية · 8 ساعات\nرحلة البحيرات وجبال الألب\nمن 2,900\nج.م للفرد\nبرنامج 5 أيام · جماعي\nمغامرة الطبيعة للشباب\nمن 14,500\nج.م للفرد\nتأشيرات حسب الدولة\nالسعودية\nالإمارات\nتركيا\nفرنسا\nكل الدول\nليه تحجز مع Traway؟\nدفع آمن ومشفّر\nدعم طول الرحلة\nأسعار واضحة بدون مفاجآت\nالرئيسية\nحجوزاتي\nالتأشيرات\neSIM\nحسابي\n\n[attributes]\nساحل وقوارب\nالإشعارات، 2 جديد\nنوع البحث\nتبديل المغادرة والوصول\nتقليل النزلاء\nزيادة النزلاء\nنوع الرحلة\nمنتجع على البحر في المالديف\nسانتوريني\nبرج خليفة في دبي\nقنوات البندقية\nمعبد في كيوتو\nفندق بحمام سباحة\nإضافة للمفضلة\n5 نجوم\nغرفة فندقية\nقارب في بحيرة جبلية\nمسافرون أمام بحيرة\nالتنقل الرئيسي",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { tab: 0, guests: 2, kind: 0 }; }\n  renderVals() {\n    const s = this.state;\n    const tabs = [['طيران', 'isFlight'], ['فنادق', 'isHotel'], ['رحلات', 'isTour']].map((t, i) => {\n      const on = i === s.tab;\n      const o = { label: t[0], on: on ? 'true' : 'false', pick: () => this.setState({ tab: i }), ic: on ? '#F9C443' : '#0D766F',\n        style: 'height: 42px; border: 0; border-radius: 12px; font-family: inherit; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background-color .2s ease, color .2s ease; ' + (on ? 'background: #0B4235; color: #FFFFFF; font-weight: 700' : 'background: transparent; color: #33463F; font-weight: 600') };\n      o.isFlight = i === 0; o.isHotel = i === 1; o.isTour = i === 2;\n      return o;\n    });\n    const kinds = ['جولة يومية', 'برنامج متكامل', 'مغامرات'];\n    const g = s.guests;\n    return {\n      tabs, isFlight: s.tab === 0, isHotel: s.tab === 1, isTour: s.tab === 2,\n      roomsLabel: (g > 2 ? 2 : 1) + ' غرفة · ' + g + ' نزلاء', nights: 7,\n      incG: () => this.setState({ guests: Math.min(8, g + 1) }), decG: () => this.setState({ guests: Math.max(1, g - 1) }),\n      kinds: kinds.map((l, i) => ({ label: l, on: i === s.kind ? 'true' : 'false', pick: () => this.setState({ kind: i }),\n        style: 'flex: 1; height: 38px; border-radius: 12px; font-family: inherit; font-size: 12px; cursor: pointer; ' + (i === s.kind ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })),\n      kindLabel: ['جولات يومية', 'برامج متكاملة', 'رحلات مغامرات'][s.kind]\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "tabs",
+        "value": "[['طيران', 'isFlight'], ['فنادق', 'isHotel'], ['رحلات', 'isTour']].map((t, i) => {\n      const on = i === s.tab;\n      const o = { label: t[0], on: on ? 'true' : 'false', pick: () => this.setState({ tab: i }), ic: on ? '#F9C443' : '#0D766F',\n        style: 'height: 42px; border: 0; border-radius: 12px; font-family: inherit; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background-color .2s ease, color .2s ease; ' + (on ? 'background: #0B4235; color: #FFFFFF; font-weight: 700' : 'background: transparent; color: #33463F; font-weight: 600') };\n      o.isFlight = i === 0; o.isHotel = i === 1; o.isTour = i === 2;\n      return o;\n    });\n    const kinds = ['جولة يومية', 'برنامج متكامل', 'مغامرات']"
+      }
+    ]
+  },
+  "HotelCheckout.dc.html": {
+    "title": "22ب حجز الفندق والدفع",
+    "height": 844,
+    "text": "تأكيد الحجز والدفع\nمنتجع شاطئ النخلة\nغرفة ديلوكس بإطلالة بحر · 2 نزلاء\nإلغاء مجاني حتى 1 ديسمبر\nتسجيل الدخول\nالخميس 4 ديسمبر\nمن 3:00 م\nتسجيل الخروج\nالخميس 11 ديسمبر\nحتى 12:00 م\nم\nالنزيل الرئيسي\nMariam Hassan\nتعديل\nطلبات خاصة\n(حسب التوفر)\n{{ q.label }}\nطريقة الدفع\n{{ m.title }}\n{{ m.sub }}\n7 ليالي × 6,400 + ضرائب ورسوم\n{{ total }} ج.م\n{{ cta }}\n\n[attributes]\nرجوع\nمنتجع شاطئ النخلة\nطريقة الدفع",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { sel: 0, req: { 1: true } }; }\n  renderVals() {\n    const list = [\n      { title: 'ادفع الآن', sub: 'بطاقة بنكية أو محفظة · خصم 5%' },\n      { title: 'ادفع في الفندق', sub: 'تأكيد بالبطاقة بدون خصم مبلغ' }\n    ];\n    const totals = ['47,880', '50,400'];\n    const sel = this.state.sel;\n    const reqLabels = ['دور عالي', 'سرير كبير', 'وصول متأخر', 'غرفة هادئة'];\n    const req = this.state.req;\n    return {\n      methods: list.map((m, i) => {\n        const on = i === sel;\n        return Object.assign({}, m, {\n          checked: on ? 'true' : 'false',\n          pick: () => this.setState({ sel: i }),\n          style: 'width: 100%; min-height: 60px; border-radius: 16px; background: #FFFFFF; padding: 10px 14px; display: flex; align-items: center; gap: 12px; font-family: inherit; cursor: pointer; box-sizing: border-box; border: ' + (on ? '2px solid #0D766F; box-shadow: 0 6px 16px rgba(13,118,111,0.12)' : '1.5px solid #E3E8DF'),\n          dot: 'width: 22px; height: 22px; border-radius: 11px; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 2px solid ' + (on ? '#0D766F' : '#B8C7BE'),\n          inner: 'width: 10px; height: 10px; border-radius: 5px; display: block; background: ' + (on ? '#0D766F' : 'transparent')\n        });\n      }),\n      reqs: reqLabels.map((l, i) => {\n        const on = !!req[i];\n        return {\n          label: l, on: on ? 'true' : 'false',\n          toggle: () => { const n = Object.assign({}, req); n[i] = !on; this.setState({ req: n }); },\n          style: 'height: 40px; padding: 0 14px; border-radius: 20px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (on ? 'border: 1.5px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600')\n        };\n      }),\n      total: totals[sel],\n      cta: sel === 0 ? 'ادفع ' + totals[0] + ' ج.م' : 'تأكيد الحجز'\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "list",
+        "value": "[\n      { title: 'ادفع الآن', sub: 'بطاقة بنكية أو محفظة · خصم 5%' },\n      { title: 'ادفع في الفندق', sub: 'تأكيد بالبطاقة بدون خصم مبلغ' }\n    ]"
+      },
+      {
+        "name": "totals",
+        "value": "['47,880', '50,400']"
+      },
+      {
+        "name": "reqLabels",
+        "value": "['دور عالي', 'سرير كبير', 'وصول متأخر', 'غرفة هادئة']"
+      }
+    ]
+  },
+  "HotelConfirmed.dc.html": {
+    "title": "22ج تأكيد حجز الفندق",
+    "height": 844,
+    "text": "إقامتك اتأكدت\nقسيمة الحجز (Voucher) اتبعتت على بريدك\nمنتجع شاطئ النخلة\nغرفة ديلوكس بإطلالة بحر\nمؤكد\nالوصول\n4 ديسمبر\nالمغادرة\n11 ديسمبر\nرقم التأكيد\nHTL-90418\nالاتجاهات\nالقسيمة\nاتصل بالفندق\nضيف جولة لرحلتك\nتجارب مختارة قريبة من فندقك\nعرض الحجز\nالرئيسية\n\n[attributes]\nمنتجع شاطئ النخلة\nإغلاق",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "HotelDetails.dc.html": {
+    "title": "22 تفاصيل الفندق",
+    "height": 844,
+    "text": "★★★★★ منتجع\nمنتجع شاطئ النخلة\n9.1\nممتاز · 2,340 تقييم ·\nالخريطة\nواي فاي\nمسبح\nإفطار\nتوصيل\nاختار الغرفة\n{{ r.name }}\n{{ r.meta }}\n{{ r.perk }}\n{{ r.price }}\n7 ليالي · شامل الضرائب\n{{ total }}\nج.م\nاحجز الآن\n\n[attributes]\nصورة الفندق\nرجوع\nمشاركة\nالمفضلة\nالغرف",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { ph: 0, room: 0 }; }\n  renderVals() {\n    const photos = [\n      { src: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', label: 'الواجهة والمسبح' },\n      { src: '/_blob/dae404f891fe81e2d4edba8a063af8ad', label: 'الغرفة' },\n      { src: '/_blob/f91e6d12c854487011dac5a5666bd5a6', label: 'البلكونة' },\n      { src: '/_blob/9e273f420599dff8c0f7a8397dabc65b', label: 'اللاونج' }\n    ];\n    const roomList = [\n      { name: 'غرفة ديلوكس بإطلالة بحر', meta: 'سرير كينج · 38 م²', perk: 'إلغاء مجاني · إفطار مشمول', price: '6,400', total: '44,800', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad' },\n      { name: 'جناح بشرفة خاصة', meta: 'سرير كينج + صالة · 62 م²', perk: 'إلغاء مجاني', price: '9,100', total: '63,700', img: '/_blob/f91e6d12c854487011dac5a5666bd5a6' }\n    ];\n    const ph = this.state.ph, room = this.state.room;\n    return {\n      photo: photos[ph].src,\n      thumbs: photos.map((p, i) => ({\n        src: p.src, label: 'عرض صورة ' + p.label,\n        pick: () => this.setState({ ph: i }),\n        style: 'width: 48px; height: 48px; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; box-sizing: border-box; background: #fff; border: ' + (i === ph ? '2.5px solid #F9C443' : '2px solid rgba(255,255,255,0.85)')\n      })),\n      rooms: roomList.map((r, i) => Object.assign({}, r, {\n        checked: i === room ? 'true' : 'false',\n        pick: () => this.setState({ room: i }),\n        style: 'width: 100%; background: #FFFFFF; border-radius: 18px; padding: 10px; display: flex; align-items: center; gap: 12px; font-family: inherit; cursor: pointer; box-sizing: border-box; border: ' + (i === room ? '2px solid #0D766F; box-shadow: 0 6px 16px rgba(13,118,111,0.12)' : '1.5px solid #E3E8DF')\n      })),\n      total: roomList[room].total\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "photos",
+        "value": "[\n      { src: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', label: 'الواجهة والمسبح' },\n      { src: '/_blob/dae404f891fe81e2d4edba8a063af8ad', label: 'الغرفة' },\n      { src: '/_blob/f91e6d12c854487011dac5a5666bd5a6', label: 'البلكونة' },\n      { src: '/_blob/9e273f420599dff8c0f7a8397dabc65b', label: 'اللاونج' }\n    ]"
+      },
+      {
+        "name": "roomList",
+        "value": "[\n      { name: 'غرفة ديلوكس بإطلالة بحر', meta: 'سرير كينج · 38 م²', perk: 'إلغاء مجاني · إفطار مشمول', price: '6,400', total: '44,800', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad' },\n      { name: 'جناح بشرفة خاصة', meta: 'سرير كينج + صالة · 62 م²', perk: 'إلغاء مجاني', price: '9,100', total: '63,700', img: '/_blob/f91e6d12c854487011dac5a5666bd5a6' }\n    ]"
+      }
+    ]
+  },
+  "HotelMap.dc.html": {
+    "title": "30 الفنادق على الخريطة",
+    "height": 844,
+    "text": "فنادق دبي\n4 – 11 ديسمبر · 2 نزلاء\n{{ p.price }}\nعرض القائمة\n{{ sel.stars }}\n{{ sel.name }}\n{{ sel.area }}\n{{ sel.rate }}\n{{ sel.rateLabel }}\n{{ sel.price }}\nج.م / ليلة\n\n[attributes]\nخريطة دبي توضح أماكن الفنادق\nرجوع للقائمة\nالفلاتر\nموقعك\nموقعي الحالي",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { sel: 0 }; }\n  renderVals() {\n    const H = [\n      { x: 70, y: 150, price: '6,400', name: 'منتجع شاطئ النخلة', area: 'جزيرة النخلة · على الشاطئ', stars: '★★★★★', rate: '9.1', rateLabel: 'ممتاز', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f' },\n      { x: 240, y: 330, price: '3,250', name: 'داون تاون سويتس', area: 'وسط المدينة · قريب من المترو', stars: '★★★★', rate: '8.6', rateLabel: 'رائع', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad' },\n      { x: 300, y: 420, price: '4,100', name: 'لاونج ريزيدنس', area: 'وسط المدينة', stars: '★★★★', rate: '8.4', rateLabel: 'رائع', img: '/_blob/9e273f420599dff8c0f7a8397dabc65b' },\n      { x: 90, y: 560, price: '5,200', name: 'مارينا بالكوني', area: 'مرسى دبي · إطلالة بحر', stars: '★★★★★', rate: '8.9', rateLabel: 'رائع جداً', img: '/_blob/f91e6d12c854487011dac5a5666bd5a6' },\n      { x: 250, y: 640, price: '2,450', name: 'البرشاء إن', area: 'البرشاء · قريب من المول', stars: '★★★', rate: '8.0', rateLabel: 'جيد جداً', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad' },\n      { x: 170, y: 250, price: '7,900', name: 'برج الخليج الفاخر', area: 'شاطئ جميرا', stars: '★★★★★', rate: '9.3', rateLabel: 'استثنائي', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f' }\n    ];\n    const sel = this.state.sel;\n    return {\n      pins: H.map((p, i) => {\n        const on = i === sel;\n        return { price: p.price, aria: p.name + ' ' + p.price + ' جنيه لليلة', on: on ? 'true' : 'false', pick: () => this.setState({ sel: i }),\n          style: 'position: absolute; top: ' + p.y + 'px; left: ' + p.x + 'px; height: 34px; padding: 0 12px; border-radius: 17px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; animation-delay: ' + (i * 0.07) + 's; z-index: ' + (on ? 3 : 1) + '; ' + (on ? 'border: 0; background: #0B4235; color: #F9C443; transform: scale(1.12); box-shadow: 0 8px 18px rgba(11,66,53,0.35)' : 'border: 0; background: #FFFFFF; color: #0B4235; box-shadow: 0 4px 12px rgba(11,66,53,0.18)'),\n          tail: 'position: absolute; left: 50%; bottom: -5px; margin-left: -5px; width: 10px; height: 10px; transform: rotate(45deg); display: block; z-index: -1; background: ' + (on ? '#0B4235' : '#FFFFFF') };\n      }),\n      sel: H[sel], selKey: 'h' + sel\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "H",
+        "value": "[\n      { x: 70, y: 150, price: '6,400', name: 'منتجع شاطئ النخلة', area: 'جزيرة النخلة · على الشاطئ', stars: '★★★★★', rate: '9.1', rateLabel: 'ممتاز', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f' },\n      { x: 240, y: 330, price: '3,250', name: 'داون تاون سويتس', area: 'وسط المدينة · قريب من المترو', stars: '★★★★', rate: '8.6', rateLabel: 'رائع', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad' },\n      { x: 300, y: 420, price: '4,100', name: 'لاونج ريزيدنس', area: 'وسط المدينة', stars: '★★★★', rate: '8.4', rateLabel: 'رائع', img: '/_blob/9e273f420599dff8c0f7a8397dabc65b' },\n      { x: 90, y: 560, price: '5,200', name: 'مارينا بالكوني', area: 'مرسى دبي · إطلالة بحر', stars: '★★★★★', rate: '8.9', rateLabel: 'رائع جداً', img: '/_blob/f91e6d12c854487011dac5a5666bd5a6' },\n      { x: 250, y: 640, price: '2,450', name: 'البرشاء إن', area: 'البرشاء · قريب من المول', stars: '★★★', rate: '8.0', rateLabel: 'جيد جداً', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad' },\n      { x: 170, y: 250, price: '7,900', name: 'برج الخليج الفاخر', area: 'شاطئ جميرا', stars: '★★★★★', rate: '9.3', rateLabel: 'استثنائي', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f' }\n    ]"
+      }
+    ]
+  },
+  "HotelResults.dc.html": {
+    "title": "21 نتائج الفنادق",
+    "height": 844,
+    "text": "فنادق دبي\n4 – 11 ديسمبر · غرفة · 2 نزلاء\nفلترة\nإلغاء مجاني\nإفطار مشمول\n5 نجوم\n186 فندق · مرتبة حسب الأنسب لك\nالأكثر حجزاً\n★★★★★ فندق\n9.1\nممتاز · 2,340 تقييم\nمنتجع شاطئ النخلة\nجزيرة النخلة · على الشاطئ\nإلغاء مجاني · إفطار مشمول\n7 ليالي · 44,800 ج.م إجمالي\n6,400\nج.م / ليلة\nفندق داون تاون سويتس\n★★★★ · وسط المدينة · 8.6 رائع\n\n[attributes]\nرجوع\nعرض على الخريطة\nمنتجع بحمام سباحة\nغرفة فندقية",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "LiveChat.dc.html": {
+    "title": "36 الشات المباشر",
+    "height": 844,
+    "text": "س\nسارة · فريق Traway\nمتصلة الآن · بترد خلال دقايق\nاليوم · 1:05 م\nالقاهرة ⇄ دبي · TRW7K2\n4 – 11 ديسمبر · 3 مسافرين\n{{ m.text }}\n{{ m.time }}\n{{ q.label }}\nاكتب رسالتك\n\n[attributes]\nرجوع\nاتصال صوتي\nسارة بتكتب\nإرفاق ملف\nاكتب رسالتك…\nإرسال",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) {\n    super(props);\n    this.state = { draft: '', typing: false, msgs: [\n      { me: false, text: 'أهلاً يا مريم! أنا سارة من Traway. أقدر أساعدك في إيه؟', time: '1:05 م' },\n      { me: true, text: 'عايزة أضيف حقيبة لرحلة دبي', time: '1:06 م' },\n      { me: true, card: true, time: '1:06 م' },\n      { me: false, text: 'تمام، الحقيبة الإضافية 23 كجم بـ 950 ج.م للمسافر في الاتجاه الواحد. تحبي أضيفها لكام مسافر؟', time: '1:07 م' }\n    ] };\n  }\n  push(text) {\n    if (!text) return;\n    const msgs = this.state.msgs.concat([{ me: true, text, time: 'دلوقتي' }]);\n    this.setState({ msgs: msgs, draft: '', typing: true });\n    clearTimeout(this._t);\n    this._t = setTimeout(() => {\n      this.setState({ typing: false, msgs: this.state.msgs.concat([{ me: false, text: 'تم! ضفت الطلب على حجزك وهيوصلك رابط الدفع خلال دقيقة.', time: 'دلوقتي' }]) });\n    }, 1400);\n  }\n  componentWillUnmount() { clearTimeout(this._t); }\n  renderVals() {\n    const msgs = this.state.msgs.slice(-5).map(m => ({\n      isCard: !!m.card, isText: !m.card, text: m.text || '', time: m.time,\n      wrap: 'display: flex; flex-direction: column; gap: 2px; max-width: 80%; align-self: ' + (m.me ? 'flex-end' : 'flex-start') + '; align-items: ' + (m.me ? 'flex-end' : 'flex-start'),\n      bubble: 'font-size: 13px; line-height: 1.7; padding: 10px 14px; ' + (m.me ? 'background: #0B4235; color: #FFFFFF; border-radius: 18px 18px 6px 18px' : 'background: #FFFFFF; color: #0B4235; border-radius: 18px 18px 18px 6px')\n    }));\n    return { msgs, typing: this.state.typing, draft: this.state.draft,\n      onDraft: (e) => this.setState({ draft: e.target.value }),\n      sendDraft: () => this.push((this.state.draft || '').trim()),\n      quick: ['لمسافرين اتنين', 'لكل المسافرين', 'كلّمني تليفون'].map(l => ({ label: l, send: () => this.push(l) })) };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "Login.dc.html": {
+    "title": "05 تسجيل الدخول",
+    "height": 844,
+    "text": "أهلاً بيك في Traway\nسجّل دخولك عشان تحفظ حجوزاتك وترفع مستنداتك.\nرقم الموبايل\nالبريد الإلكتروني\nرقم الموبايل\n+20\nهنبعتلك رمز تحقق مكوّن من 4 أرقام برسالة SMS\nإرسال رمز التحقق\nأو كمّل باستخدام\nGoogle\nApple\nتصفّح كضيف\nبالمتابعة أنت توافق على\nالشروط والأحكام\nو\nسياسة الخصوصية\n\n[attributes]\nساحل وقوارب\nTraway\nاختيار كود الدولة\n10 1234 5678",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "LoginEmail.dc.html": {
+    "title": "05ب دخول بالبريد",
+    "height": 844,
+    "text": "أهلاً بيك في Traway\nادخل بإيميلك أو اعمل حساب جديد في دقيقة.\nرقم الموبايل\nالبريد الإلكتروني\nالبريد الإلكتروني\nكلمة المرور\nافتكرني\nنسيت كلمة المرور؟\nتسجيل الدخول\nأو\nGoogle\nApple\nمعندكش حساب؟\nإنشاء حساب جديد\n\n[attributes]\nساحل وقوارب\nTraway\nإظهار كلمة المرور",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Main.dc.html": {
+    "title": "01 Splash",
+    "height": 844,
+    "text": "رحلتك من الفكرة… لحد الوصول\nطيران · فنادق · تأشيرات · eSIM\n\n[attributes]\nابدأ\nشعار Traway",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n  componentDidMount() { this._t = setTimeout(function(){ var c=document.querySelector('#tw-stage .tw-screen:last-child'); if(c && c.getAttribute('data-screen')==='Main.dc.html' && window.twGo) window.twGo('Onboarding1.dc.html'); }, 3600); }\n  componentWillUnmount() { clearTimeout(this._t); }\n}\n",
+    "dataArrays": []
+  },
+  "NewPassword.dc.html": {
+    "title": "05ز كلمة مرور جديدة",
+    "height": 844,
+    "text": "كلمة مرور جديدة\nاكتب الكود اللي وصلك على الإيميل، وبعدها اختار كلمة مرور جديدة.\nكود الاستعادة\nكلمة المرور الجديدة\nقوية\nتأكيد كلمة المرور\nكلمتين المرور متطابقتين\nحفظ وتسجيل الدخول\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Notifications.dc.html": {
+    "title": "32 الإشعارات",
+    "height": 844,
+    "text": "الإشعارات\nقراءة الكل\n{{ t.label }}\n{{ n.headLabel }}\n{{ n.title }}\n{{ n.body }}\n{{ n.time }}\n\n[attributes]\nرجوع\nغير مقروء",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { tab: 0, read: false };  }\n  renderVals() {\n    const s = this.state;\n    const all = [\n      { g: 'اليوم', c: 1, k: 'flight', title: 'تذكير برحلتك لدبي', body: 'رحلتك MS 912 بعد 14 يوم. اعمل Check-in أونلاين قبلها بـ 24 ساعة.', time: 'من 10 دقايق', href: 'BookingDetails.dc.html', unread: true },\n      { g: 'اليوم', c: 1, k: 'visa', title: 'مستندات ناقصة لتأشيرة السعودية', body: 'فاضل حجز الفندق وكشف الحساب البنكي عشان ملفك يكمل.', time: 'من ساعتين', href: 'VisaUpload.dc.html', unread: true, warn: true },\n      { g: 'أمس', c: 1, k: 'esim', title: 'شريحة eSIM الإمارات جاهزة', body: 'تقدر تثبّتها دلوقتي وتتفعل أول ما توصل.', time: 'أمس 6:40 م', href: 'EsimActivated.dc.html', unread: true },\n      { g: 'أمس', c: 3, k: 'pay', title: 'تم الدفع بنجاح', body: 'استلمنا 25,940 ج.م لحجز TRW7K2. الإيصال على بريدك.', time: 'أمس 2:15 م', href: 'PaymentHistory.dc.html', unread: false },\n      { g: 'الأسبوع ده', c: 2, k: 'offer', title: 'خصم 20% على المالديف', body: 'عرض شهر العسل ينتهي خلال 3 أيام.', time: 'الاثنين', href: 'Offers.dc.html', unread: false }\n    ];\n    const list = all.filter(n => s.tab === 0 || n.c === s.tab);\n    let last = '';\n    const items = list.map(n => {\n      const head = n.g !== last; last = n.g;\n      const unread = n.unread && !s.read;\n      const o = Object.assign({}, n, { head, headLabel: n.g, unread,\n        card: 'border-radius: 18px; padding: 12px; display: flex; align-items: flex-start; gap: 12px; text-decoration: none; flex-shrink: 0; background: ' + (unread ? '#FFFFFF; box-shadow: 0 4px 14px rgba(11,66,53,0.07)' : 'rgba(255,255,255,0.55)'),\n        iconBox: 'width: 42px; height: 42px; border-radius: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; ' + (n.warn ? 'background: #FFF4D6; color: #9A6B00' : n.k === 'offer' ? 'background: #F9C443; color: #0B4235' : 'background: #E3EFE8; color: #0D766F') });\n      ['flight', 'visa', 'esim', 'offer', 'pay'].forEach(k => { o['is_' + k] = n.k === k; });\n      return o;\n    });\n    const labels = ['الكل', 'الحجوزات', 'العروض', 'المدفوعات'];\n    return { items, readAll: () => this.setState({ read: true }),\n      tabs: labels.map((l, i) => ({ label: l, on: i === s.tab ? 'true' : 'false', pick: () => this.setState({ tab: i }),\n        style: 'height: 38px; padding: 0 14px; border-radius: 19px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === s.tab ? 'border: 0; background: #0B4235; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235; font-weight: 600') })) };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "all",
+        "value": "[\n      { g: 'اليوم', c: 1, k: 'flight', title: 'تذكير برحلتك لدبي', body: 'رحلتك MS 912 بعد 14 يوم. اعمل Check-in أونلاين قبلها بـ 24 ساعة.', time: 'من 10 دقايق', href: 'BookingDetails.dc.html', unread: true },\n      { g: 'اليوم', c: 1, k: 'visa', title: 'مستندات ناقصة لتأشيرة السعودية', body: 'فاضل حجز الفندق وكشف الحساب البنكي عشان ملفك يكمل.', time: 'من ساعتين', href: 'VisaUpload.dc.html', unread: true, warn: true },\n      { g: 'أمس', c: 1, k: 'esim', title: 'شريحة eSIM الإمارات جاهزة', body: 'تقدر تثبّتها دلوقتي وتتفعل أول ما توصل.', time: 'أمس 6:40 م', href: 'EsimActivated.dc.html', unread: true },\n      { g: 'أمس', c: 3, k: 'pay', title: 'تم الدفع بنجاح', body: 'استلمنا 25,940 ج.م لحجز TRW7K2. الإيصال على بريدك.', time: 'أمس 2:15 م', href: 'PaymentHistory.dc.html', unread: false },\n      { g: 'الأسبوع ده', c: 2, k: 'offer', title: 'خصم 20% على المالديف', body: 'عرض شهر العسل ينتهي خلال 3 أيام.', time: 'الاثنين', href: 'Offers.dc.html', unread: false }\n    ]"
+      },
+      {
+        "name": "labels",
+        "value": "['الكل', 'الحجوزات', 'العروض', 'المدفوعات']"
+      }
+    ]
+  },
+  "Offers.dc.html": {
+    "title": "10هـ كل العروض",
+    "height": 844,
+    "text": "كل العروض\n{{ c.label }}\nخصم 10% على أول حجز\nTRAWAY10\n{{ copyLabel }}\n{{ countLabel }}\n{{ o.badge }}\n{{ o.kind }}\n{{ o.title }}\n{{ o.sub }}\n{{ o.ends }}\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { cat: 0, copied: false }; }\n  renderVals() {\n    const labels = ['الكل', 'طيران', 'فنادق', 'رحلات', 'eSIM'];\n    const all = [\n      { c: 3, kind: 'برنامج متكامل', title: 'شهر عسل في المالديف', sub: 'طيران + فيلا على الماء · 6 ليالي', badge: '-20%', ends: 'ينتهي خلال 3 أيام', img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', alt: 'منتجع في المالديف', href: 'TourDetails.dc.html' },\n      { c: 2, kind: 'فنادق', title: 'إقامة 5 نجوم في دبي', sub: 'الليلة الرابعة مجاناً + إفطار', badge: '4=3', ends: 'حتى 31 ديسمبر', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', alt: 'فندق بحمام سباحة', href: 'HotelDetails.dc.html' },\n      { c: 1, kind: 'طيران', title: 'القاهرة ← دبي', sub: 'أسعار خاصة على رحلات ديسمبر', badge: '-15%', ends: 'ينتهي خلال 5 أيام', img: '/_blob/46310707d7a29e6724e0f7441ad34552', alt: 'أفق دبي', href: 'FlightSearch.dc.html' },\n      { c: 4, kind: 'eSIM', title: 'إنترنت أوروبا', sub: '10GB في 30 دولة أوروبية', badge: '-25%', ends: 'لفترة محدودة', img: '/_blob/550e1fe9b0aeffd4cd2819d3e82c7277', alt: 'قنوات البندقية', href: 'EsimCountries.dc.html' },\n      { c: 1, kind: 'طيران', title: 'صيف اليونان', sub: 'تذاكر مرنة قابلة للتعديل', badge: '-10%', ends: 'حتى 15 يناير', img: '/_blob/53708a690094a52ca8d030f7230ba328', alt: 'سانتوريني', href: 'FlightSearch.dc.html' }\n    ];\n    const cat = this.state.cat;\n    const offers = all.filter(o => cat === 0 || o.c === cat);\n    return {\n      cats: labels.map((l, i) => ({ label: l, on: i === cat ? 'true' : 'false', pick: () => this.setState({ cat: i }),\n        style: 'flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 19px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === cat ? 'border: 0; background: #0B4235; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235; font-weight: 600') })),\n      offers,\n      countLabel: offers.length + ' عروض متاحة',\n      copy: () => this.setState({ copied: true }),\n      copyLabel: this.state.copied ? 'اتنسخ' : 'نسخ'\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "labels",
+        "value": "['الكل', 'طيران', 'فنادق', 'رحلات', 'eSIM']"
+      },
+      {
+        "name": "all",
+        "value": "[\n      { c: 3, kind: 'برنامج متكامل', title: 'شهر عسل في المالديف', sub: 'طيران + فيلا على الماء · 6 ليالي', badge: '-20%', ends: 'ينتهي خلال 3 أيام', img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', alt: 'منتجع في المالديف', href: 'TourDetails.dc.html' },\n      { c: 2, kind: 'فنادق', title: 'إقامة 5 نجوم في دبي', sub: 'الليلة الرابعة مجاناً + إفطار', badge: '4=3', ends: 'حتى 31 ديسمبر', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', alt: 'فندق بحمام سباحة', href: 'HotelDetails.dc.html' },\n      { c: 1, kind: 'طيران', title: 'القاهرة ← دبي', sub: 'أسعار خاصة على رحلات ديسمبر', badge: '-15%', ends: 'ينتهي خلال 5 أيام', img: '/_blob/46310707d7a29e6724e0f7441ad34552', alt: 'أفق دبي', href: 'FlightSearch.dc.html' },\n      { c: 4, kind: 'eSIM', title: 'إنترنت أوروبا', sub: '10GB في 30 دولة أوروبية', badge: '-25%', ends: 'لفترة محدودة', img: '/_blob/550e1fe9b0aeffd4cd2819d3e82c7277', alt: 'قنوات البندقية', href: 'EsimCountries.dc.html' },\n      { c: 1, kind: 'طيران', title: 'صيف اليونان', sub: 'تذاكر مرنة قابلة للتعديل', badge: '-10%', ends: 'حتى 15 يناير', img: '/_blob/53708a690094a52ca8d030f7230ba328', alt: 'سانتوريني', href: 'FlightSearch.dc.html' }\n    ]"
+      }
+    ]
+  },
+  "Onboarding1.dc.html": {
+    "title": "02 Onboarding · الحجز",
+    "height": 844,
+    "text": "1 / 3\nتخطي\nالقاهرة ← دبي\nتم تأكيد الحجز\nطيران وفنادق ورحلات… في مكان واحد\nقارن الأسعار واحجز تذكرتك وفندقك وبرنامجك السياحي بخطوات بسيطة ودفع آمن.\nالتالي\n\n[attributes]\nبرج خليفة وأفق دبي\nالشاشة 1 من 3",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Onboarding2.dc.html": {
+    "title": "03 Onboarding · التأشيرات",
+    "height": 844,
+    "text": "2 / 3\nتخطي\nتأشيرة سياحة · الإمارات\nصورة جواز السفر\nصورة شخصية بخلفية بيضاء\nكشف حساب بنكي\nتأشيرتك واضحة من أول خطوة\nاختار الدولة ونوع التأشيرة، اعرف المستندات المطلوبة وارفعها من موبايلك صور أو PDF.\nالتالي\n\n[attributes]\nمسافران أمام بحيرة جبلية\nالشاشة 2 من 3",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Onboarding3.dc.html": {
+    "title": "04 Onboarding · eSIM",
+    "height": 844,
+    "text": "3 / 3\nتخطي\nامسح للتفعيل\nإيطاليا · 10GB\nصالحة 30 يوم\nإنترنت جاهز أول ما توصل\nاشترِ شريحة eSIM للدولة اللي مسافر لها، واستلم كود QR للتفعيل في ثواني — بدون شريحة فعلية.\nيلا نبدأ\n\n[attributes]\nقنوات البندقية\nالشاشة 3 من 3",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Otp.dc.html": {
+    "title": "06 رمز التحقق OTP",
+    "height": 844,
+    "text": "أدخل رمز التحقق\nبعتنا رمز مكوّن من 4 أرقام على الرقم\n+20 10 2468 1357\nتعديل\nالرقم الأول\nإعادة الإرسال خلال\n00:42\nتأكيد\nما وصلكش الرمز؟\nأرسل عبر واتساب\n\n[attributes]\nرجوع\nالرقم الثاني\nالرقم الثالث\nالرقم الرابع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "PassportScan.dc.html": {
+    "title": "37 مسح الجواز",
+    "height": 844,
+    "text": "مسح جواز السفر\nحط صفحة البيانات اللي فيها صورتك\nجوّه الإطار\nP<EGYHASSAN<<MARIAM<<<<<<<<<<\nA12345678<9EGY9205147F2703156<<\nثبّت الموبايل… بنقرأ البيانات\nإضاءة كويسة\nمن غير انعكاس\nالصفحة كاملة\nإدخال يدوي\nقرينا بيانات الجواز\nراجع البيانات قبل الحفظ\nالاسم\nMARIAM HASSAN\nرقم الجواز\nA12345678\nالجنسية\nEGY\nتاريخ الميلاد\n14/05/1992\nتاريخ الانتهاء\n15/03/2027\nحفظ البيانات\nإعادة المسح\n\n[attributes]\nإغلاق\nالفلاش\nاختيار صورة من المعرض\nالتقاط",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { done: false, flash: false }; }\n  renderVals() {\n    const f = this.state.flash;\n    return { scanning: !this.state.done, done: this.state.done,\n      capture: () => this.setState({ done: true }), retry: () => this.setState({ done: false }),\n      flashOn: f ? 'true' : 'false', flash: () => this.setState({ flash: !f }),\n      flashStyle: 'width: 44px; height: 44px; border-radius: 22px; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; ' + (f ? 'background: #F9C443; color: #0B4235' : 'background: rgba(255,255,255,0.12); color: #FFFFFF') };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "PaymentHistory.dc.html": {
+    "title": "35 سجل المدفوعات",
+    "height": 844,
+    "text": "سجل المدفوعات\nإجمالي المدفوع 2026\n48,630\nج.م\nمبالغ مستردة\n3,250\nج.م\n{{ t.label }}\n{{ r.month }}\n{{ r.ini }}\n{{ r.title }}\n{{ r.meta }}\n{{ r.amt }}\n{{ r.status }}\n\n[attributes]\nرجوع\nتحميل كشف حساب",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { tab: 0 }; }\n  renderVals() {\n    const all = [\n      { m: 'نوفمبر 2026', s: 1, ini: 'F', title: 'طيران القاهرة ⇄ دبي', meta: '4 نوفمبر · Visa 4821 · TRW7K2', amt: '25,940 ج.م', href: 'BookingDetails.dc.html' },\n      { m: 'نوفمبر 2026', s: 1, ini: 'e', title: 'eSIM الإمارات 5GB', meta: '4 نوفمبر · Visa 4821', amt: '690 ج.م', href: 'EsimActivated.dc.html' },\n      { m: 'نوفمبر 2026', s: 3, ini: 'H', title: 'منتجع شاطئ النخلة', meta: '18 نوفمبر · الدفع في الفندق', amt: '50,400 ج.م', href: 'HotelConfirmed.dc.html' },\n      { m: 'أكتوبر 2026', s: 2, ini: 'H', title: 'فندق — إلغاء حجز', meta: '28 أكتوبر · رجع على Mastercard 1190', amt: '3,250 ج.م', href: 'BookingDetails.dc.html' },\n      { m: 'أكتوبر 2026', s: 1, ini: 'T', title: 'جولة البحيرات والجبال', meta: '12 أكتوبر · Visa 4821', amt: '5,800 ج.م', href: 'TourConfirmed.dc.html' },\n      { m: 'سبتمبر 2026', s: 1, ini: 'e', title: 'eSIM تركيا 10GB', meta: '2 سبتمبر · محفظة إلكترونية', amt: '820 ج.م', href: 'EsimActivated.dc.html' }\n    ];\n    const st = { 1: ['مدفوع', 'background: #DDF3E6; color: #0B5F3A'], 2: ['مُسترد', 'background: #E3EFE8; color: #0D766F'], 3: ['قيد المعالجة', 'background: #FFF4D6; color: #7A4D00'] };\n    const tab = this.state.tab;\n    let last = '';\n    const rows = all.filter(r => tab === 0 || r.s === tab).map(r => { const head = r.m !== last; last = r.m;\n      return Object.assign({}, r, { head, month: r.m, status: st[r.s][0],\n        badge: 'font-size: 10px; font-weight: 800; border-radius: 6px; padding: 0 6px; ' + st[r.s][1],\n        icon: 'width: 40px; height: 40px; border-radius: 12px; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; ' + (r.s === 2 ? 'background: #E3EFE8; color: #0D766F' : 'background: #F2F5EE; color: #0B4235') }); });\n    return { rows, tabs: ['الكل', 'مدفوع', 'مُسترد', 'قيد المعالجة'].map((l, i) => ({ label: l, on: i === tab ? 'true' : 'false', pick: () => this.setState({ tab: i }),\n      style: 'flex-shrink: 0; height: 38px; padding: 0 12px; border-radius: 19px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === tab ? 'border: 0; background: #0B4235; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235; font-weight: 600') })) };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "all",
+        "value": "[\n      { m: 'نوفمبر 2026', s: 1, ini: 'F', title: 'طيران القاهرة ⇄ دبي', meta: '4 نوفمبر · Visa 4821 · TRW7K2', amt: '25,940 ج.م', href: 'BookingDetails.dc.html' },\n      { m: 'نوفمبر 2026', s: 1, ini: 'e', title: 'eSIM الإمارات 5GB', meta: '4 نوفمبر · Visa 4821', amt: '690 ج.م', href: 'EsimActivated.dc.html' },\n      { m: 'نوفمبر 2026', s: 3, ini: 'H', title: 'منتجع شاطئ النخلة', meta: '18 نوفمبر · الدفع في الفندق', amt: '50,400 ج.م', href: 'HotelConfirmed.dc.html' },\n      { m: 'أكتوبر 2026', s: 2, ini: 'H', title: 'فندق — إلغاء حجز', meta: '28 أكتوبر · رجع على Mastercard 1190', amt: '3,250 ج.م', href: 'BookingDetails.dc.html' },\n      { m: 'أكتوبر 2026', s: 1, ini: 'T', title: 'جولة البحيرات والجبال', meta: '12 أكتوبر · Visa 4821', amt: '5,800 ج.م', href: 'TourConfirmed.dc.html' },\n      { m: 'سبتمبر 2026', s: 1, ini: 'e', title: 'eSIM تركيا 10GB', meta: '2 سبتمبر · محفظة إلكترونية', amt: '820 ج.م', href: 'EsimActivated.dc.html' }\n    ]"
+      }
+    ]
+  },
+  "PaymentMethods.dc.html": {
+    "title": "20هـ طرق الدفع والمدفوعات",
+    "height": 844,
+    "text": "طرق الدفع والمدفوعات\nالافتراضية\nVISA\n•••• •••• •••• 4821\n08/28\nMastercard\n•••• 1190\nإضافة بطاقة\nسجل المدفوعات\nالكل\nطيران القاهرة ⇄ دبي\n4 نوفمبر · TRW7K2\n25,940 ج.م\nمدفوع\neSIM الإمارات 5GB\n4 نوفمبر · TW-58210\n690 ج.م\nمدفوع\nفندق — إلغاء حجز\n28 أكتوبر · HTL-77102\n3,250 ج.م\nمُسترد\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Profile.dc.html": {
+    "title": "20 حسابي",
+    "height": 844,
+    "text": "حسابي\nم\nمريم حسن\n+20 10 2468 1357\nتعديل\nالمسافرون المحفوظون\n3\nمستندات التأشيرات\n2 ناقص\nطرق الدفع وسجل المدفوعات\nالمفضلة\nالإعدادات واللغة والعملة\nالعربية · ج.م\nالإشعارات\nخدمة العملاء\nتسجيل الخروج\nالرئيسية\nحجوزاتي\nالتأشيرات\neSIM\nحسابي\n\n[attributes]\nالإشعارات\nالتنقل الرئيسي",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "Register.dc.html": {
+    "title": "07 إكمال الحساب",
+    "height": 844,
+    "text": "خطوة أخيرة وتبدأ رحلتك\nاكتب الاسم زي ما هو في جواز السفر بالإنجليزي، عشان نستخدمه في الحجوزات والتأشيرات.\nالاسم الأول\nاسم العائلة\nالبريد الإلكتروني\nهنبعت عليه تأكيدات الحجز والإيصالات\nالجنسية\nمصر\nتاريخ الميلاد\nيوم/شهر/سنة\nابعتولي العروض وخصومات الطيران والفنادق\nإنشاء الحساب\n\n[attributes]\nرجوع\nالخطوة 2 من 2\nname@example.com",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "SearchScreen.dc.html": {
+    "title": "31 البحث",
+    "height": 844,
+    "text": "ابحث في Traway\n{{ t.label }}\nعمليات بحث سابقة\n{{ r.label }}\nالأكثر بحثاً الأسبوع ده\n{{ r.title }}\n{{ r.sub }}\n{{ r.kind }}\nمفيش نتايج لـ \"{{ q }}\"\nجرّب اسم الدولة أو المدينة، أو غيّر التصنيف\n\n[attributes]\nرجوع\nوجهة، فندق، دولة eSIM أو تأشيرة\nمسح البحث",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { q: 'دب', tab: 0 }; }\n  renderVals() {\n    const data = [\n      { k: 1, title: 'دبي', sub: 'الإمارات · طيران من 8,920 ج.م', kind: 'وجهة', img: '/_blob/46310707d7a29e6724e0f7441ad34552', href: 'FlightSearch.dc.html', tags: 'دبي الإمارات dubai' },\n      { k: 2, title: 'منتجع شاطئ النخلة', sub: 'دبي · 5 نجوم · 9.1', kind: 'فندق', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', href: 'HotelDetails.dc.html', tags: 'دبي فندق نخلة' },\n      { k: 2, title: 'داون تاون سويتس', sub: 'دبي · 4 نجوم · 8.6', kind: 'فندق', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad', href: 'HotelDetails.dc.html', tags: 'دبي فندق' },\n      { k: 3, title: 'eSIM الإمارات', sub: 'باقات من 3GB · تفعيل فوري', kind: 'eSIM', img: '/_blob/46310707d7a29e6724e0f7441ad34552', href: 'EsimPackages.dc.html', tags: 'دبي الإمارات esim' },\n      { k: 4, title: 'تأشيرة الإمارات السياحية', sub: 'المستندات المطلوبة ورفعها', kind: 'تأشيرة', img: '/_blob/ca322143ab1af3d3165a9f3c280033da', href: 'VisaTypes.dc.html', tags: 'دبي الإمارات تأشيرة' },\n      { k: 1, title: 'سانتوريني', sub: 'اليونان · طيران من 12,400 ج.م', kind: 'وجهة', img: '/_blob/53708a690094a52ca8d030f7230ba328', href: 'FlightSearch.dc.html', tags: 'اليونان سانتوريني' },\n      { k: 1, title: 'المالديف', sub: 'برامج شهر عسل', kind: 'وجهة', img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', href: 'ToursList.dc.html', tags: 'المالديف جزر' },\n      { k: 4, title: 'تأشيرة السعودية السياحية', sub: 'المستندات المطلوبة ورفعها', kind: 'تأشيرة', img: '/_blob/1b4014aa4965e59791f1a258292fb75e', href: 'VisaTypes.dc.html', tags: 'السعودية تأشيرة' }\n    ];\n    const q = (this.state.q || '').trim(), tab = this.state.tab;\n    let res = data.filter(d => tab === 0 || d.k === tab);\n    if (q) res = res.filter(d => (d.title + d.tags).toLowerCase().indexOf(q.toLowerCase()) >= 0);\n    else res = res.slice(0, 4);\n    const labels = ['الكل', 'وجهات', 'فنادق', 'eSIM', 'تأشيرات'];\n    return {\n      q: this.state.q, hasQ: !!q, noQ: !q, onQ: (e) => this.setState({ q: e.target.value }), clear: () => this.setState({ q: '' }),\n      tabs: labels.map((l, i) => ({ label: l, on: i === tab ? 'true' : 'false', pick: () => this.setState({ tab: i }),\n        style: 'flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 19px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === tab ? 'border: 0; background: #0B4235; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235; font-weight: 600') })),\n      recent: ['جدة', 'إسطنبول', 'eSIM تركيا'].map(l => ({ label: l, use: () => this.setState({ q: l.replace('eSIM ', '') }) })),\n      results: res, empty: !!q && res.length === 0\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "data",
+        "value": "[\n      { k: 1, title: 'دبي', sub: 'الإمارات · طيران من 8,920 ج.م', kind: 'وجهة', img: '/_blob/46310707d7a29e6724e0f7441ad34552', href: 'FlightSearch.dc.html', tags: 'دبي الإمارات dubai' },\n      { k: 2, title: 'منتجع شاطئ النخلة', sub: 'دبي · 5 نجوم · 9.1', kind: 'فندق', img: '/_blob/e74153906981cd2b03e7dbc7a6b9329f', href: 'HotelDetails.dc.html', tags: 'دبي فندق نخلة' },\n      { k: 2, title: 'داون تاون سويتس', sub: 'دبي · 4 نجوم · 8.6', kind: 'فندق', img: '/_blob/dae404f891fe81e2d4edba8a063af8ad', href: 'HotelDetails.dc.html', tags: 'دبي فندق' },\n      { k: 3, title: 'eSIM الإمارات', sub: 'باقات من 3GB · تفعيل فوري', kind: 'eSIM', img: '/_blob/46310707d7a29e6724e0f7441ad34552', href: 'EsimPackages.dc.html', tags: 'دبي الإمارات esim' },\n      { k: 4, title: 'تأشيرة الإمارات السياحية', sub: 'المستندات المطلوبة ورفعها', kind: 'تأشيرة', img: '/_blob/ca322143ab1af3d3165a9f3c280033da', href: 'VisaTypes.dc.html', tags: 'دبي الإمارات تأشيرة' },\n      { k: 1, title: 'سانتوريني', sub: 'اليونان · طيران من 12,400 ج.م', kind: 'وجهة', img: '/_blob/53708a690094a52ca8d030f7230ba328', href: 'FlightSearch.dc.html', tags: 'اليونان سانتوريني' },\n      { k: 1, title: 'المالديف', sub: 'برامج شهر عسل', kind: 'وجهة', img: '/_blob/f0a4fd69e32abbe8e6eaa5dfd661680b', href: 'ToursList.dc.html', tags: 'المالديف جزر' },\n      { k: 4, title: 'تأشيرة السعودية السياحية', sub: 'المستندات المطلوبة ورفعها', kind: 'تأشيرة', img: '/_blob/1b4014aa4965e59791f1a258292fb75e', href: 'VisaTypes.dc.html', tags: 'السعودية تأشيرة' }\n    ]"
+      },
+      {
+        "name": "labels",
+        "value": "['الكل', 'وجهات', 'فنادق', 'eSIM', 'تأشيرات']"
+      }
+    ]
+  },
+  "Settings.dc.html": {
+    "title": "20ز اللغة والعملة والإعدادات",
+    "height": 844,
+    "text": "الإعدادات\nاللغة\n{{ l.label }}\nالعملة\n{{ c.code }}\n{{ c.name }}\nالإشعارات\n{{ n.title }}\n{{ n.sub }}\nتغيير كلمة المرور\nالشروط وسياسة الخصوصية\nحذف الحساب\nTraway · الإصدار 1.0.0\n\n[attributes]\nرجوع\nاللغة\nالعملة",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { lang: 0, cur: 0, n: { 0: true, 1: true, 2: false } }; }\n  renderVals() {\n    const s = this.state;\n    const opt = (on) => (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F');\n    const curs = [['EGP', 'جنيه'], ['SAR', 'ريال'], ['AED', 'درهم'], ['USD', 'دولار']];\n    const notifs = [\n      ['تحديثات الحجز', 'تغيير المواعيد والبوابات وتأكيد الدفع'],\n      ['تذكير المستندات', 'لما يكون فيه مستند ناقص للتأشيرة'],\n      ['العروض والخصومات', 'عروض حصرية على الطيران والفنادق']\n    ];\n    return {\n      langs: ['العربية', 'English'].map((l, i) => ({ label: l, on: i === s.lang ? 'true' : 'false', pick: () => this.setState({ lang: i }),\n        style: 'height: 48px; border-radius: 14px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; ' + opt(i === s.lang) })),\n      curs: curs.map((c, i) => ({ code: c[0], name: c[1], on: i === s.cur ? 'true' : 'false', pick: () => this.setState({ cur: i }),\n        style: 'height: 56px; border-radius: 14px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; cursor: pointer; ' + opt(i === s.cur) })),\n      notifs: notifs.map((n, i) => {\n        const on = !!s.n[i];\n        return { title: n[0], sub: n[1], on: on ? 'true' : 'false',\n          toggle: () => { const m = Object.assign({}, s.n); m[i] = !on; this.setState({ n: m }); },\n          track: 'width: 48px; height: 28px; border-radius: 14px; border: 0; padding: 0; position: relative; cursor: pointer; flex-shrink: 0; transition: background-color .2s ease; background: ' + (on ? '#0D766F' : '#C9D8CF'),\n          knob: 'position: absolute; top: 3px; width: 22px; height: 22px; border-radius: 11px; background: #FFFFFF; transition: left .2s ease; display: block; left: ' + (on ? '3px' : '23px') };\n      })\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "curs",
+        "value": "[['EGP', 'جنيه'], ['SAR', 'ريال'], ['AED', 'درهم'], ['USD', 'دولار']]"
+      },
+      {
+        "name": "notifs",
+        "value": "[\n      ['تحديثات الحجز', 'تغيير المواعيد والبوابات وتأكيد الدفع'],\n      ['تذكير المستندات', 'لما يكون فيه مستند ناقص للتأشيرة'],\n      ['العروض والخصومات', 'عروض حصرية على الطيران والفنادق']\n    ]"
+      }
+    ]
+  },
+  "SheetCalendar.dc.html": {
+    "title": "26 التقويم",
+    "height": 844,
+    "text": "اختار التواريخ\nالمغادرة\n{{ goLabel }}\nالعودة\n{{ backLabel }}\nديسمبر 2026\nسبت\nأحد\nاثنين\nثلاثاء\nأربعاء\nخميس\nجمعة\n{{ c.n }}\n{{ c.price }}\nأرخص الأيام · الأسعار بالألف جنيه للفرد\nتواريخ مرنة ± 3 أيام\nنوريك أرخص سعر حوالين تاريخك\n{{ cta }}\n\n[attributes]\nإغلاق\nاختار التواريخ\nإغلاق\nالشهر السابق\nالشهر التالي",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { a: 4, b: 11 }; }\n  renderVals() {\n    const a = this.state.a, b = this.state.b;\n    const prices = { 2: '9.8', 3: '9.4', 4: '8.9', 5: '10.2', 6: '11', 8: '8.7', 9: '8.6', 10: '9.1', 11: '9.3', 15: '8.5', 16: '8.4', 18: '12.6', 19: '13.1', 22: '14.8', 23: '15.2' };\n    const wd = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];\n    const lbl = (d) => d ? (wd[(d + 2) % 7] + '، ' + d + ' ديسمبر') : 'اختار التاريخ';\n    const cells = [];\n    for (let i = 0; i < 3; i++) cells.push({ blank: true, day: false });\n    for (let d = 1; d <= 31; d++) {\n      const isA = d === a, isB = d === b, inR = a && b && d > a && d < b, on = isA || isB;\n      const p = prices[d] || '';\n      const cheap = p && parseFloat(p) < 8.8;\n      const past = false;\n      let band = 'height: 48px; display: flex; ';\n      if (inR) band += 'background: #E3EFE8;';\n      if (isA && b) band += 'background: linear-gradient(to left, transparent 50%, #E3EFE8 50%);';\n      if (isB && a) band += 'background: linear-gradient(to right, transparent 50%, #E3EFE8 50%);';\n      cells.push({ blank: false, day: true, n: d, price: p, on: on ? 'true' : 'false', aria: lbl(d),\n        band: band,\n        style: 'width: 100%; height: 48px; border: 0; padding: 0; border-radius: 14px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; cursor: pointer; ' + (on ? 'background: #0B4235; color: #FFFFFF' : 'background: transparent; color: #0B4235'),\n        priceStyle: 'font-size: 9px; font-weight: 700; color: ' + (on ? '#F9C443' : cheap ? '#0B5F3A' : '#5B6B65'),\n        pick: () => {\n          if (!a || (a && b)) this.setState({ a: d, b: null });\n          else if (d > a) this.setState({ b: d });\n          else this.setState({ a: d, b: null });\n        } });\n    }\n    const box = (on) => 'border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; line-height: 1.35; background: #FFFFFF; border: ' + (on ? '2px solid #0D766F' : '1.5px solid #E3E8DF');\n    const nights = a && b ? (b - a) : 0;\n    return { cells, goLabel: lbl(a), backLabel: lbl(b), goBox: box(!b), backBox: box(a && !b ? true : false),\n      cta: nights ? ('تأكيد · ' + nights + ' ليالي') : 'اختار تاريخ العودة' };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "wd",
+        "value": "['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']"
+      },
+      {
+        "name": "cells",
+        "value": "[]"
+      }
+    ]
+  },
+  "SheetCity.dc.html": {
+    "title": "25 اختيار المدينة",
+    "height": 844,
+    "text": "السفر إلى\nابحث عن مدينة أو مطار\nبحثت عنها قبل كده\nجدة\nJED\nإسطنبول\nIST\n{{ listTitle }}\n{{ r.city }}، {{ r.country }}\n{{ r.airport }}\n{{ r.code }}\nمفيش نتايج لـ \"{{ q }}\" — جرّب اسم المدينة بالعربي أو كود المطار\n\n[attributes]\nإغلاق\nالسفر إلى\nإغلاق\nمدينة، مطار أو كود (مثلاً DXB)",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { q: '' }; }\n  renderVals() {\n    const all = [\n      { city: 'دبي', country: 'الإمارات', airport: 'مطار دبي الدولي', code: 'DXB' },\n      { city: 'جدة', country: 'السعودية', airport: 'مطار الملك عبدالعزيز الدولي', code: 'JED' },\n      { city: 'الرياض', country: 'السعودية', airport: 'مطار الملك خالد الدولي', code: 'RUH' },\n      { city: 'إسطنبول', country: 'تركيا', airport: 'مطار إسطنبول', code: 'IST' },\n      { city: 'أنطاليا', country: 'تركيا', airport: 'مطار أنطاليا', code: 'AYT' },\n      { city: 'باريس', country: 'فرنسا', airport: 'مطار شارل ديغول', code: 'CDG' },\n      { city: 'لندن', country: 'بريطانيا', airport: 'مطار هيثرو', code: 'LHR' },\n      { city: 'كوالالمبور', country: 'ماليزيا', airport: 'مطار كوالالمبور الدولي', code: 'KUL' }\n    ];\n    const q = (this.state.q || '').trim().toLowerCase();\n    const rows = q ? all.filter(a => (a.city + a.country + a.airport + a.code).toLowerCase().indexOf(q) >= 0) : all;\n    return { q: this.state.q, onQ: (e) => this.setState({ q: e.target.value }), rows, empty: rows.length === 0, listTitle: q ? 'نتايج البحث' : 'الوجهات الأكثر طلباً من القاهرة' };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "all",
+        "value": "[\n      { city: 'دبي', country: 'الإمارات', airport: 'مطار دبي الدولي', code: 'DXB' },\n      { city: 'جدة', country: 'السعودية', airport: 'مطار الملك عبدالعزيز الدولي', code: 'JED' },\n      { city: 'الرياض', country: 'السعودية', airport: 'مطار الملك خالد الدولي', code: 'RUH' },\n      { city: 'إسطنبول', country: 'تركيا', airport: 'مطار إسطنبول', code: 'IST' },\n      { city: 'أنطاليا', country: 'تركيا', airport: 'مطار أنطاليا', code: 'AYT' },\n      { city: 'باريس', country: 'فرنسا', airport: 'مطار شارل ديغول', code: 'CDG' },\n      { city: 'لندن', country: 'بريطانيا', airport: 'مطار هيثرو', code: 'LHR' },\n      { city: 'كوالالمبور', country: 'ماليزيا', airport: 'مطار كوالالمبور الدولي', code: 'KUL' }\n    ]"
+      }
+    ]
+  },
+  "SheetFlightFilters.dc.html": {
+    "title": "28 فلاتر الطيران",
+    "height": 844,
+    "text": "فلترة الرحلات\nعدد التوقفات\n{{ c.label }}\nوقت المغادرة\n{{ c.label }}\n{{ c.sub }}\nالسعر للفرد\n8,600 ج.م\n14,500 ج.م\nشركات الطيران\n{{ a.name }}\nمن {{ a.price }}\nشامل حقيبة مشحونة\nاخفي الأسعار اللي من غير أمتعة\nإعادة ضبط\n{{ cta }}\n\n[attributes]\nإغلاق\nفلترة الرحلات\nإغلاق\nأقل سعر\nأعلى سعر",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { st: { 0: true }, tm: { 0: true, 1: true }, al: { 0: true, 1: true, 2: true, 3: false } }; }\n  renderVals() {\n    const s = this.state;\n    const tog = (k, i) => () => { const m = Object.assign({}, s[k]); m[i] = !m[i]; const o = {}; o[k] = m; this.setState(o); };\n    const chip = (on) => 'height: 40px; padding: 0 14px; border-radius: 20px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600');\n    const tile = (on) => 'height: 56px; border-radius: 14px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; cursor: pointer; ' + (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F');\n    const stops = ['مباشر', 'توقف واحد', 'توقفين+'].map((l, i) => ({ label: l, on: s.st[i] ? 'true' : 'false', t: tog('st', i), style: chip(!!s.st[i]) }));\n    const times = [['صباحاً', '05–12'], ['ظهراً', '12–18'], ['مساءً', '18–24'], ['ليلاً', '00–05']].map((l, i) => ({ label: l[0], sub: l[1], on: s.tm[i] ? 'true' : 'false', t: tog('tm', i), style: tile(!!s.tm[i]) }));\n    const al = [['مصر للطيران', '8,920'], ['فلاي دبي', '9,340'], ['طيران الإمارات', '10,600'], ['العربية للطيران', '8,700']];\n    const airlines = al.map((a, i) => ({ name: a[0], price: a[1], on: !!s.al[i], t: tog('al', i) }));\n    const n = 6 + Object.values(s.st).filter(Boolean).length * 4 + Object.values(s.tm).filter(Boolean).length * 2 - Object.values(s.al).filter(x => !x).length * 2;\n    return { stops, times, airlines, cta: 'عرض ' + Math.max(n, 0) + ' رحلة',\n      reset: () => this.setState({ st: {}, tm: {}, al: { 0: true, 1: true, 2: true, 3: true } }) };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "stops",
+        "value": "['مباشر', 'توقف واحد', 'توقفين+'].map((l, i) => ({ label: l, on: s.st[i] ? 'true' : 'false', t: tog('st', i), style: chip(!!s.st[i]) }));\n    const times = [['صباحاً', '05–12'], ['ظهراً', '12–18'], ['مساءً', '18–24'], ['ليلاً', '00–05']].map((l, i) => ({ label: l[0], sub: l[1], on: s.tm[i] ? 'true' : 'false', t: tog('tm', i), style: tile(!!s.tm[i]) }));\n    const al = [['مصر للطيران', '8,920'], ['فلاي دبي', '9,340'], ['طيران الإمارات', '10,600'], ['العربية للطيران', '8,700']]"
+      }
+    ]
+  },
+  "SheetHotelFilters.dc.html": {
+    "title": "29 فلاتر الفنادق",
+    "height": 844,
+    "text": "فلترة الفنادق\nالسعر لليلة\n1,800 ج.م\n7,500 ج.م\nالتصنيف بالنجوم\n{{ c.label }}\nتقييم النزلاء\n{{ c.label }}\n{{ c.sub }}\nالمرافق\n{{ c.label }}\nإلغاء مجاني\nادفع في الفندق\nإعادة ضبط\n{{ cta }}\n\n[attributes]\nإغلاق\nفلترة الفنادق\nإغلاق\nأقل سعر\nأعلى سعر\nتقييم النزلاء",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { st: { 3: true, 4: true }, rt: 1, am: { 1: true, 2: true } }; }\n  renderVals() {\n    const s = this.state;\n    const tog = (k, i) => () => { const m = Object.assign({}, s[k]); m[i] = !m[i]; const o = {}; o[k] = m; this.setState(o); };\n    const chip = (on) => 'height: 40px; padding: 0 12px; border-radius: 20px; font-family: inherit; font-size: 13px; display: flex; align-items: center; gap: 4px; cursor: pointer; ' + (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600');\n    const tile = (on) => 'height: 54px; border-radius: 14px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; cursor: pointer; ' + (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F');\n    const stars = [1, 2, 3, 4, 5].map((n, i) => ({ label: String(n), aria: n + ' نجوم', on: s.st[i] ? 'true' : 'false', t: tog('st', i), style: chip(!!s.st[i]) }));\n    const rating = [['الكل', 'أي تقييم'], ['+7', 'جيد'], ['+8', 'رائع'], ['+9', 'ممتاز']].map((r, i) => ({ label: r[0], sub: r[1], on: i === s.rt ? 'true' : 'false', t: () => this.setState({ rt: i }), style: tile(i === s.rt) }));\n    const amen = ['واي فاي مجاني', 'مسبح', 'إفطار مشمول', 'موقف سيارات', 'جيم', 'سبا', 'على الشاطئ'].map((l, i) => ({ label: l, on: s.am[i] ? 'true' : 'false', t: tog('am', i), style: chip(!!s.am[i]) }));\n    const n = 186 - Object.values(s.am).filter(Boolean).length * 31 - s.rt * 22 - (Object.values(s.st).filter(Boolean).length ? 40 : 0);\n    return { stars, rating, amen, cta: 'عرض ' + Math.max(n, 3) + ' فندق', reset: () => this.setState({ st: {}, rt: 0, am: {} }) };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "SheetTravelers.dc.html": {
+    "title": "27 المسافرين والدرجة",
+    "height": 844,
+    "text": "المسافرين والدرجة\n{{ r.label }}\n{{ r.sub }}\n{{ r.n }}\nحد أقصى 9 مسافرين · رضيع واحد لكل بالغ\nدرجة السفر\n{{ c.label }}\n{{ cta }}\n\n[attributes]\nإغلاق\nالمسافرين والدرجة\nإغلاق\nدرجة السفر",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { ad: 2, ch: 1, inf: 0, cls: 0 }; }\n  renderVals() {\n    const s = this.state, total = s.ad + s.ch + s.inf;\n    const btn = (enabled, dark) => 'width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; cursor: ' + (enabled ? 'pointer' : 'not-allowed') + '; ' + (!enabled ? 'border: 1.5px solid #E3E8DF; background: #F2F5EE; color: #A7B5AF' : dark ? 'border: 0; background: #0B4235; color: #F9C443' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235');\n    const def = [\n      { k: 'ad', label: 'بالغين', sub: '12 سنة فأكثر', min: 1, max: 9 },\n      { k: 'ch', label: 'أطفال', sub: 'من 2 لـ 11 سنة', min: 0, max: 8 },\n      { k: 'inf', label: 'رضّع', sub: 'أقل من سنتين', min: 0, max: s.ad }\n    ];\n    const rows = def.map(d => {\n      const n = s[d.k], canDec = n > d.min, canInc = n < d.max && total < 9;\n      return { label: d.label, sub: d.sub, n,\n        decA: 'تقليل ' + d.label, incA: 'زيادة ' + d.label,\n        decStyle: btn(canDec, false), incStyle: btn(canInc, true),\n        dec: () => { if (canDec) { const o = {}; o[d.k] = n - 1; if (d.k === 'ad' && s.inf > n - 1) o.inf = n - 1; this.setState(o); } },\n        inc: () => { if (canInc) { const o = {}; o[d.k] = n + 1; this.setState(o); } } };\n    });\n    const cl = ['اقتصادية', 'اقتصادية مميزة', 'رجال أعمال', 'الدرجة الأولى'];\n    return { rows,\n      classes: cl.map((l, i) => ({ label: l, on: i === s.cls ? 'true' : 'false', pick: () => this.setState({ cls: i }),\n        style: 'height: 48px; border-radius: 14px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === s.cls ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })),\n      cta: 'تأكيد · ' + total + ' مسافرين · ' + cl[s.cls] };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "def",
+        "value": "[\n      { k: 'ad', label: 'بالغين', sub: '12 سنة فأكثر', min: 1, max: 9 },\n      { k: 'ch', label: 'أطفال', sub: 'من 2 لـ 11 سنة', min: 0, max: 8 },\n      { k: 'inf', label: 'رضّع', sub: 'أقل من سنتين', min: 0, max: s.ad }\n    ]"
+      },
+      {
+        "name": "cl",
+        "value": "['اقتصادية', 'اقتصادية مميزة', 'رجال أعمال', 'الدرجة الأولى']"
+      }
+    ]
+  },
+  "SignupEmail.dc.html": {
+    "title": "05ج إنشاء حساب بالبريد",
+    "height": 844,
+    "text": "إنشاء حساب جديد\nاكتب اسمك بالإنجليزي زي الجواز عشان الحجوزات والتأشيرات.\nالاسم بالكامل (كما في الجواز)\nالبريد الإلكتروني\nكلمة المرور\n{{ meterLabel }}\n{{ r.label }}\nأوافق على\nالشروط والأحكام\nو\nسياسة الخصوصية\nإنشاء الحساب\nعندك حساب؟\nسجّل دخول\n\n[attributes]\nرجوع\nالخطوة 1 من 2\nاكتب كلمة مرور",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { pw: 'Traway2026' }; }\n  renderVals() {\n    const pw = this.state.pw || '';\n    const checks = [\n      { label: '8 حروف على الأقل', ok: pw.length >= 8 },\n      { label: 'حرف كبير (A-Z)', ok: /[A-Z]/.test(pw) },\n      { label: 'رقم واحد على الأقل', ok: /[0-9]/.test(pw) },\n      { label: 'رمز (!@#)', ok: /[^A-Za-z0-9]/.test(pw) }\n    ];\n    const score = checks.filter(c => c.ok).length;\n    const levels = [\n      { label: '', color: '#B42318', w: 0 },\n      { label: 'ضعيفة', color: '#B42318', w: 25 },\n      { label: 'متوسطة', color: '#9A6B00', w: 50 },\n      { label: 'جيدة', color: '#0D766F', w: 75 },\n      { label: 'قوية', color: '#0B5F3A', w: 100 }\n    ];\n    const lv = levels[score];\n    return {\n      pw,\n      onPw: (e) => this.setState({ pw: e.target.value }),\n      meterStyle: 'height: 6px; border-radius: 3px; width: ' + lv.w + '%; background-color: ' + lv.color,\n      meterColor: lv.color,\n      meterLabel: lv.label,\n      rules: checks.map(c => ({\n        label: c.label, ok: c.ok,\n        color: c.ok ? '#0B4235' : '#5B6B65',\n        dot: 'width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; ' + (c.ok ? 'background: #0D766F' : 'border: 1.5px solid #B8C7BE')\n      }))\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "checks",
+        "value": "[\n      { label: '8 حروف على الأقل', ok: pw.length >= 8 },\n      { label: 'حرف كبير (A-Z)', ok: /[A-Z]/.test(pw) },\n      { label: 'رقم واحد على الأقل', ok: /[0-9]/.test(pw) },\n      { label: 'رمز (!@#)', ok: /[^A-Za-z0-9]/.test(pw) }\n    ]"
+      },
+      {
+        "name": "levels",
+        "value": "[\n      { label: '', color: '#B42318', w: 0 },\n      { label: 'ضعيفة', color: '#B42318', w: 25 },\n      { label: 'متوسطة', color: '#9A6B00', w: 50 },\n      { label: 'جيدة', color: '#0D766F', w: 75 },\n      { label: 'قوية', color: '#0B5F3A', w: 100 }\n    ]"
+      }
+    ]
+  },
+  "Support.dc.html": {
+    "title": "20ح خدمة العملاء",
+    "height": 844,
+    "text": "خدمة العملاء\nإزاي نقدر نساعدك؟\nابحث في المساعدة\nشات مباشر\nواتساب\nاتصل بنا\nأسئلة شائعة\n{{ f.q }}\n{{ f.a }}\nطلب #4821 · إضافة حقيبة\nقيد المراجعة · رد خلال ساعتين\n\n[attributes]\nرجوع\nابحث: استرداد، تغيير موعد، تأشيرة…",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { open: 0 }; }\n  renderVals() {\n    const list = [\n      ['إزاي أرفع مستندات التأشيرة؟', 'من صفحة التأشيرات اختار الدولة ونوع التأشيرة، وبعدين اضغط \"ابدأ رفع المستندات\" وارفع كل مستند صورة أو PDF لحد 10MB.'],\n      ['أقدر ألغي حجز الطيران وأسترد فلوسي؟', 'حسب سياسة شركة الطيران الموضحة في تفاصيل الحجز. لو التذكرة قابلة للاسترداد، المبلغ بيرجع على نفس وسيلة الدفع.'],\n      ['الـ eSIM مش شغالة بعد التثبيت', 'اتأكد إن \"تجوال البيانات\" مفعّل للشريحة الجديدة، وإنك اخترتها كخط البيانات الأساسي من إعدادات الموبايل.'],\n      ['إزاي أغيّر موعد الرحلة؟', 'من حجوزاتي افتح الحجز واضغط \"تغيير الموعد\"، وهتشوف المواعيد المتاحة وفرق السعر لو موجود.']\n    ];\n    return { faqs: list.map((f, i) => {\n      const open = this.state.open === i;\n      return { q: f[0], a: f[1], isOpen: open, open: open ? 'true' : 'false',\n        rot: 'flex-shrink: 0; transform: rotate(' + (open ? '180deg' : '0deg') + ')',\n        toggle: () => this.setState({ open: open ? -1 : i }) };\n    }) };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "list",
+        "value": "[\n      ['إزاي أرفع مستندات التأشيرة؟', 'من صفحة التأشيرات اختار الدولة ونوع التأشيرة، وبعدين اضغط \"ابدأ رفع المستندات\" وارفع كل مستند صورة أو PDF لحد 10MB.'],\n      ['أقدر ألغي حجز الطيران وأسترد فلوسي؟', 'حسب سياسة شركة الطيران الموضحة في تفاصيل الحجز. لو التذكرة قابلة للاسترداد، المبلغ بيرجع على نفس وسيلة الدفع.'],\n      ['الـ eSIM مش شغالة بعد التثبيت', 'اتأكد إن \"تجوال البيانات\" مفعّل للشريحة الجديدة، وإنك اخترتها كخط البيانات الأساسي من إعدادات الموبايل.'],\n      ['إزاي أغيّر موعد الرحلة؟', 'من حجوزاتي افتح الحجز واضغط \"تغيير الموعد\"، وهتشوف المواعيد المتاحة وفرق السعر لو موجود.']\n    ]"
+      }
+    ]
+  },
+  "Terms.dc.html": {
+    "title": "33 الشروط والخصوصية",
+    "height": 844,
+    "text": "الشروط والخصوصية\n{{ t.label }}\nنص توضيحي للتصميم — النص القانوني النهائي يضيفه الفريق القانوني للعميل.\nآخر تحديث: {{ updated }}\n{{ s.n }}. {{ s.h }}\n{{ s.p }}\nفهمت\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { tab: 0 }; }\n  renderVals() {\n    const T = [\n      { n: 1, h: 'استخدام التطبيق', p: 'استخدامك لـ Traway معناه موافقتك على الشروط دي. التطبيق بيقدّم حجز طيران وفنادق ورحلات وشرائح eSIM وعرض متطلبات التأشيرات.' },\n      { n: 2, h: 'الحجوزات والأسعار', p: 'الأسعار بتتحدد من مزودي الخدمة وقت البحث وممكن تتغير لحد ما يتم الدفع. تأكيد الحجز بيوصلك على البريد والتطبيق.' },\n      { n: 3, h: 'الإلغاء والاسترداد', p: 'بتطبق سياسة الإلغاء الخاصة بكل شركة طيران أو فندق أو مزود eSIM، والموضحة قبل الدفع وفي تفاصيل الحجز.' },\n      { n: 4, h: 'التأشيرات', p: 'Traway بيعرض المتطلبات ويستقبل مستنداتك المرفوعة، وقرار منح التأشيرة يرجع للجهات الرسمية في دولة الوصول.' },\n      { n: 5, h: 'مسؤولية المستخدم', p: 'أنت مسؤول عن صحة بياناتك وبيانات المسافرين وصلاحية جواز السفر قبل السفر.' }\n    ];\n    const P = [\n      { n: 1, h: 'البيانات اللي بنجمعها', p: 'الاسم والبريد ورقم الموبايل وبيانات جواز السفر والمستندات اللي بترفعها، وبيانات الحجز والدفع.' },\n      { n: 2, h: 'استخدام البيانات', p: 'بنستخدمها لإتمام حجوزاتك وتجهيز ملف التأشيرة وإرسال التأكيدات والتنبيهات المهمة لرحلتك.' },\n      { n: 3, h: 'مشاركة البيانات', p: 'بنشارك اللازم بس مع شركات الطيران والفنادق ومزودي eSIM لإتمام الخدمة، ومش بنبيع بياناتك لأي طرف.' },\n      { n: 4, h: 'حماية المستندات', p: 'المستندات بتتحفظ مشفّرة، ومحدش يشوفها غير فريق Traway المختص بملفك.' },\n      { n: 5, h: 'حقوقك', p: 'تقدر تعدّل بياناتك أو تطلب حذف حسابك ومستنداتك في أي وقت من الإعدادات.' }\n    ];\n    const tab = this.state.tab;\n    return { sections: tab === 0 ? T : P, tabKey: 't' + tab, updated: '1 نوفمبر 2026',\n      tabs: ['الشروط والأحكام', 'سياسة الخصوصية'].map((l, i) => ({ label: l, on: i === tab ? 'true' : 'false', pick: () => this.setState({ tab: i }),\n        style: 'height: 42px; border: 0; border-radius: 10px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === tab ? 'background: #FFFFFF; color: #0B4235; font-weight: 800; box-shadow: 0 2px 6px rgba(11,66,53,0.08)' : 'background: transparent; color: #4F6560; font-weight: 600') })) };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "T",
+        "value": "[\n      { n: 1, h: 'استخدام التطبيق', p: 'استخدامك لـ Traway معناه موافقتك على الشروط دي. التطبيق بيقدّم حجز طيران وفنادق ورحلات وشرائح eSIM وعرض متطلبات التأشيرات.' },\n      { n: 2, h: 'الحجوزات والأسعار', p: 'الأسعار بتتحدد من مزودي الخدمة وقت البحث وممكن تتغير لحد ما يتم الدفع. تأكيد الحجز بيوصلك على البريد والتطبيق.' },\n      { n: 3, h: 'الإلغاء والاسترداد', p: 'بتطبق سياسة الإلغاء الخاصة بكل شركة طيران أو فندق أو مزود eSIM، والموضحة قبل الدفع وفي تفاصيل الحجز.' },\n      { n: 4, h: 'التأشيرات', p: 'Traway بيعرض المتطلبات ويستقبل مستنداتك المرفوعة، وقرار منح التأشيرة يرجع للجهات الرسمية في دولة الوصول.' },\n      { n: 5, h: 'مسؤولية المستخدم', p: 'أنت مسؤول عن صحة بياناتك وبيانات المسافرين وصلاحية جواز السفر قبل السفر.' }\n    ]"
+      },
+      {
+        "name": "P",
+        "value": "[\n      { n: 1, h: 'البيانات اللي بنجمعها', p: 'الاسم والبريد ورقم الموبايل وبيانات جواز السفر والمستندات اللي بترفعها، وبيانات الحجز والدفع.' },\n      { n: 2, h: 'استخدام البيانات', p: 'بنستخدمها لإتمام حجوزاتك وتجهيز ملف التأشيرة وإرسال التأكيدات والتنبيهات المهمة لرحلتك.' },\n      { n: 3, h: 'مشاركة البيانات', p: 'بنشارك اللازم بس مع شركات الطيران والفنادق ومزودي eSIM لإتمام الخدمة، ومش بنبيع بياناتك لأي طرف.' },\n      { n: 4, h: 'حماية المستندات', p: 'المستندات بتتحفظ مشفّرة، ومحدش يشوفها غير فريق Traway المختص بملفك.' },\n      { n: 5, h: 'حقوقك', p: 'تقدر تعدّل بياناتك أو تطلب حذف حسابك ومستنداتك في أي وقت من الإعدادات.' }\n    ]"
+      }
+    ]
+  },
+  "TourCheckout.dc.html": {
+    "title": "24ب حجز الرحلة والدفع",
+    "height": 844,
+    "text": "احجز الجولة\nرحلة البحيرات وجبال الألب\nجولة يومية · 8 ساعات · 2 أفراد\nاختار اليوم\n{{ d.wd }}\n{{ d.n }}\n{{ d.note }}\nميعاد الانطلاق\n{{ t.label }}\n{{ t.left }}\nمكان الاستلام\nاخترناه من حجز فندقك · تقدر تغيّره\nبطاقة بنكية\nVisa •••• 4821\nتغيير\n{{ summary }}\n5,800 ج.م\nادفع 5,800 ج.م\n\n[attributes]\nرجوع\nرحلة البحيرات",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { day: 1, time: 0 }; }\n  renderVals() {\n    const dl = [\n      { wd: 'جمعة', n: '5', note: '' }, { wd: 'سبت', n: '6', note: '' }, { wd: 'أحد', n: '7', note: 'آخر 3' },\n      { wd: 'اثنين', n: '8', note: '' }, { wd: 'ثلاثاء', n: '9', note: 'مكتمل', full: true }\n    ];\n    const tl = [{ label: '08:00 AM', left: '6 أماكن' }, { label: '01:00 PM', left: '9 أماكن' }];\n    const day = this.state.day, time = this.state.time;\n    return {\n      days: dl.map((d, i) => {\n        const on = i === day;\n        return {\n          wd: d.wd, n: d.n, note: d.note, on: on ? 'true' : 'false', aria: d.wd + ' ' + d.n + ' ديسمبر',\n          pick: () => { if (!d.full) this.setState({ day: i }); },\n          style: 'flex: 1; min-width: 0; height: 72px; border-radius: 16px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.25; box-sizing: border-box; cursor: ' + (d.full ? 'not-allowed' : 'pointer') + '; ' + (on ? 'border: 0; background: #0B4235; color: #FFFFFF; box-shadow: 0 8px 18px rgba(11,66,53,0.22)' : d.full ? 'border: 1.5px dashed #D8E2D9; background: #F2F5EE; color: #7A8C86' : 'border: 1.5px solid #E3E8DF; background: #FFFFFF; color: #0B4235')\n        };\n      }),\n      times: tl.map((t, i) => {\n        const on = i === time;\n        return {\n          label: t.label, left: t.left, on: on ? 'true' : 'false',\n          pick: () => this.setState({ time: i }),\n          style: 'height: 54px; border-radius: 14px; font-family: inherit; font-size: 15px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; cursor: pointer; box-sizing: border-box; ' + (on ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235' : 'border: 1.5px solid #E3E8DF; background: #FFFFFF; color: #0B4235')\n        };\n      }),\n      summary: dl[day].wd + ' ' + dl[day].n + ' ديسمبر · ' + tl[time].label + ' · 2 × 2,900'\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "dl",
+        "value": "[\n      { wd: 'جمعة', n: '5', note: '' }, { wd: 'سبت', n: '6', note: '' }, { wd: 'أحد', n: '7', note: 'آخر 3' },\n      { wd: 'اثنين', n: '8', note: '' }, { wd: 'ثلاثاء', n: '9', note: 'مكتمل', full: true }\n    ]"
+      },
+      {
+        "name": "tl",
+        "value": "[{ label: '08:00 AM', left: '6 أماكن' }, { label: '01:00 PM', left: '9 أماكن' }]"
+      }
+    ]
+  },
+  "TourConfirmed.dc.html": {
+    "title": "24ج تأكيد حجز الرحلة",
+    "height": 844,
+    "text": "جولتك محجوزة\nورّي الكود للمرشد يوم الرحلة\nرحلة البحيرات وجبال الألب\nالسبت 6 ديسمبر ·\n08:00 AM\n2 أفراد ·\nTR-33107\nالاستلام من منتجع شاطئ النخلة\nكن في اللوبي قبل الميعاد بـ 10 دقايق\nإلغاء مجاني قبل الرحلة بـ 24 ساعة\nمن صفحة حجوزاتي\nأضف للتقويم\nكلّم المرشد\nحجوزاتي\nالرئيسية\n\n[attributes]\nمسافران أمام بحيرة جبلية\nإغلاق\nكود الحجز",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "TourDetails.dc.html": {
+    "title": "24 تفاصيل البرنامج",
+    "height": 844,
+    "text": "جولة يومية · مجموعة صغيرة\nرحلة البحيرات وجبال الألب\n★ 4.8 · 612 تقييم · تأكيد فوري\nالمدة\n8 ساعات\nالمرشد\nعربي / EN\nالمجموعة\nحتى 12\nبرنامج اليوم\n08:00\nاستلام من الفندق\n10:30\nجولة بالقارب في البحيرة\n13:00\nغداء بإطلالة على الجبال\nعدد المشاركين\n2,900 ج.م للفرد\n{{ n }}\nالإجمالي · {{ n }} أفراد\n{{ total }}\nج.م\nاختار التاريخ واحجز\n\n[attributes]\nقارب في بحيرة بين الجبال\nرجوع\nالمفضلة\nتقليل\nزيادة",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { n: 2 }; }\n  renderVals() {\n    const n = this.state.n;\n    return {\n      n,\n      total: (n * 2900).toLocaleString('en-US'),\n      inc: () => this.setState({ n: Math.min(12, n + 1) }),\n      dec: () => this.setState({ n: Math.max(1, n - 1) })\n    };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "ToursList.dc.html": {
+    "title": "23 الرحلات السياحية",
+    "height": 844,
+    "text": "رحلات وتجارب سياحية\n{{ c.label }}\nبرنامج متكامل\nالمالديف · 6 ليالي\nطيران + فيلا على الماء + انتقالات\nيبدأ من\n58,000\nيومية · 8 ساعات\nالبحيرات والجبال\n2,900\nج.م\nجولة بالقارب\nقنوات البندقية\n1,850\nج.م\nمغامرة · 3 أيام\nهايكنج وتخييم\n7,400\nج.م\nثقافية · يوم كامل\nمعابد كيوتو\n3,300\nج.م\n\n[attributes]\nرجوع\nبحث\nمنتجع في المالديف\nقارب في بحيرة\nجندول في البندقية\nمسافرة في رحلة جبلية\nمعبد في كيوتو",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { cat: 0 }; }\n  renderVals() {\n    const labels = ['الكل', 'جولات يومية', 'برامج متكاملة', 'عائلية', 'مغامرات'];\n    return {\n      cats: labels.map((l, i) => ({\n        label: l, on: i === this.state.cat ? 'true' : 'false',\n        pick: () => this.setState({ cat: i }),\n        style: 'flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 19px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (i === this.state.cat ? 'border: 0; background: #0B4235; color: #FFFFFF; font-weight: 700' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235; font-weight: 600')\n      }))\n    };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "labels",
+        "value": "['الكل', 'جولات يومية', 'برامج متكاملة', 'عائلية', 'مغامرات']"
+      }
+    ]
+  },
+  "Travelers.dc.html": {
+    "title": "20ج المسافرون المحفوظون",
+    "height": 844,
+    "text": "المسافرون المحفوظون\nاحفظ بيانات عيلتك وأصحابك مرة واحدة، وتتملى تلقائياً في كل حجز طيران أو فندق أو تأشيرة.\nم\nMARIAM HASSAN\nأنا · بالغة\nجواز A1•••••78 · ينتهي 03/2027\nينتهي قريباً\nع\nOMAR HASSAN\nالزوج · بالغ\nجواز A2•••••41 · ينتهي 08/2031\nساري\nي\nYOUSSEF HASSAN\nالابن · طفل 7 سنين\nجواز A3•••••09 · ينتهي 01/2029\nساري\nإضافة مسافر\n\n[attributes]\nرجوع\nتعديل MARIAM HASSAN\nتعديل OMAR HASSAN\nتعديل YOUSSEF HASSAN",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VerifyEmail.dc.html": {
+    "title": "05د تأكيد البريد",
+    "height": 844,
+    "text": "1\nتأكد من بريدك الإلكتروني\nبعتنا كود من 6 أرقام على\nmariam.hassan@gmail.com\n·\nتغيير\nمستلمتش الكود؟ إعادة الإرسال خلال\n00:58\nتأكيد البريد\nافتح تطبيق البريد\n\n[attributes]\nرجوع\nالخطوة 2 من 2\nالرقم 1\nالرقم 2\nالرقم 3\nالرقم 5\nالرقم 6",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VisaCountries.dc.html": {
+    "title": "11 التأشيرات · الدول",
+    "height": 844,
+    "text": "التأشيرات\nاختار الدولة اللي مسافر لها عشان تشوف التأشيرات المتاحة\nابحث عن دولة\nالكل\nالخليج\nأوروبا (شنغن)\nآسيا\nجهّز تأشيرتك من موبايلك\nاعرف المستندات المطلوبة وارفعها صور أو PDF\nالسعودية\nسياحة · عمل · زيارة\n3 تأشيرات\nالإمارات\nسياحة · عمل · إقامة\n3 تأشيرات\nتركيا\nسياحة · زيارة\n2 تأشيرة\nفرنسا\nشنغن سياحة · زيارة عائلية\n2 تأشيرة\nألمانيا\nشنغن سياحة · عمل\n2 تأشيرة\nالرئيسية\nحجوزاتي\nالتأشيرات\neSIM\nحسابي\n\n[attributes]\nابحث عن دولة…\nمسافرتان تقرآن خريطة\nالتنقل الرئيسي",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VisaDetails.dc.html": {
+    "title": "13 تفاصيل التأشيرة",
+    "height": 844,
+    "text": "تأشيرة سياحة\nالسعودية\nمدة الإقامة\nحتى 90 يوم\nصلاحية التأشيرة\nسنة واحدة\nنوع الدخول\nمتعدد\nالرسوم\n[حسب لوحة التحكم]\nالمستندات المطلوبة\nصور JPG/PNG أو PDF · حتى 10MB\n1\nصورة جواز السفر\nصفحة البيانات، ساري 6 شهور على الأقل\n2\nصورة شخصية حديثة\nخلفية بيضاء، بدون نظارة\n3\nحجز طيران ذهاب وعودة\nتقدر تستخدم حجزك من Traway\n4\nحجز فندق أو عنوان الإقامة\nيغطي فترة الزيارة كاملة\n5\nكشف حساب بنكي\nآخر 3 شهور، مختوم من البنك\nابدأ رفع المستندات\n\n[attributes]\nرجوع\nحفظ في المفضلة",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VisaDocs.dc.html": {
+    "title": "20د مستندات التأشيرات",
+    "height": 844,
+    "text": "مستندات التأشيرات\nالسعودية · تأشيرة سياحة\n3 من 5 مستندات\nناقص 2\nصورة جواز السفر\nJPG\nصورة شخصية حديثة\nPNG\nحجز طيران\nPDF\nحجز فندق\nمطلوب\nكشف حساب بنكي\nمطلوب\nكمّل رفع المستندات\nالإمارات · تأشيرة سياحة\nكل المستندات مرفوعة · 5 من 5\nمكتمل\nمستندات محفوظة تقدر تعيد استخدامها\nجواز السفر\nمستخدم في تأشيرتين\nالصورة الشخصية\nمستخدمة في تأشيرتين\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VisaTypes.dc.html": {
+    "title": "12 التأشيرات · الأنواع",
+    "height": 844,
+    "text": "اكتشف السعودية\nتأشيرات السعودية\nاختار نوع التأشيرة المناسب لرحلتك\nتأشيرة سياحة\nللسياحة والفعاليات وزيارة المعالم\nمدة الإقامة\n90 يوم\nالدخول\nمتعدد\nالمستندات\n5 مستندات\nتأشيرة عمل\nبعقد عمل من جهة داخل المملكة\nمدة الإقامة\nحسب العقد\nالدخول\nمفرد\nالمستندات\n8 مستندات\nتأشيرة زيارة\nزيارة عائلية أو شخصية\nمدة الإقامة\n90 يوم\nالدخول\nمفرد\nالمستندات\n6 مستندات\n\n[attributes]\nتكوينات صخرية في الصحراء\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VisaUpload.dc.html": {
+    "title": "14 رفع المستندات",
+    "height": 844,
+    "text": "رفع المستندات\nتأشيرة سياحة · السعودية\nتم رفع 3 من 5 مستندات\n60%\nصورة جواز السفر\npassport.jpg · 1.8 MB\nصورة شخصية حديثة\nphoto.png · 640 KB\nPDF\nحجز طيران ذهاب وعودة\nticket-CAI-RUH.pdf · 320 KB\nPDF\nحجز فندق\nجاري الرفع… 72%\nكشف حساب بنكي\nآخر 3 شهور · صورة أو PDF حتى 10MB\nتصوير\nمن الملفات\nمستنداتك محفوظة بشكل آمن ومش بتتشارك إلا مع فريق Traway\nحفظ وإرسال الطلب\n\n[attributes]\nرجوع\nحذف صورة جواز السفر\nحذف الصورة الشخصية\nحذف حجز الطيران\nإلغاء الرفع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "ReturnFlight.dc.html": {
+    "title": "10أ اختيار رحلة العودة",
+    "height": 844,
+    "text": "دبي ← القاهرة\nالعودة · الجمعة 11 ديسمبر · 3 مسافرين\nتعديل\nثلاثاء 2\n9,850\nأربعاء 3\n9,400\nخميس 4\n8,920\nجمعة 5\n10,200\nسبت 6\n11,050\nالأرخص\nالأسرع\nمباشر\n18 رحلة عودة متاحة · الأسعار شاملة الضرائب لكل الركاب\nالأرخص\nMS\nمصر للطيران\nحقيبة 23 كجم\n08:15\nDXB\n3س 35د\nمباشر\n12:50\nCAI\nاختيار العودة\n8,920\nج.م\nFZ\nفلاي دبي\nحقيبة 20 كجم\n14:40\nDXB\n3س 30د\nمباشر\n19:10\nCAI\nغير قابلة للاسترداد\n9,340\nج.م\nوفّر لما تحجز الاتنين\nضيف فندق في دبي\n\n[attributes]\nرجوع\nالفلاتر\nفندق بحمام سباحة في دبي",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "VisaSubmitted.dc.html": {
+    "title": "14ب تم إرسال طلب التأشيرة",
+    "height": 844,
+    "text": "تم إرسال طلب التأشيرة\nهنراجع مستنداتك خلال 24–48 ساعة وهنبعتلك إشعار أول ما حالة الطلب تتحدّث.\nرقم الطلب TRW-V-2291\nتأشيرة سياحة · السعودية\nتابع حالة الطلب\nمن حجوزاتي أو الإشعارات\nمتابعة الطلب\n\n[attributes]\nمسافرتان في المطار",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  },
+  "TravelerForm.dc.html": {
+    "title": "20ج بيانات المسافر",
+    "height": 844,
+    "text": "بيانات المسافر\nع\nعمر حسن\nمسافر محفوظ · بالغ\nالبيانات مكتملة 100%\nالاسم الأول (EN)\nاسم العائلة (EN)\nالبريد الإلكتروني\nموثّق\nرقم الموبايل\nالنوع\n{{ g.label }}\nجواز السفر\nامسح الجواز\nرقم الجواز\nتاريخ الانتهاء\nالجواز ساري لحد أغسطس 2029 ✓\nحفظ المسافر\n\n[attributes]\nرجوع\nتغيير الصورة\nالنوع",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { g: 0 }; }\n  renderVals() {\n    return { genders: ['ذكر', 'أنثى'].map((l, i) => ({ label: l, on: i === this.state.g ? 'true' : 'false', pick: () => this.setState({ g: i }),\n      style: 'height: 46px; border-radius: 14px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === this.state.g ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })) };\n  }\n}\n",
+    "dataArrays": []
+  },
+  "ChangeDate.dc.html": {
+    "title": "19د تغيير الموعد",
+    "height": 844,
+    "text": "تغيير موعد الرحلة\nالمغادرة\n{{ goLabel }}\nالعودة\n{{ backLabel }}\nديسمبر 2026\nسبت\nأحد\nاثنين\nثلاثاء\nأربعاء\nخميس\nجمعة\n{{ c.n }}\n{{ c.price }}\nرسوم التغيير 300 ج.م + فرق السعر · الأسعار بالألف للفرد\nتواريخ مرنة ± 3 أيام\nنوريك أرخص سعر حوالين تاريخك\n{{ cta }}\n\n[attributes]\nإغلاق\nتغيير موعد الرحلة\nإغلاق\nالشهر السابق\nالشهر التالي",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { a: 4, b: 11 }; }\n  renderVals() {\n    const a = this.state.a, b = this.state.b;\n    const prices = { 2: '9.8', 3: '9.4', 4: '8.9', 5: '10.2', 6: '11', 8: '8.7', 9: '8.6', 10: '9.1', 11: '9.3', 15: '8.5', 16: '8.4', 18: '12.6', 19: '13.1', 22: '14.8', 23: '15.2' };\n    const wd = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];\n    const lbl = (d) => d ? (wd[(d + 2) % 7] + '، ' + d + ' ديسمبر') : 'اختار التاريخ';\n    const cells = [];\n    for (let i = 0; i < 3; i++) cells.push({ blank: true, day: false });\n    for (let d = 1; d <= 31; d++) {\n      const isA = d === a, isB = d === b, inR = a && b && d > a && d < b, on = isA || isB;\n      const p = prices[d] || '';\n      const cheap = p && parseFloat(p) < 8.8;\n      const past = false;\n      let band = 'height: 48px; display: flex; ';\n      if (inR) band += 'background: #E3EFE8;';\n      if (isA && b) band += 'background: linear-gradient(to left, transparent 50%, #E3EFE8 50%);';\n      if (isB && a) band += 'background: linear-gradient(to right, transparent 50%, #E3EFE8 50%);';\n      cells.push({ blank: false, day: true, n: d, price: p, on: on ? 'true' : 'false', aria: lbl(d),\n        band: band,\n        style: 'width: 100%; height: 48px; border: 0; padding: 0; border-radius: 14px; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; cursor: pointer; ' + (on ? 'background: #0B4235; color: #FFFFFF' : 'background: transparent; color: #0B4235'),\n        priceStyle: 'font-size: 9px; font-weight: 700; color: ' + (on ? '#F9C443' : cheap ? '#0B5F3A' : '#5B6B65'),\n        pick: () => {\n          if (!a || (a && b)) this.setState({ a: d, b: null });\n          else if (d > a) this.setState({ b: d });\n          else this.setState({ a: d, b: null });\n        } });\n    }\n    const box = (on) => 'border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; line-height: 1.35; background: #FFFFFF; border: ' + (on ? '2px solid #0D766F' : '1.5px solid #E3E8DF');\n    const nights = a && b ? (b - a) : 0;\n    return { cells, goLabel: lbl(a), backLabel: lbl(b), goBox: box(!b), backBox: box(a && !b ? true : false),\n      cta: nights ? 'تأكيد الموعد الجديد · فرق 650 ج.م' : 'اختار تاريخ العودة' };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "wd",
+        "value": "['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']"
+      },
+      {
+        "name": "cells",
+        "value": "[]"
+      }
+    ]
+  },
+  "AddBag.dc.html": {
+    "title": "19هـ إضافة حقيبة",
+    "height": 844,
+    "text": "إضافة حقيبة\n{{ r.label }}\n{{ r.sub }}\n{{ r.n }}\nالحقائب بتتضاف للرحلة كلها ذهاب وعودة\nالوزن الإضافي\n{{ c.label }}\n{{ cta }}\n\n[attributes]\nإغلاق\nإضافة حقيبة\nإغلاق\nالوزن الإضافي",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { ad: 1, ch: 0, inf: 0, cls: 0 }; }\n  renderVals() {\n    const s = this.state, total = s.ad + s.ch + s.inf;\n    const btn = (enabled, dark) => 'width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; cursor: ' + (enabled ? 'pointer' : 'not-allowed') + '; ' + (!enabled ? 'border: 1.5px solid #E3E8DF; background: #F2F5EE; color: #A7B5AF' : dark ? 'border: 0; background: #0B4235; color: #F9C443' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #0B4235');\n    const def = [\n      { k: 'ad', label: 'حقيبة 23 كجم', sub: '1,200 ج.م للحقيبة', min: 1, max: 9 },\n      { k: 'ch', label: 'حقيبة 32 كجم', sub: '1,750 ج.م للحقيبة', min: 0, max: 8 },\n      { k: 'inf', label: 'معدات رياضية', sub: '950 ج.م للقطعة', min: 0, max: s.ad }\n    ];\n    const rows = def.map(d => {\n      const n = s[d.k], canDec = n > d.min, canInc = n < d.max && total < 9;\n      return { label: d.label, sub: d.sub, n,\n        decA: 'تقليل ' + d.label, incA: 'زيادة ' + d.label,\n        decStyle: btn(canDec, false), incStyle: btn(canInc, true),\n        dec: () => { if (canDec) { const o = {}; o[d.k] = n - 1; if (d.k === 'ad' && s.inf > n - 1) o.inf = n - 1; this.setState(o); } },\n        inc: () => { if (canInc) { const o = {}; o[d.k] = n + 1; this.setState(o); } } };\n    });\n    const cl = ['+5 كجم', '+10 كجم', '+15 كجم', '+20 كجم'];\n    return { rows,\n      classes: cl.map((l, i) => ({ label: l, on: i === s.cls ? 'true' : 'false', pick: () => this.setState({ cls: i }),\n        style: 'height: 48px; border-radius: 14px; font-family: inherit; font-size: 14px; cursor: pointer; ' + (i === s.cls ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })),\n      cta: 'إضافة للحجز · ' + (s.ad*1200 + s.ch*1750 + s.inf*950 + [0,350,650,900][s.cls]).toLocaleString('en') + ' ج.م' };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "def",
+        "value": "[\n      { k: 'ad', label: 'حقيبة 23 كجم', sub: '1,200 ج.م للحقيبة', min: 1, max: 9 },\n      { k: 'ch', label: 'حقيبة 32 كجم', sub: '1,750 ج.م للحقيبة', min: 0, max: 8 },\n      { k: 'inf', label: 'معدات رياضية', sub: '950 ج.م للقطعة', min: 0, max: s.ad }\n    ]"
+      },
+      {
+        "name": "cl",
+        "value": "['+5 كجم', '+10 كجم', '+15 كجم', '+20 كجم']"
+      }
+    ]
+  },
+  "CancelBooking.dc.html": {
+    "title": "19و إلغاء الحجز",
+    "height": 844,
+    "text": "إلغاء الحجز\nمتأكد إنك عايز تلغي الحجز؟\nرحلة القاهرة ⇄ دبي · TRW7K2 · 3 مسافرين · 4 ديسمبر\n•\nهتسترد 18,400 ج.م بعد خصم رسوم الإلغاء 7,540 ج.م\n•\nالاسترداد بيوصل لنفس وسيلة الدفع خلال 7–14 يوم عمل\n•\nالـ eSIM والتأشيرة المرتبطين بالرحلة مش هيتلغوا\nاعرف سياسة الإلغاء الكاملة لمصر للطيران\nسبب الإلغاء (اختياري)\n{{ r.label }}\nاكتب كلمة \"إلغاء\" للتأكيد\nتأكيد إلغاء الحجز\nتراجع\n\n[attributes]\nرجوع\nسبب الحذف\nإلغاء",
+    "js": "\nclass Component extends DCLogic {\n  constructor(props) { super(props); this.state = { r: -1, txt: '' }; }\n  renderVals() {\n    const ok = (this.state.txt || '').trim() === 'إلغاء';\n    const reasons = ['تغيّرت خططي', 'لقيت سعر أرخص', 'ظروف صحية', 'سبب تاني'];\n    return {\n      reasons: reasons.map((l, i) => ({ label: l, on: i === this.state.r ? 'true' : 'false', pick: () => this.setState({ r: i }),\n        style: 'height: 38px; padding: 0 12px; border-radius: 19px; font-family: inherit; font-size: 12px; cursor: pointer; ' + (i === this.state.r ? 'border: 2px solid #0D766F; background: #E3EFE8; color: #0B4235; font-weight: 800' : 'border: 1.5px solid #D8E2D9; background: #FFFFFF; color: #33463F; font-weight: 600') })),\n      txt: this.state.txt, onTxt: (e) => this.setState({ txt: e.target.value }), disabled: !ok, done: () => { if (ok && window.twGo) window.twGo('Bookings.dc.html'); },\n      inputStyle: 'height: 50px; border-radius: 14px; background: #FFFFFF; padding: 0 14px; font-family: inherit; font-size: 15px; color: #0B4235; box-sizing: border-box; outline: none; border: ' + (ok ? '2px solid #B42318' : '1.5px solid #D8E2D9'),\n      delStyle: 'height: 56px; border-radius: 18px; border: 0; font-family: inherit; font-size: 16px; font-weight: 700; transition: background-color .2s ease; ' + (ok ? 'background: #B42318; color: #FFFFFF; cursor: pointer' : 'background: #E7D9D7; color: #8A5A55; cursor: not-allowed') };\n  }\n}\n",
+    "dataArrays": [
+      {
+        "name": "reasons",
+        "value": "['تغيّرت خططي', 'لقيت سعر أرخص', 'ظروف صحية', 'سبب تاني']"
+      }
+    ]
+  },
+  "SeatSelection.dc.html": {
+    "title": "10ج اختيار المقاعد",
+    "height": 844,
+    "text": "اختيار المقاعد\nالقاهرة ← دبي · مصر للطيران MS 912 · الخميس 4 ديسمبر\nمريم · 12A\nعمر · 12B\nيوسف · 12C\nمختار\nمتاح\nمحجوز\nمقدمة الطائرة\nA\nB\nC\nD\nE\nF\n10\n11\nA\nB\nC\n12\n13\n14\n15\n16\n17\n18\n19\n3 مقاعد · 12A، 12B، 12C\n380\nج.م\nتأكيد المقاعد\n\n[attributes]\nرجوع",
+    "js": "\nclass Component extends DCLogic {\n  renderVals() { return {}; }\n}\n",
+    "dataArrays": []
+  }
+}

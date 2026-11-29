@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -27,7 +28,11 @@ use Spatie\Permission\Traits\HasRoles;
     'status',
     'marketing_consent',
     'marketing_consent_at',
+    'gender',
+    'passport_number',
+    'passport_expiry',
     'profile_completed_at',
+    'avatar',
 ])]
 #[Hidden([
     'password',
@@ -35,11 +40,12 @@ use Spatie\Permission\Traits\HasRoles;
 ])]
 class User extends Authenticatable
 {
+    use HasApiTokens;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory;
-    use Notifiable;
-    use HasApiTokens;
     use HasRoles;
+    use Notifiable;
 
     /**
      * Spatie permission guard.
@@ -57,6 +63,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'date_of_birth' => 'date',
+            'passport_number' => 'encrypted',
+            'passport_expiry' => 'date',
             'profile_completed_at' => 'datetime',
             'marketing_consent' => 'boolean',
             'marketing_consent_at' => 'datetime',
@@ -142,6 +150,21 @@ class User extends Authenticatable
     public function visaApplications(): HasMany
     {
         return $this->hasMany(VisaApplication::class);
+    }
+
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class);
+    }
+
+    public function notificationPreference(): HasOne
+    {
+        return $this->hasOne(NotificationPreference::class);
+    }
+
+    public function savedSearches(): HasMany
+    {
+        return $this->hasMany(SavedSearch::class);
     }
 
     /*

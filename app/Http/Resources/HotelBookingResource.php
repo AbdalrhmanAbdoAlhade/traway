@@ -2,11 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Booking;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Booking
+ * @mixin Booking
  */
 class HotelBookingResource extends JsonResource
 {
@@ -41,7 +43,7 @@ class HotelBookingResource extends JsonResource
                 'checked_out_at' => $stay->checked_out_at?->toISOString(),
             ] : null,
             'total_cents' => $this->total_cents,
-            'currency' => $this->currency,
+            'currency' => Money::CURRENCY,
             'contact' => $showContact ? [
                 'name' => $this->contact_name,
                 'email' => $this->contact_email,
