@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'otp' => [
+        'expose_debug_codes' => env('OTP_EXPOSE_DEBUG_CODES', false),
+    ],
+
 
     /*
     |--------------------------------------------------------------------------
