@@ -85,6 +85,28 @@ class AuthService
         return $token;
     }
 
+    public function createVerifiedRegistrationToken(User $user, string $deviceName = 'api'): NewAccessToken
+    {
+        if (! $user->isActive() || ! $user->hasVerifiedEmail()
+            || (filled($user->phone) && ! $user->hasVerifiedPhone())) {
+            throw ValidationException::withMessages([
+                'verification' => ['Complete the required OTP verification before receiving an access token.'],
+            ]);
+        }
+
+        $user->forceFill(['last_login_at' => now()])->save();
+        $token = $user->createToken($deviceName);
+        $memberships = $this->activeMemberships($user);
+
+        if ($memberships->count() === 1) {
+            $token->accessToken->forceFill([
+                'membership_id' => $memberships->first()->getKey(),
+            ])->save();
+        }
+
+        return $token;
+    }
+
     public function switchOrganization(User $user, int $organizationId): NewAccessToken
     {
         $membership = $this->authz->activeMembership($user, $organizationId);
