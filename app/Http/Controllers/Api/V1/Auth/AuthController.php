@@ -54,6 +54,37 @@ class AuthController extends Controller
         return response()->json($response, 201);
     }
 
+    public function resendRegistration(ResendRegistrationRequest $request): JsonResponse
+    {
+        $user = User::query()->where('email', $request->validated('email'))->firstOrFail();
+
+        if ($user->hasVerifiedEmail() && (! filled($user->phone) || $user->hasVerifiedPhone())) {
+            return response()->json(['message' => 'This account is already verified.'], 409);
+        }
+
+        $emailCode = $user->hasVerifiedEmail()
+            ? null
+            : $this->emailVerification->sendCode($user);
+
+        $phoneCode = filled($user->phone) && ! $user->hasVerifiedPhone()
+            ? $this->phoneVerification->sendCode($user)
+            : null;
+
+        $response = [
+            'message' => 'New verification codes have been issued.',
+            'verification' => [
+                'email' => ['required' => ! $user->hasVerifiedEmail(), 'expires_in_minutes' => 15],
+                'phone' => ['required' => filled($user->phone) && ! $user->hasVerifiedPhone(), 'expires_in_minutes' => 5],
+            ],
+        ];
+
+        if (config('services.otp.expose_debug_codes', false)) {
+            $response['debug_codes'] = ['email' => $emailCode, 'phone' => $phoneCode];
+        }
+
+        return response()->json($response);
+    }
+
     public function verifyRegistration(VerifyRegistrationRequest $request): JsonResponse
     {
         $data = $request->validated();
