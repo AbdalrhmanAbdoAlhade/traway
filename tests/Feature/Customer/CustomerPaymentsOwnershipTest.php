@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Customer;
 
+use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +19,10 @@ class CustomerPaymentsOwnershipTest extends TestCase
 
         Payment::create([
             'reference' => 'PAY-OWN-1',
+            'booking_id' => $this->booking($owner)->id,
             'user_id' => $owner->id,
+            'provider' => 'test',
+            'idempotency_key' => 'pay-own-1',
             'amount_cents' => 12500,
             'currency' => 'USD',
             'status' => Payment::STATUS_CAPTURED,
@@ -26,7 +30,10 @@ class CustomerPaymentsOwnershipTest extends TestCase
         ]);
         Payment::create([
             'reference' => 'PAY-OTHER-1',
+            'booking_id' => $this->booking($other)->id,
             'user_id' => $other->id,
+            'provider' => 'test',
+            'idempotency_key' => 'pay-other-1',
             'amount_cents' => 9900,
             'currency' => 'USD',
             'status' => Payment::STATUS_CAPTURED,
@@ -52,7 +59,10 @@ class CustomerPaymentsOwnershipTest extends TestCase
         $other = $this->customer('pay-other2@example.test');
         $foreign = Payment::create([
             'reference' => 'PAY-FOREIGN-1',
+            'booking_id' => $this->booking($other)->id,
             'user_id' => $other->id,
+            'provider' => 'test',
+            'idempotency_key' => 'pay-foreign-1',
             'amount_cents' => 5000,
             'currency' => 'USD',
             'status' => Payment::STATUS_CAPTURED,
@@ -62,6 +72,18 @@ class CustomerPaymentsOwnershipTest extends TestCase
         $this->actingAs($owner, 'sanctum');
         $this->getJson('/api/v1/payments/'.$foreign->id)->assertNotFound();
         $this->getJson('/api/v1/payments?status=not-a-status')->assertUnprocessable();
+    }
+
+    private function booking(User $user): Booking
+    {
+        return Booking::create([
+            'reference' => 'TRW-PAY-'.strtoupper(substr(md5($user->email.microtime()), 0, 8)),
+            'service' => Booking::SERVICE_HOTEL,
+            'user_id' => $user->id,
+            'status' => Booking::STATUS_CONFIRMED,
+            'total_cents' => 10000,
+            'currency' => 'USD',
+        ]);
     }
 
     private function customer(string $email): User

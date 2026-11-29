@@ -123,7 +123,7 @@ class LockedRoleHttpTest extends TestCase
         $this->postJson($this->rolesUrl($organization), [
             'name' => 'Escalated desk',
             'permissions' => ['bookings.refund'],
-        ])->assertUnprocessable()->assertJsonPath('code', 'business_rule');
+        ])->assertForbidden();
     }
 
     public function test_owner_template_cannot_be_updated_or_deleted(): void

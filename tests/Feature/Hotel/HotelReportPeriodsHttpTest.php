@@ -25,6 +25,7 @@ class HotelReportPeriodsHttpTest extends TestCase
         $hotel = $organization->hotels()->create(['name' => ['en' => 'H'], 'city' => 'Amman']);
         $owner = $this->createUser('period-owner@example.test');
         $membership = $this->createMembership($owner, $organization, owner: true);
+        $this->attachRoleByName($owner, $organization, 'hotel_owner');
         $this->bindTokenTo($owner, $membership);
         $this->actingAs($owner, 'sanctum');
 
@@ -56,6 +57,7 @@ class HotelReportPeriodsHttpTest extends TestCase
 
         $otherOwner = $this->createUser('other-hotel-owner@example.test');
         $otherMembership = $this->createMembership($otherOwner, $other, owner: true);
+        $this->attachRoleByName($otherOwner, $other, 'hotel_owner');
         $this->bindTokenTo($otherOwner, $otherMembership);
         $this->actingAs($otherOwner, 'sanctum');
 

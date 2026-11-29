@@ -48,7 +48,7 @@ class ProfileController extends Controller
     {
         $request->validate(['password' => ['required', 'string']]);
 
-        $deletion = $this->profileService->deleteAccount($request->user(), $request->validated('password'));
+        $deletion = $this->profileService->deleteAccount($request->user(), (string) $request->input('password'));
 
         $blocked = $deletion->status === AccountDeletionRequest::STATUS_BLOCKED;
 

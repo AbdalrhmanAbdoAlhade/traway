@@ -1,0 +1,659 @@
+{
+  "info": {
+    "name": "Traway last round verification",
+    "description": "Targeted requests for the last backend round. Run after seeding a disposable SQLite database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Last Round Verification",
+      "item": [
+        {
+          "name": "Login customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login customer: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set('customer_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"customer@traway.test\",\"password\":\"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login company owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login company owner: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set('company_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"company@traway.test\",\"password\":\"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login hotel owner",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login hotel owner: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set('hotel_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"hotel@traway.test\",\"password\":\"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login outsider company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login outsider company: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set('outsider_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"outsider@traway.test\",\"password\":\"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login platform admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login platform admin: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set('platform_token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@traway.test\",\"password\":\"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Roles list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Roles list: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles"
+          }
+        },
+        {
+          "name": "Create custom role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Create custom role: status 201', function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set('new_role_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman role {{$timestamp}}\",\"permissions\":[\"bookings.view\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles"
+          }
+        },
+        {
+          "name": "Delete created role",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Delete created role: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles/{{new_role_id}}"
+          }
+        },
+        {
+          "name": "Delete role with members returns 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Delete role with members returns 409: status 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles/{{assigned_role_id}}"
+          }
+        },
+        {
+          "name": "Owner template update is protected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Owner template update is protected: status 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Hijacked\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles/{{owner_role_id}}"
+          }
+        },
+        {
+          "name": "Role validation rejects missing permissions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Role validation rejects missing permissions: status 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Bad role\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles"
+          }
+        },
+        {
+          "name": "Role IDOR is forbidden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Role IDOR is forbidden: status 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{outsider_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Cross tenant\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/roles/{{owner_role_id}}"
+          }
+        },
+        {
+          "name": "Customer payments are owner scoped",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Customer payments are owner scoped: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('payments response is USD', function () { pm.expect(pm.response.json().data[0].currency).to.eql('USD'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/payments"
+          }
+        },
+        {
+          "name": "Customer payment summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Customer payment summary: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/payments/summary"
+          }
+        },
+        {
+          "name": "Hotel report 7d",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hotel report 7d: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hotel_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{hotel_organization_id}}/hotel-reports/summary?period=7d&hotel_id={{hotel_id}}"
+          }
+        },
+        {
+          "name": "Hotel report month",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hotel report month: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hotel_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{hotel_organization_id}}/hotel-reports/summary?period=month"
+          }
+        },
+        {
+          "name": "Hotel report year",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hotel report year: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hotel_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{hotel_organization_id}}/hotel-reports/summary?period=year"
+          }
+        },
+        {
+          "name": "Hotel report validation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hotel report validation: status 422', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{hotel_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{hotel_organization_id}}/hotel-reports/summary?period=quarter"
+          }
+        },
+        {
+          "name": "Hotel report IDOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Hotel report IDOR: status 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{hotel_organization_id}}/hotel-reports/summary?period=month"
+          }
+        },
+        {
+          "name": "Organization notifications finance filter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Organization notifications finance filter: status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('one finance notification', function () { pm.expect(pm.response.json().data.length).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{company_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/notifications?category=finance"
+          }
+        },
+        {
+          "name": "Organization notifications IDOR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Organization notifications IDOR: status 403', function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{outsider_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/organizations/{{company_organization_id}}/notifications"
+          }
+        },
+        {
+          "name": "Account deletion blocked reasons",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Account deletion blocked reasons: status 422', function () { pm.response.to.have.status(422); });",
+                  "pm.test('upcoming_trip reason', function () { pm.expect(pm.response.json().blocked_reasons[0].code).to.eql('upcoming_trip'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"password\":\"password123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/profile"
+          }
+        },
+        {
+          "name": "Admin finance summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin finance summary: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{platform_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/finance/summary"
+          }
+        },
+        {
+          "name": "Admin notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin notifications: status 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{platform_token}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/admin/notifications"
+          }
+        }
+      ]
+    }
+  ]
+}
