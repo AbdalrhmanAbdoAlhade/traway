@@ -12,7 +12,7 @@ class VerifyRegistrationRequest extends FormRequest
     {
         return [
             'email' => ['required', 'email:rfc', 'max:255', 'exists:users,email'],
-            'email_code' => ['required', 'string', 'size:6'],
+            'email_code' => ['nullable', 'string', 'size:6'],
             'phone_code' => ['nullable', 'string', 'size:6'],
             'device_name' => ['sometimes', 'string', 'max:100'],
         ];
