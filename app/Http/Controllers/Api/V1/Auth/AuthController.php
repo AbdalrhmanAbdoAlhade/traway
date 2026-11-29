@@ -60,6 +60,12 @@ class AuthController extends Controller
         $user = User::query()->where('email', $data['email'])->firstOrFail();
 
         if (! $user->hasVerifiedEmail()) {
+            if (blank($data['email_code'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'email_code' => ['The email verification code is required.'],
+                ]);
+            }
+
             $this->emailVerification->verifyCode($user, $data['email_code']);
         }
 
