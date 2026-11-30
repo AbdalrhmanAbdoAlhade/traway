@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Services\Customer;
+
+use App\Enums\VisaDocumentStatus;
+use App\Enums\VisaRequestStatus;
+use App\Models\Customer;
+use App\Models\VisaCountry;
+use App\Models\VisaDocument;
+use App\Models\VisaRequest;
+use App\Models\VisaType;
+use App\Models\VisaTypeDocument;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * خدمة التأشيرات للعميل:
+ *   - تصفح كتالوج التأشيرات (دول + أنواع + المستندات المطلوبة)
+ *   - تفاصيل نوع تأشيرة + المستندات المطلوبة
+ *   - تقديم طلب تأشيرة (draft + رفع مستندات + submit)
+ *   - قائمة طلباتي
+ *   - تفاصيل طلب + المستندات + حالتها
+ *   - رفع مستند إضافي لطلب قائم
+ *
+ * علاقة الطلب بالعميل: عبر `client_email`.
+ */
+class CustomerVisaService
+{
+    // ===== 1) تصفّح الكتالوج =====
+
+    /** قائمة دول التأشيرات النشطة + عدّ الأنواع لكل دولة */
+    public function countries(): array
+    {
+        return VisaCountry::query()
+            ->where('is_active', true)
+            ->withCount(['types' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('name')
+            ->get()
+            ->map(fn (VisaCountry $c) => [
+                'id'         => $c->id,
+                'code'       => $c->code,
+                'name'       => $c->name,
+                'types_count'=> (int) $c->types_count,
+            ])
+            ->all();
+    }
+
+    /** أنواع التأشيرات لدولة معيّنة */
+    public function typesByCountry(int $countryId): array
+    {
+        $country = VisaCountry::query()
+            ->where('is_active', true)
+            ->with(['types' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
+            ->find($countryId);
+
+        if (! $country) {
+            throw new ModelNotFoundException(__('messages.visa_country_not_found'));
+        }
+
+        return $country->types->map(fn (VisaType $t) => $this->formatTypeListItem($t))->all();
+    }
+
+    /** تفاصيل نوع تأشيرة + المستندات المطلوبة */
+    public function showType(int $id): array
+    {
+        $type = VisaType::query()
+            ->where('is_active', true)
+            ->with([
+                'country:id,code,name',
+                'documents' => fn ($q) => $q->orderBy('sort_order'),
+            ])
+            ->find($id);
+
+        if (! $type) {
+            throw new ModelNotFoundException(__('messages.visa_type_not_found'));
+        }
+
+        return $this->formatTypeDetail($type);
+    }
+
+    // ===== 2) تقديم الطلبات =====
+
+    /**
+     * إنشاء طلب تأشيرة (Draft).
+     * - يتحقق من وجود نوع التأشيرة.
+     * - يحسب amount + commission_amount.
+     * - يربط الطلب بالعميل عبر client_email + client_name + client_phone.
+     * - الحالة الأولية: New (يحتاج رفع مستندات قبل submit).
+     */
+    public function createRequest(Customer $customer, array $data): VisaRequest
+    {
+        $type = VisaType::query()->where('is_active', true)->find($data['visa_type_id'] ?? null);
+        if (! $type) {
+            throw ValidationException::withMessages([
+                'visa_type_id' => [__('messages.visa_type_not_found')],
+            ]);
+        }
+
+        $amount = (float) $type->price;
+        $commission = round($amount * 0.10, 2); // عمولة 10% افتراضيًا
+
+        $travelerName = $customer->name;
+        $travelerPhone = $customer->phone;
+        if (! empty($data['traveler_id'])) {
+            $traveler = $customer->travelers()->find($data['traveler_id']);
+            if ($traveler) {
+                $travelerName = $traveler->full_name;
+                $travelerPhone = $traveler->phone ?: $customer->phone;
+            }
+        }
+
+        return VisaRequest::create([
+            'reference'          => VisaRequest::generateReference(),
+            'partner_id'         => $type->country->responsible_partner_id,
+            'client_name'        => $travelerName,
+            'client_email'       => $customer->email,
+            'client_phone'       => $travelerPhone,
+            'country_code'       => $type->country->code,
+            'visa_type_id'       => $type->id,
+            'visa_type'          => 'tourist', // افتراضي
+            'validity_days'      => $type->stay_days,
+            'amount'             => $amount,
+            'commission_amount'  => $commission,
+            'status'             => VisaRequestStatus::New->value,
+        ]);
+    }
+
+    /**
+     * رفع مستند لطلب قائم.
+     * - يجب أن يكون نوع المستند ضمن قائمة المستندات المطلوبة للنوع.
+     */
+    public function uploadDocument(Customer $customer, int $requestId, string $type, string $fileContent, string $originalName, int $sizeBytes): VisaDocument
+    {
+        $request = $this->showRequest($customer, $requestId);
+
+        if (! in_array($request->status, [VisaRequestStatus::New, VisaRequestStatus::Incomplete])) {
+            throw ValidationException::withMessages([
+                'request' => [__('messages.visa_upload_not_allowed')],
+            ]);
+        }
+
+        $requiredDoc = $request->type?->documents?->firstWhere('name', $type)
+            ?? VisaTypeDocument::query()
+                ->where('visa_type_id', $request->visa_type_id)
+                ->where('name', $type)
+                ->first();
+
+        if (! $requiredDoc) {
+            throw ValidationException::withMessages([
+                'type' => [__('messages.invalid_document_type')],
+            ]);
+        }
+
+        $ext = pathinfo($originalName, PATHINFO_EXTENSION) ?: 'pdf';
+        $path = "visa/{$request->id}/{$type}-" . uniqid() . ".{$ext}";
+        Storage::disk('public')->put($path, $fileContent);
+
+        // لو فيه مستند سابق من نفس النوع، احذفه
+        $existing = $request->documents()->where('type', $type)->first();
+        if ($existing) {
+            if ($existing->file_path && Storage::disk('public')->exists($existing->file_path)) {
+                Storage::disk('public')->delete($existing->file_path);
+            }
+            $existing->delete();
+        }
+
+        return VisaDocument::create([
+            'visa_request_id' => $request->id,
+            'type'            => $type,
+            'file_path'       => $path,
+            'original_name'   => $originalName,
+            'size_bytes'      => $sizeBytes,
+            'is_optional'     => ! $requiredDoc->is_required,
+            'status'          => VisaDocumentStatus::PendingReview->value,
+        ])->fresh();
+    }
+
+    /**
+     * تقديم الطلب (submit) بعد رفع كل المستندات المطلوبة.
+     * - يتحقق من رفع كل المستندات الإلزامية.
+     * - يغيّر الحالة: New/Incomplete → ReadyForSubmission → Submitted.
+     */
+    public function submitRequest(Customer $customer, int $requestId): VisaRequest
+    {
+        $request = $this->showRequest($customer, $requestId);
+
+        if (! in_array($request->status, [VisaRequestStatus::New, VisaRequestStatus::Incomplete, VisaRequestStatus::ReadyForSubmission])) {
+            throw ValidationException::withMessages([
+                'request' => [__('messages.visa_not_ready')],
+            ]);
+        }
+
+        // تحقق من اكتمال المستندات الإلزامية
+        $requiredDocs = VisaTypeDocument::query()
+            ->where('visa_type_id', $request->visa_type_id)
+            ->where('is_required', true)
+            ->pluck('name')
+            ->all();
+        $uploadedTypes = $request->documents()->pluck('type')->all();
+        $missing = array_diff($requiredDocs, $uploadedTypes);
+
+        if (! empty($missing)) {
+            throw ValidationException::withMessages([
+                'documents' => [__('messages.visa_documents_missing', ['types' => implode(', ', $missing)])],
+            ]);
+        }
+
+        $request->update([
+            'status'       => VisaRequestStatus::Submitted->value,
+            'submitted_at' => now(),
+        ]);
+
+        return $request->fresh(['type:id,name,price', 'documents']);
+    }
+
+    /** قائمة طلبات العميل */
+    public function myRequests(Customer $customer, array $filters): LengthAwarePaginator
+    {
+        return $customer->visaRequests()
+            ->with([
+                'type:id,name,price,stay_days',
+                'type.country:id,code,name',
+                'partner:id,name,city',
+            ])
+            ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+            ->when($filters['country'] ?? null, fn ($q, $c) => $q->where('country_code', $c))
+            ->latest()
+            ->paginate($filters['per_page'] ?? 15)
+            ->through(fn (VisaRequest $r) => $this->formatRequestListItem($r));
+    }
+
+    /** تفاصيل طلب + المستندات */
+    public function showRequest(Customer $customer, int $id): VisaRequest
+    {
+        $request = $customer->visaRequests()
+            ->with([
+                'type:id,name,price,stay_days,processing_days_min,processing_days_max,entries',
+                'type.country:id,code,name',
+                'type.documents' => fn ($q) => $q->orderBy('sort_order'),
+                'documents',
+                'partner:id,name,city,phone',
+            ])
+            ->find($id);
+
+        if (! $request) {
+            throw new ModelNotFoundException(__('messages.visa_request_not_found'));
+        }
+
+        return $request;
+    }
+
+    // ===== Helpers =====
+
+    public function formatTypeListItem(VisaType $t): array
+    {
+        return [
+            'id'                   => $t->id,
+            'name'                 => $t->name,
+            'price'                => (float) $t->price,
+            'stay_days'            => $t->stay_days ? (int) $t->stay_days : null,
+            'processing_days_min'  => $t->processing_days_min ? (int) $t->processing_days_min : null,
+            'processing_days_max'  => $t->processing_days_max ? (int) $t->processing_days_max : null,
+            'entries'              => $t->entries,
+            'summary'              => $t->summary(),
+        ];
+    }
+
+    public function formatTypeDetail(VisaType $t): array
+    {
+        return array_merge($this->formatTypeListItem($t), [
+            'country'    => $t->country ? [
+                'id'   => $t->country->id,
+                'code' => $t->country->code,
+                'name' => $t->country->name,
+            ] : null,
+            'documents'  => $t->relationLoaded('documents')
+                ? $t->documents->map(fn (VisaTypeDocument $d) => [
+                    'id'         => $d->id,
+                    'name'       => $d->name,
+                    'format'     => $d->format,
+                    'is_required'=> (bool) $d->is_required,
+                    'sort_order' => (int) $d->sort_order,
+                ])->values()->all()
+                : [],
+        ]);
+    }
+
+    public function formatRequestListItem(VisaRequest $r): array
+    {
+        return [
+            'id'            => $r->id,
+            'reference'     => $r->reference,
+            'country_code'  => $r->country_code,
+            'type'          => $r->type ? [
+                'id'    => $r->type->id,
+                'name'  => $r->type->name,
+                'price' => (float) $r->type->price,
+            ] : null,
+            'amount'        => (float) $r->amount,
+            'status'        => $r->status->value,
+            'status_label'  => $r->status->label(),
+            'submitted_at'  => $r->submitted_at?->toIso8601String(),
+            'created_at'    => $r->created_at?->toIso8601String(),
+        ];
+    }
+
+    public function formatRequestDetail(VisaRequest $r): array
+    {
+        $required = $r->type?->documents?->pluck('name')->all() ?? [];
+        $uploaded = $r->documents->pluck('type')->all();
+
+        return array_merge($this->formatRequestListItem($r), [
+            'client_name'           => $r->client_name,
+            'client_phone'          => $r->client_phone,
+            'validity_days'         => $r->validity_days ? (int) $r->validity_days : null,
+            'commission_amount'     => (float) $r->commission_amount,
+            'partner'               => $r->partner ? [
+                'id'    => $r->partner->id,
+                'name'  => $r->partner->name,
+                'city'  => $r->partner->city,
+                'phone' => $r->partner->phone ?? null,
+            ] : null,
+            'required_documents'    => $r->relationLoaded('type') && $r->type?->relationLoaded('documents')
+                ? $r->type->documents->map(fn ($d) => [
+                    'name'        => $d->name,
+                    'is_required' => (bool) $d->is_required,
+                    'uploaded'    => in_array($d->name, $uploaded),
+                ])->values()->all()
+                : [],
+            'documents'             => $r->relationLoaded('documents')
+                ? $r->documents->map(fn (VisaDocument $d) => [
+                    'id'              => $d->id,
+                    'type'            => $d->type,
+                    'label'           => $d->label(),
+                    'file_url'        => $d->file_path ? Storage::disk('public')->url($d->file_path) : null,
+                    'original_name'   => $d->original_name,
+                    'size_bytes'      => (int) $d->size_bytes,
+                    'is_optional'     => (bool) $d->is_optional,
+                    'status'          => $d->status->value,
+                    'status_label'    => $d->status->label(),
+                    'rejection_reason'=> $d->rejection_reason,
+                    'reviewed_at'     => $d->reviewed_at?->toIso8601String(),
+                ])->values()->all()
+                : [],
+            'progress'              => [
+                'uploaded'  => count($uploaded),
+                'required'  => count($required),
+                'percent'   => count($required) > 0 ? (int) round(count(array_intersect($uploaded, $required)) / count($required) * 100) : 0,
+                'missing'   => array_values(array_diff($required, $uploaded)),
+            ],
+        ]);
+    }
+}
