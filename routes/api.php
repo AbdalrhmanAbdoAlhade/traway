@@ -1,5 +1,4 @@
 <?php
-
 use App\Http\Controllers\Api\V1\ActivationController;
 use App\Http\Controllers\Api\V1\Admin\PartnerRequestController as AdminPartnerRequestController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -32,6 +31,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminFinanceController;
 use App\Http\Controllers\Api\V1\Admin\AdminOfferController;
 use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\V1\Company\CompanyVisaCatalogController;
+
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
