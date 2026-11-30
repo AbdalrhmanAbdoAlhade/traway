@@ -45,7 +45,7 @@ class StoreEmployeeRoleRequest extends FormRequest
                     }
                 },
             ],
-
+'modules' => ['array', Rule::in(['employees', 'roles', 'trips', 'bookings', 'visas', 'settings', 'dashboard'])],
             'permissions.*' => [
                 'array',
             ],
