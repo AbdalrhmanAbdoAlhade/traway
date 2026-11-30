@@ -86,4 +86,11 @@ return [
     'ticket_rated'                => 'Thank you! Your rating has been saved.',
     'invalid_rating'              => 'Rating must be between 1 and 5.',
     'attachment_uploaded'         => 'Attachment uploaded.',
+
+    // ===== Customer Auth: Forgot / Reset Password =====
+    'password_reset_otp_sent'     => 'If the email/phone is registered with us, a verification code will arrive within minutes. The code is valid for 10 minutes.',
+    'password_reset_success'      => 'Password changed successfully. Please log in again on all devices.',
+
+    // ===== Customer Home =====
+    'home_loaded'                 => 'Home page loaded.',
 ];
