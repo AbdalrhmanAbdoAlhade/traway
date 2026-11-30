@@ -93,4 +93,39 @@ return [
 
     // ===== Customer Home =====
     'home_loaded'                 => 'Home page loaded.',
+
+    // ===== Customer Bookings =====
+
+    // Tours
+    'tour_not_found'              => 'Tour not found or not published.',
+    'departure_not_available'     => 'Departure is not available or has passed.',
+    'tour_booking_created'        => 'Tour booking created. Awaiting company confirmation.',
+    'booking_not_found'           => 'Booking not found or does not belong to your account.',
+    'booking_cancel_not_allowed'  => 'Cannot cancel this booking in its current state.',
+
+    // Hotels
+    'hotel_not_found'             => 'Hotel not found or not published.',
+    'room_type_not_found'         => 'Room type not found or not published.',
+    'room_not_available'          => 'No rooms of this type available for the selected dates.',
+    'room_capacity_exceeded'      => 'Number of adults exceeds room capacity.',
+    'room_rate_closed'            => 'Rate is closed for date :date.',
+    'hotel_booking_created'       => 'Hotel booking created. Awaiting hotel confirmation.',
+
+    // Flights
+    'flight_cancel_not_allowed'   => 'Cannot cancel flight booking in its current state (contact the company to cancel).',
+
+    // Visa
+    'visa_country_not_found'      => 'Visa country not found.',
+    'visa_type_not_found'         => 'Visa type not found or not available.',
+    'visa_request_not_found'      => 'Visa request not found or does not belong to your account.',
+    'visa_upload_not_allowed'     => 'Cannot upload documents to this request in its current state.',
+    'visa_documents_missing'      => 'Missing documents: :types',
+    'visa_not_ready'              => 'The request is not ready for submission yet.',
+
+    // eSIM
+    'esim_package_not_found'      => 'Package not found or not published.',
+    'esim_order_not_found'        => 'eSIM order not found or does not belong to your account.',
+    'esim_order_created'          => 'eSIM order created. Awaiting activation.',
+    'esim_order_cancelled'        => 'eSIM order cancelled.',
+    'esim_cancel_not_allowed'     => 'Cannot cancel this order in its current state.',
 ];
