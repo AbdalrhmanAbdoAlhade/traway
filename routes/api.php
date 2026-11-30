@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminPartnerController;
 use App\Http\Controllers\Api\V1\Admin\EsimController;
 use App\Http\Controllers\Api\V1\Admin\TripReviewController;
 use App\Http\Controllers\Api\V1\Admin\VisaCatalogController;
+ use App\Http\Controllers\Api\V1\Admin\AdminCustomerController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -184,7 +185,16 @@ Route::prefix('v1')->group(function () {
     Route::put('roles/{employeeRole}', [AdminEmployeeRoleController::class, 'update'])->middleware('permission:roles,edit');
     Route::delete('roles/{employeeRole}', [AdminEmployeeRoleController::class, 'destroy'])->middleware('permission:roles,delete');
 });
-
+Route::middleware('permission:customers,view')->group(function () {
+    Route::get('customers', [AdminCustomerController::class, 'index']);
+    Route::get('customers/export', [AdminCustomerController::class, 'export']);
+    Route::get('customers/{customer}', [AdminCustomerController::class, 'show']);
+});
+Route::post('customers/{customer}/suspend', [AdminCustomerController::class, 'suspend'])->middleware('permission:customers,edit');
+Route::post('customers/{customer}/activate', [AdminCustomerController::class, 'activate'])->middleware('permission:customers,edit');
+Route::post('customers/{customer}/approve-deletion', [AdminCustomerController::class, 'approveDeletion'])->middleware('permission:customers,delete');
+Route::post('customers/{customer}/reject-deletion', [AdminCustomerController::class, 'rejectDeletion'])->middleware('permission:customers,edit');
+    
 Route::middleware(['auth:sanctum', 'role:company_owner,hotel_owner'])->prefix('partner')->group(function () {
     Route::get('employees', [PartnerEmployeeController::class, 'index']);
     Route::post('employees', [PartnerEmployeeController::class, 'store']);
