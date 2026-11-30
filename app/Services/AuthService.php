@@ -14,6 +14,12 @@ class AuthService
     {
         $role = UserRole::fromAccountType($data['account_type']);
 
+        if ($role === null) {
+            throw ValidationException::withMessages([
+                'account_type' => [__('messages.invalid_credentials')],
+            ]);
+        }
+
         $user = User::with('partner')->where('email', $data['email'])->first();
 
         if (
@@ -39,7 +45,7 @@ class AuthService
             ]);
         }
 
-        if ($user->partner_id && ! $user->partner->isActive()) {
+        if ($user->partner_id && (! $user->partner || ! $user->partner->isActive())) {
             throw ValidationException::withMessages([
                 'email' => [__('messages.partner_suspended')],
             ]);
