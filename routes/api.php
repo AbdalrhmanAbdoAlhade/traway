@@ -26,7 +26,11 @@ use App\Http\Controllers\Api\V1\Admin\AdminPartnerController;
 use App\Http\Controllers\Api\V1\Admin\EsimController;
 use App\Http\Controllers\Api\V1\Admin\TripReviewController;
 use App\Http\Controllers\Api\V1\Admin\VisaCatalogController;
- use App\Http\Controllers\Api\V1\Admin\AdminCustomerController;
+use App\Http\Controllers\Api\V1\Admin\AdminCustomerController;
+use App\Http\Controllers\Api\V1\Admin\AdminCustomerController;
+use App\Http\Controllers\Api\V1\Admin\AdminFinanceController;
+use App\Http\Controllers\Api\V1\Admin\AdminOfferController;
+use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
