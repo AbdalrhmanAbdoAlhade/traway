@@ -44,4 +44,5 @@ return [
     'category'              => 'التصنيف',
     'priority'              => 'الأولوية',
     'reply_body'            => 'نص الرد',
+    'otp_code'              => 'رمز التحقق',
 ];
