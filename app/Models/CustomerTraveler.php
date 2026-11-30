@@ -67,5 +67,3 @@ class CustomerTraveler extends Model
     {
         return $this->name_ar ?: ($this->name_en ?: $this->full_name);
     }
-
-}
