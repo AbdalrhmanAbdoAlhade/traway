@@ -54,4 +54,8 @@ class Partner extends Model
     {
         return $this->type === PartnerType::TourismCompany;
     }
+
+    public function hotelProfile(): HasOne { return $this->hasOne(HotelProfile::class); }
+public function roomTypes(): HasMany { return $this->hasMany(RoomType::class); }
+public function hotelBookings(): HasMany { return $this->hasMany(HotelBooking::class); }
 }
