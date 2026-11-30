@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminCustomerController;
 use App\Http\Controllers\Api\V1\Admin\AdminFinanceController;
 use App\Http\Controllers\Api\V1\Admin\AdminOfferController;
 use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
+use App\Http\Controllers\Api\V1\Company\CompanyVisaCatalogController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -89,7 +90,12 @@ Route::prefix('v1')->group(function () {
    Route::middleware(['auth:sanctum', 'role:company_owner,hotel_owner,employee'])
         ->prefix('company')
         ->group(function () {
-
+ // ===== كتالوج التأشيرات للشركة (قراءة فقط) =====
+    Route::middleware('permission:visas,view')->group(function () {
+        Route::get('visa-catalog/countries', [CompanyVisaCatalogController::class, 'countries']);
+        Route::get('visa-catalog/countries/{country}/types', [CompanyVisaCatalogController::class, 'types']);
+        Route::get('visa-catalog/types/{type}', [CompanyVisaCatalogController::class, 'showType']);
+    });
             // نظرة عامة
             Route::get('dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard,view');
 
@@ -198,6 +204,47 @@ Route::post('customers/{customer}/suspend', [AdminCustomerController::class, 'su
 Route::post('customers/{customer}/activate', [AdminCustomerController::class, 'activate'])->middleware('permission:customers,edit');
 Route::post('customers/{customer}/approve-deletion', [AdminCustomerController::class, 'approveDeletion'])->middleware('permission:customers,delete');
 Route::post('customers/{customer}/reject-deletion', [AdminCustomerController::class, 'rejectDeletion'])->middleware('permission:customers,edit');
+
+    
+    // ===== العملاء =====
+    Route::middleware('permission:customers,view')->group(function () {
+        Route::get('customers', [AdminCustomerController::class, 'index']);
+        Route::get('customers/export', [AdminCustomerController::class, 'export']);
+        Route::get('customers/{customer}', [AdminCustomerController::class, 'show']);
+    });
+    Route::post('customers/{customer}/suspend', [AdminCustomerController::class, 'suspend'])->middleware('permission:customers,edit');
+    Route::post('customers/{customer}/activate', [AdminCustomerController::class, 'activate'])->middleware('permission:customers,edit');
+    Route::post('customers/{customer}/approve-deletion', [AdminCustomerController::class, 'approveDeletion'])->middleware('permission:customers,delete');
+    Route::post('customers/{customer}/reject-deletion', [AdminCustomerController::class, 'rejectDeletion'])->middleware('permission:customers,edit');
+
+    // ===== المالية والعمولات =====
+    Route::middleware('permission:finance,view')->group(function () {
+        Route::get('finance', [AdminFinanceController::class, 'index']);
+        Route::get('finance/payouts', [AdminFinanceController::class, 'payouts']);
+    });
+    Route::post('finance/payouts', [AdminFinanceController::class, 'storePayout'])->middleware('permission:finance,add');
+    Route::post('finance/payouts/{payout}/paid', [AdminFinanceController::class, 'markPaid'])->middleware('permission:finance,approve');
+    Route::post('finance/payouts/{payout}/cancel', [AdminFinanceController::class, 'cancelPayout'])->middleware('permission:finance,edit');
+
+    // ===== العروض والوجهات =====
+    Route::middleware('permission:customers,view')->group(function () {
+        Route::get('offers', [AdminOfferController::class, 'index']);
+        Route::get('offers/packages', [AdminOfferController::class, 'packages']);
+    });
+    Route::post('offers/promotions', [AdminOfferController::class, 'storePromotion'])->middleware('permission:customers,add');
+    Route::put('offers/promotions/{promotion}', [AdminOfferController::class, 'updatePromotion'])->middleware('permission:customers,edit');
+    Route::delete('offers/promotions/{promotion}', [AdminOfferController::class, 'deletePromotion'])->middleware('permission:customers,delete');
+    Route::post('offers/promo-codes', [AdminOfferController::class, 'storePromoCode'])->middleware('permission:customers,add');
+    Route::put('offers/promo-codes/{promoCode}', [AdminOfferController::class, 'updatePromoCode'])->middleware('permission:customers,edit');
+    Route::delete('offers/promo-codes/{promoCode}', [AdminOfferController::class, 'deletePromoCode'])->middleware('permission:customers,delete');
+    Route::post('offers/packages', [AdminOfferController::class, 'storePackage'])->middleware('permission:customers,add');
+    Route::put('offers/packages/{package}', [AdminOfferController::class, 'updatePackage'])->middleware('permission:customers,edit');
+    Route::delete('offers/packages/{package}', [AdminOfferController::class, 'deletePackage'])->middleware('permission:customers,delete');
+
+    // ===== إعدادات المنصة =====
+    Route::get('platform-settings', [PlatformSettingController::class, 'index']);
+    Route::put('platform-settings', [PlatformSettingController::class, 'update']);
+
     
 Route::middleware(['auth:sanctum', 'role:company_owner,hotel_owner'])->prefix('partner')->group(function () {
     Route::get('employees', [PartnerEmployeeController::class, 'index']);
