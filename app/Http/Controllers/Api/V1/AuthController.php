@@ -20,7 +20,7 @@ class AuthController extends Controller
         $result = $this->authService->login($request->validated());
 
         return response()->json([
-            'message' => 'تم تسجيل الدخول بنجاح',
+            'message' => __('messages.login_success'),
             'data' => [
                 'user' => new UserResource($result['user']),
                 'token' => $result['token'],
@@ -33,7 +33,7 @@ class AuthController extends Controller
     {
         $this->authService->logout($request->user());
 
-        return response()->json(['message' => 'تم تسجيل الخروج']);
+        return response()->json(['message' => __('messages.logout_success')]);
     }
 
     public function me(Request $request): JsonResponse

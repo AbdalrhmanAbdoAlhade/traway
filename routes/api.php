@@ -9,6 +9,23 @@ use App\Http\Controllers\Api\V1\Admin\EmployeeController as AdminEmployeeControl
 use App\Http\Controllers\Api\V1\Admin\EmployeeRoleController as AdminEmployeeRoleController;
 use App\Http\Controllers\Api\V1\EmployeeController as PartnerEmployeeController;
 use App\Http\Controllers\Api\V1\EmployeeRoleController as PartnerEmployeeRoleController;
+use App\Http\Controllers\Api\V1\Company\BookingController;
+use App\Http\Controllers\Api\V1\Company\CompanyProfileController;
+use App\Http\Controllers\Api\V1\Company\DashboardController;
+use App\Http\Controllers\Api\V1\Company\TripController;
+use App\Http\Controllers\Api\V1\Company\VisaDocumentController;
+use App\Http\Controllers\Api\V1\Company\VisaRequestController;
+use App\Http\Controllers\Api\V1\Hotel\HotelBookingController;
+use App\Http\Controllers\Api\V1\Hotel\HotelDashboardController;
+use App\Http\Controllers\Api\V1\Hotel\HotelProfileController;
+use App\Http\Controllers\Api\V1\Hotel\RoomRateController;
+use App\Http\Controllers\Api\V1\Hotel\RoomTypeController;
+use App\Http\Controllers\Api\V1\Admin\AdminBookingController;
+use App\Http\Controllers\Api\V1\Admin\AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\AdminPartnerController;
+use App\Http\Controllers\Api\V1\Admin\EsimController;
+use App\Http\Controllers\Api\V1\Admin\TripReviewController;
+use App\Http\Controllers\Api\V1\Admin\VisaCatalogController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -27,6 +44,85 @@ Route::prefix('v1')->group(function () {
         });
     });
 
+
+    Route::middleware(['auth:sanctum', 'role:hotel_owner,employee'])
+        ->prefix('hotel')
+        ->group(function () {
+
+            // نظرة عامة
+            Route::get('dashboard', [HotelDashboardController::class, 'index'])->middleware('permission:dashboard,view');
+
+            // الغرف والأسعار
+            Route::middleware('permission:rooms,view')->group(function () {
+                Route::get('room-types', [RoomTypeController::class, 'index']);
+                Route::get('room-types/{roomType}', [RoomTypeController::class, 'show']);
+                Route::get('room-types/{roomType}/rates', [RoomRateController::class, 'calendar']);
+            });
+            Route::post('room-types', [RoomTypeController::class, 'store'])->middleware('permission:rooms,add');
+            Route::put('room-types/{roomType}', [RoomTypeController::class, 'update'])->middleware('permission:rooms,edit');
+            Route::delete('room-types/{roomType}', [RoomTypeController::class, 'destroy'])->middleware('permission:rooms,delete');
+            Route::post('room-types/{roomType}/publish', [RoomTypeController::class, 'publish'])->middleware('permission:rooms,edit');
+            Route::post('room-types/{roomType}/rates/bulk', [RoomRateController::class, 'bulk'])->middleware('permission:rooms,edit');
+
+            // الحجوزات
+            Route::middleware('permission:hotel_bookings,view')->group(function () {
+                Route::get('bookings', [HotelBookingController::class, 'index']);
+                Route::get('bookings/{hotelBooking}', [HotelBookingController::class, 'show']);
+            });
+            Route::post('bookings', [HotelBookingController::class, 'store'])->middleware('permission:hotel_bookings,add');
+            Route::post('bookings/{hotelBooking}/confirm', [HotelBookingController::class, 'confirm'])->middleware('permission:hotel_bookings,edit');
+            Route::post('bookings/{hotelBooking}/check-in', [HotelBookingController::class, 'checkIn'])->middleware('permission:hotel_bookings,edit');
+            Route::post('bookings/{hotelBooking}/check-out', [HotelBookingController::class, 'checkOut'])->middleware('permission:hotel_bookings,edit');
+            Route::post('bookings/{hotelBooking}/cancel', [HotelBookingController::class, 'cancel'])->middleware('permission:hotel_bookings,edit');
+
+            // ملف الفندق
+            Route::get('profile', [HotelProfileController::class, 'show'])->middleware('permission:hotel_profile,view');
+            Route::post('profile', [HotelProfileController::class, 'update'])->middleware('permission:hotel_profile,edit');
+            Route::post('profile/publish', [HotelProfileController::class, 'publish'])->middleware('permission:hotel_profile,edit');
+        });
+
+   Route::middleware(['auth:sanctum', 'role:company_owner,hotel_owner,employee'])
+        ->prefix('company')
+        ->group(function () {
+
+            // نظرة عامة
+            Route::get('dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard,view');
+
+            // الرحلات والبرامج
+            Route::middleware('permission:trips,view')->group(function () {
+                Route::get('trips', [TripController::class, 'index']);
+                Route::get('trips/{trip}', [TripController::class, 'show']);
+            });
+            Route::post('trips', [TripController::class, 'store'])->middleware('permission:trips,add');
+            Route::put('trips/{trip}', [TripController::class, 'update'])->middleware('permission:trips,edit');
+            Route::delete('trips/{trip}', [TripController::class, 'destroy'])->middleware('permission:trips,delete');
+            Route::post('trips/{trip}/status', [TripController::class, 'changeStatus'])->middleware('permission:trips,edit');
+
+            // الحجوزات
+            Route::middleware('permission:bookings,view')->group(function () {
+                Route::get('bookings', [BookingController::class, 'index']);
+                Route::get('bookings/{booking}', [BookingController::class, 'show']);
+            });
+            Route::post('bookings', [BookingController::class, 'store'])->middleware('permission:bookings,add');
+            Route::post('bookings/{booking}/confirm', [BookingController::class, 'confirm'])->middleware('permission:bookings,edit');
+            Route::post('bookings/{booking}/cancel', [BookingController::class, 'cancel'])->middleware('permission:bookings,edit');
+
+            // طلبات التأشيرات
+            Route::middleware('permission:visas,view')->group(function () {
+                Route::get('visa-requests', [VisaRequestController::class, 'index']);
+                Route::get('visa-requests/{visaRequest}', [VisaRequestController::class, 'show']);
+            });
+            Route::post('visa-requests', [VisaRequestController::class, 'store'])->middleware('permission:visas,add');
+            Route::post('visa-requests/{visaRequest}/documents/{type}', [VisaRequestController::class, 'uploadDocument'])->middleware('permission:visas,edit');
+            Route::post('visa-requests/{visaRequest}/submit', [VisaRequestController::class, 'submit'])->middleware('permission:visas,edit');
+            Route::post('visa-documents/{document}/review', [VisaDocumentController::class, 'review'])->middleware('permission:visas,review');
+
+            // إعدادات الشركة
+            Route::get('company-profile', [CompanyProfileController::class, 'show'])->middleware('permission:settings,view');
+            Route::post('company-profile', [CompanyProfileController::class, 'update'])->middleware('permission:settings,edit');
+            Route::post('company-profile/bank', [CompanyProfileController::class, 'updateBank'])->middleware('permission:settings,edit');
+            Route::post('company-profile/documents', [CompanyProfileController::class, 'uploadDocument'])->middleware('permission:settings,edit');
+        });
     Route::post('partner-requests', [PartnerRequestController::class, 'store'])->middleware('throttle:5,1');
 
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
@@ -37,6 +133,42 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+         Route::get('dashboard', [AdminDashboardController::class, 'index']);
+
+    // كل الحجوزات + تصدير
+    Route::get('bookings', [AdminBookingController::class, 'index']);
+    Route::get('bookings/export', [AdminBookingController::class, 'export']);
+
+    // الشركاء
+    Route::get('partners', [AdminPartnerController::class, 'index']);
+    Route::post('partners', [AdminPartnerController::class, 'store']);
+    Route::post('partners/{partner}/commission', [AdminPartnerController::class, 'commission']);
+    Route::post('partners/{partner}/suspend', [AdminPartnerController::class, 'suspend']);
+    Route::post('partners/{partner}/activate', [AdminPartnerController::class, 'activate']);
+
+    // مراجعة الرحلات
+    Route::post('trips/{trip}/review', [TripReviewController::class, 'review']);
+
+    // كتالوج التأشيرات
+    Route::get('visa-catalog/countries', [VisaCatalogController::class, 'countries']);
+    Route::post('visa-catalog/countries', [VisaCatalogController::class, 'storeCountry']);
+    Route::get('visa-catalog/countries/{country}/types', [VisaCatalogController::class, 'types']);
+    Route::post('visa-catalog/countries/{country}/types', [VisaCatalogController::class, 'storeType']);
+    Route::put('visa-catalog/types/{type}', [VisaCatalogController::class, 'updateType']);
+    Route::post('visa-catalog/countries/{country}/responsible-partner', [VisaCatalogController::class, 'setResponsiblePartner']);
+    Route::post('visa-catalog/types/{type}/documents', [VisaCatalogController::class, 'storeDocument']);
+    Route::post('visa-catalog/documents/{document}/toggle', [VisaCatalogController::class, 'toggleDocument']);
+    Route::post('visa-catalog/types/{type}/documents/reorder', [VisaCatalogController::class, 'reorderDocuments']);
+    Route::delete('visa-catalog/documents/{document}', [VisaCatalogController::class, 'destroyDocument']);
+
+    // شرائح eSIM
+    Route::get('esim', [EsimController::class, 'index']);
+    Route::post('esim/sync', [EsimController::class, 'sync']);
+    Route::post('esim/margin', [EsimController::class, 'margin']);
+    Route::post('esim/packages', [EsimController::class, 'store']);
+    Route::post('esim/packages/{package}/publish', [EsimController::class, 'togglePublish']);
+    Route::post('esim/sell', [EsimController::class, 'sell']);
+
     Route::get('employees', [AdminEmployeeController::class, 'index'])->middleware('permission:employees,view');
     Route::post('employees', [AdminEmployeeController::class, 'store'])->middleware('permission:employees,add');
     Route::get('employees/{employee}', [AdminEmployeeController::class, 'show'])->middleware('permission:employees,view');

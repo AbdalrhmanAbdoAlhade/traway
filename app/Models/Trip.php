@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TripStatus;
+use App\Enums\TripType;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Trip extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'partner_id', 'name', 'type', 'destination', 'duration', 'description',
+        'adult_price', 'child_price', 'max_group_size', 'commission_rate',
+        'inclusions', 'status', 'published_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'type' => TripType::class,
+            'status' => TripStatus::class,
+            'adult_price' => 'decimal:2',
+            'child_price' => 'decimal:2',
+            'commission_rate' => 'decimal:2',
+            'inclusions' => 'array',
+            'published_at' => 'datetime',
+        ];
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(TripImage::class)->orderBy('sort_order');
+    }
+
+    public function coverImage(): BelongsTo
+    {
+        return $this->belongsTo(TripImage::class, 'id')->where('is_cover', true);
+    }
+
+    public function departures(): HasMany
+    {
+        return $this->hasMany(TripDeparture::class)->orderBy('date');
+    }
+
+    public function itineraries(): HasMany
+    {
+        return $this->hasMany(TripItinerary::class)->orderBy('day')->orderBy('sort_order');
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    public function totalSeats(): int
+    {
+        return (int) $this->departures()->sum('seats_total');
+    }
+
+    public function bookedSeats(): int
+    {
+        return (int) $this->departures()->sum('seats_booked');
+    }
+
+    public function occupancyPercent(): int
+    {
+        $total = $this->totalSeats();
+
+        return $total > 0 ? (int) round($this->bookedSeats() / $total * 100) : 0;
+    }
+
+    public function netPricePerAdult(): float
+    {
+        return round((float) $this->adult_price * (1 - (float) $this->commission_rate / 100), 2);
+    }
+
+    public function scopePublished($query)
+    {
+        return $query->where('status', TripStatus::Published);
+    }
+}

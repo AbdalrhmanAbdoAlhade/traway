@@ -50,8 +50,26 @@ class StorePartnerRequestRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.unique' => 'هذا البريد مستخدم بالفعل أو لديه طلب قيد المراجعة.',
-            'accept_terms.accepted' => 'يجب الموافقة على شروط الشراكة وسياسة الخصوصية.',
+            'email.unique' => __('messages.partner_request_email_unique'),
+            'accept_terms.accepted' => __('messages.partner_request_terms_required'),
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'type' => __('attributes.type'),
+            'business_name' => __('attributes.business_name'),
+            'city' => __('attributes.city'),
+            'contact_name' => __('attributes.contact_name'),
+            'phone' => __('attributes.phone'),
+            'email' => __('attributes.email'),
+            'accept_terms' => __('attributes.accept_terms'),
+            'documents' => __('attributes.documents'),
+            'documents.commercial_register' => __('attributes.documents.commercial_register'),
+            'documents.tax_card' => __('attributes.documents.tax_card'),
+            'documents.tourism_license' => __('attributes.documents.tourism_license'),
+            'documents.hotel_license' => __('attributes.documents.hotel_license'),
         ];
     }
 }

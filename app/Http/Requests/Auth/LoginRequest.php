@@ -20,4 +20,13 @@ class LoginRequest extends FormRequest
             'remember' => ['sometimes', 'boolean'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'account_type' => __('attributes.account_type'),
+            'email' => __('attributes.email'),
+            'password' => __('attributes.password'),
+        ];
+    }
 }

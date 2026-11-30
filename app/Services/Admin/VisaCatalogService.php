@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Models\Partner;
+use App\Models\VisaCountry;
+use App\Models\VisaType;
+use App\Models\VisaTypeDocument;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class VisaCatalogService
+{
+    public function countries(): array
+    {
+        return VisaCountry::query()
+            ->withCount('types')
+            ->with('responsiblePartner:id,name')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (VisaCountry $c) => [
+                'id' => $c->id,
+                'code' => $c->code,
+                'name' => $c->name,
+                'is_active' => $c->is_active,
+                'types_count' => $c->types_count,
+                'responsible_partner' => $c->responsiblePartner?->name,
+            ])
+            ->all();
+    }
+
+    public function typesFor(VisaCountry $country): array
+    {
+        return $country->types()->with('documents')->get()
+            ->map(fn (VisaType $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'price' => (float) $t->price,
+                'summary' => $t->summary(),
+                'is_active' => $t->is_active,
+                'documents' => $t->documents->map(fn ($d) => [
+                    'id' => $d->id, 'name' => $d->name, 'format' => $d->format,
+                    'is_required' => $d->is_required, 'sort_order' => $d->sort_order,
+                ]),
+            ])
+            ->all();
+    }
+
+    public function addCountry(array $data): VisaCountry
+    {
+        return VisaCountry::create($data);
+    }
+
+    public function addType(VisaCountry $country, array $data): VisaType
+    {
+        $data['sort_order'] = $country->types()->count();
+
+        return $country->types()->create($data);
+    }
+
+    public function updateType(VisaType $type, array $data): VisaType
+    {
+        $type->update($data);
+
+        return $type->fresh();
+    }
+
+    public function setResponsiblePartner(VisaCountry $country, int $partnerId): VisaCountry
+    {
+        $country->update(['responsible_partner_id' => Partner::query()->whereKey($partnerId)->value('id')]);
+
+        return $country->fresh('responsiblePartner');
+    }
+
+    public function addDocument(VisaType $type, array $data): VisaTypeDocument
+    {
+        $data['sort_order'] = $type->documents()->count();
+
+        return $type->documents()->create($data);
+    }
+
+    public function toggleDocument(VisaTypeDocument $document): VisaTypeDocument
+    {
+        $document->update(['is_required' => ! $document->is_required]);
+
+        return $document->fresh();
+    }
+
+    /** إعادة الترتيب (drag handles في الشاشة) */
+    public function reorderDocuments(VisaType $type, array $orderedIds): void
+    {
+        DB::transaction(function () use ($type, $orderedIds) {
+            foreach (array_values($orderedIds) as $i => $id) {
+                $type->documents()->whereKey($id)->update(['sort_order' => $i]);
+            }
+        });
+    }
+
+    public function deleteDocument(VisaTypeDocument $document): void
+    {
+        $document->delete();
+    }
+}

@@ -10,9 +10,11 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->header('Accept-Language', 'ar');
+        $header = (string) $request->header('Accept-Language', 'ar');
+        // Support "ar", "ar-EG", "en-US,en;q=0.9", etc.
+        $primary = strtolower(substr(trim(explode(',', $header)[0]), 0, 2));
 
-        app()->setLocale(in_array($locale, ['ar', 'en'], true) ? $locale : 'ar');
+        app()->setLocale(in_array($primary, ['ar', 'en'], true) ? $primary : 'ar');
 
         return $next($request);
     }

@@ -102,8 +102,7 @@ class EmployeeService
         $employee->delete(); // SoftDeletes
     }
 
-    private function ensureSameScope(User $actor, User $employee): void
-    {
+public function ensureSameScope(User $actor, User $employee): void    {
         $employee->loadMissing('employeeRole');
 
         if ($actor->isAdmin()) {
