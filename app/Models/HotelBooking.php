@@ -28,6 +28,7 @@ class HotelBooking extends Model
             'total_amount' => 'decimal:2',
             'source' => BookingSource::class,
             'status' => HotelBookingStatus::class,
+            'commission_amount' => 'decimal:2',
         ];
     }
 
