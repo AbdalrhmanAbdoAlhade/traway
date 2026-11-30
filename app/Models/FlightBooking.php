@@ -13,7 +13,7 @@ class FlightBooking extends Model
 
     protected $fillable = [
         'pnr', 'partner_id', 'client_name', 'client_phone', 'origin', 'destination',
-        'airline', 'flight_date', 'passengers', 'amount', 'commission_amount', 'status',
+        'airline', 'flight_date', 'passengers', 'amount', 'commission_amount', 'status', 'client_email', 
     ];
 
     protected function casts(): array
