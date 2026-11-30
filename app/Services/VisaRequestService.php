@@ -7,10 +7,20 @@ use App\Enums\VisaRequestStatus;
 use App\Models\User;
 use App\Models\VisaDocument;
 use App\Models\VisaRequest;
+use App\Models\VisaType;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * النسخة المصححة من VisaRequestService.php
+ * يستبدل app/Services/VisaRequestService.php بالكامل.
+ *
+ * الإصلاح الرئيسي في create():
+ *  - لو الشركة اختارت visa_type_id من الكتالوج، نربط الطلب بالنوع
+ *    ونحسب amount من سعر النوع + commission_amount من عمولة الشريك.
+ *  - نحفظ client_email و client_phone (كانوا بيتفقوا).
+ */
 class VisaRequestService
 {
     public function __construct(private readonly ActivityLogger $activityLogger)
@@ -21,10 +31,13 @@ class VisaRequestService
     {
         return VisaRequest::query()
             ->where('partner_id', $user->partner_id)
-            ->with('documents')
+            ->with(['documents', 'type'])
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['country'] ?? null, fn ($q, $c) => $q->where('country_code', $c))
-            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where('client_name|reference', 'like', "%{$s}%"))
+            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where(function ($sub) use ($s) {
+                $sub->where('client_name', 'like', "%{$s}%")
+                    ->orWhere('reference', 'like', "%{$s}%");
+            }))
             ->latest()
             ->paginate($filters['per_page'] ?? 15);
     }
@@ -32,17 +45,39 @@ class VisaRequestService
     public function create(User $user, array $data): VisaRequest
     {
         return DB::transaction(function () use ($user, $data) {
+            $catalogType = null;
+            $amount = null;
+            $commissionAmount = null;
+
+            // لو اختار نوع من الكتالوج → اربطه واحسب المبلغ
+            if (! empty($data['visa_type_id'])) {
+                $catalogType = VisaType::with('country')->find($data['visa_type_id']);
+
+                if ($catalogType && $catalogType->is_active) {
+                    $amount = (float) $catalogType->price;
+                    $commissionAmount = round($amount * (float) $user->partner->commission_rate / 100, 2);
+
+                    // لو country_code مش matched مع الكتالوج، خده من الكتالوج
+                    $data['country_code'] = $catalogType->country?->code ?? $data['country_code'];
+                }
+            }
+
             $request = VisaRequest::create([
                 'reference' => VisaRequest::generateReference(),
                 'partner_id' => $user->partner_id,
                 'client_name' => $data['client_name'],
+                'client_email' => $data['client_email'] ?? null,
+                'client_phone' => $data['client_phone'] ?? null,
                 'country_code' => $data['country_code'],
+                'visa_type_id' => $catalogType?->id,
                 'visa_type' => $data['visa_type'],
-                'validity_days' => $data['validity_days'] ?? null,
+                'validity_days' => $data['validity_days'] ?? $catalogType?->stay_days,
+                'amount' => $amount,
+                'commission_amount' => $commissionAmount,
                 'status' => VisaRequestStatus::New,
             ]);
 
-            // تهيئة المستندات المطلوبة (نفس شاشة المراجعة)
+            // تهيئة المستندات المطلوبة
             foreach (VisaRequest::DOCUMENT_TYPES as $type => $meta) {
                 $request->documents()->create([
                     'type' => $type,
@@ -53,7 +88,7 @@ class VisaRequestService
 
             $this->activityLogger->log($user, 'visas', 'created', "أضاف طلب تأشيرة «{$request->reference}» باسم {$request->client_name}", $request);
 
-            return $request->load('documents');
+            return $request->load(['documents', 'type']);
         });
     }
 
@@ -116,7 +151,6 @@ class VisaRequestService
         return $request->fresh();
     }
 
-    /** المنطق اللي في شاشة الـ UI: جديد / مستندات ناقصة / جاهز للتقديم */
     private function recalculateStatus(VisaRequest $request): void
     {
         if (in_array($request->status, [VisaRequestStatus::Submitted, VisaRequestStatus::Approved, VisaRequestStatus::Rejected], true)) {
