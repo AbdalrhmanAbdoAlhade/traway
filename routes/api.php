@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminFinanceController;
 use App\Http\Controllers\Api\V1\Admin\AdminOfferController;
 use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\V1\Company\CompanyVisaCatalogController;
+use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -145,7 +146,8 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
          Route::get('dashboard', [AdminDashboardController::class, 'index']);
-
+Route::get('platform-settings', [PlatformSettingController::class, 'index']);
+Route::put('platform-settings', [PlatformSettingController::class, 'update'])
     // كل الحجوزات + تصدير
     Route::get('bookings', [AdminBookingController::class, 'index']);
     Route::get('bookings/export', [AdminBookingController::class, 'export']);
