@@ -15,7 +15,7 @@ class Booking extends Model
     protected $fillable = [
         'reference', 'partner_id', 'trip_id', 'departure_id', 'client_name',
         'client_phone', 'client_email', 'adults', 'children', 'total_amount',
-        'status', 'notes',
+        'status', 'notes', 'commission_amount',
     ];
 
     protected function casts(): array
@@ -23,6 +23,7 @@ class Booking extends Model
         return [
             'status' => BookingStatus::class,
             'total_amount' => 'decimal:2',
+            'commission_amount' => 'decimal:2',
         ];
     }
 
