@@ -23,12 +23,17 @@ use App\Http\Controllers\Api\V1\Company\TripController;
 use App\Http\Controllers\Api\V1\Company\VisaDocumentController;
 use App\Http\Controllers\Api\V1\Company\VisaRequestController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAuthController;
+use App\Http\Controllers\Api\V1\Customer\CustomerEsimController;
 use App\Http\Controllers\Api\V1\Customer\CustomerFavoriteController;
+use App\Http\Controllers\Api\V1\Customer\CustomerFlightController;
 use App\Http\Controllers\Api\V1\Customer\CustomerHomeController;
+use App\Http\Controllers\Api\V1\Customer\CustomerHotelController;
 use App\Http\Controllers\Api\V1\Customer\CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\Customer\CustomerSupportController;
+use App\Http\Controllers\Api\V1\Customer\CustomerTourController;
 use App\Http\Controllers\Api\V1\Customer\CustomerTravelerController;
+use App\Http\Controllers\Api\V1\Customer\CustomerVisaController;
 use App\Http\Controllers\Api\V1\EmployeeController as PartnerEmployeeController;
 use App\Http\Controllers\Api\V1\EmployeeRoleController as PartnerEmployeeRoleController;
 use App\Http\Controllers\Api\V1\Hotel\HotelBookingController;
@@ -148,6 +153,70 @@ Route::prefix('v1')->group(function () {
                 Route::post('/{id}/rate',    [CustomerSupportController::class, 'rate']);
                 Route::post('/{id}/attachment', [CustomerSupportController::class, 'uploadAttachment']);
             });
+
+        // ===== Tours (الرحلات السياحية) =====
+        // تصفّح عام + حجز محمي
+        Route::get('tours',                [CustomerTourController::class, 'index'])->name('tours.index');
+        Route::get('tours/destinations',   [CustomerTourController::class, 'destinations']);
+        Route::get('tours/{id}',           [CustomerTourController::class, 'show'])->name('tours.show');
+
+        Route::middleware(['auth:customer', 'customer.active'])->prefix('tours')->name('tours.')->group(function () {
+            Route::post('bookings',                [CustomerTourController::class, 'storeBooking'])->name('bookings.store');
+            Route::get('bookings',                 [CustomerTourController::class, 'myBookings'])->name('bookings.index');
+            Route::get('bookings/{id}',            [CustomerTourController::class, 'showBooking'])->name('bookings.show');
+            Route::post('bookings/{id}/cancel',    [CustomerTourController::class, 'cancelBooking'])->name('bookings.cancel');
+        });
+
+        // ===== Hotels (الفنادق) =====
+        Route::get('hotels',                [CustomerHotelController::class, 'index'])->name('hotels.index');
+        Route::get('hotels/{id}',           [CustomerHotelController::class, 'show'])->name('hotels.show');
+        Route::get('hotels/{id}/availability', [CustomerHotelController::class, 'availability']);
+
+        Route::middleware(['auth:customer', 'customer.active'])->prefix('hotels')->name('hotels.')->group(function () {
+            Route::post('bookings',                [CustomerHotelController::class, 'storeBooking'])->name('bookings.store');
+            Route::get('bookings',                 [CustomerHotelController::class, 'myBookings'])->name('bookings.index');
+            Route::get('bookings/{id}',            [CustomerHotelController::class, 'showBooking'])->name('bookings.show');
+            Route::post('bookings/{id}/cancel',    [CustomerHotelController::class, 'cancelBooking'])->name('bookings.cancel');
+        });
+
+        // ===== Flights (حجوزات الطيران) =====
+        // العميل يستعرض حجوزاته فقط (الطيران يُحجز عبر الشركة)
+        Route::middleware(['auth:customer', 'customer.active'])->prefix('flights')->name('flights.')->group(function () {
+            Route::get('bookings',              [CustomerFlightController::class, 'myBookings'])->name('bookings.index');
+            Route::get('bookings/{id}',         [CustomerFlightController::class, 'showBooking'])->name('bookings.show');
+            Route::post('bookings/{id}/cancel', [CustomerFlightController::class, 'cancelBooking'])->name('bookings.cancel');
+        });
+
+        // ===== Visa (التأشيرات) =====
+        // تصفّح الكتالوج عام + تقديم الطلبات محمي
+        Route::prefix('visa')->name('visa.')->group(function () {
+            Route::get('countries',             [CustomerVisaController::class, 'countries'])->name('countries');
+            Route::get('countries/{countryId}/types', [CustomerVisaController::class, 'typesByCountry'])->name('types');
+            Route::get('types/{id}',            [CustomerVisaController::class, 'showType'])->name('types.show');
+        });
+
+        Route::middleware(['auth:customer', 'customer.active'])->prefix('visa')->name('visa.')->group(function () {
+            Route::post('requests',                 [CustomerVisaController::class, 'storeRequest'])->name('requests.store');
+            Route::get('requests',                  [CustomerVisaController::class, 'myRequests'])->name('requests.index');
+            Route::get('requests/{id}',             [CustomerVisaController::class, 'showRequest'])->name('requests.show');
+            Route::post('requests/{id}/documents',  [CustomerVisaController::class, 'uploadDocument'])->name('requests.upload');
+            Route::post('requests/{id}/submit',     [CustomerVisaController::class, 'submitRequest'])->name('requests.submit');
+        });
+
+        // ===== eSIM (الشرائح) =====
+        // تصفّح الباقات عام + الشراء محمي
+        Route::prefix('esim')->name('esim.')->group(function () {
+            Route::get('/',         [CustomerEsimController::class, 'index'])->name('index');
+            Route::get('countries', [CustomerEsimController::class, 'countries']);
+            Route::get('{id}',      [CustomerEsimController::class, 'show'])->name('show');
+        });
+
+        Route::middleware(['auth:customer', 'customer.active'])->prefix('esim')->name('esim.')->group(function () {
+            Route::post('orders',              [CustomerEsimController::class, 'storeOrder'])->name('orders.store');
+            Route::get('orders',               [CustomerEsimController::class, 'myOrders'])->name('orders.index');
+            Route::get('orders/{id}',          [CustomerEsimController::class, 'showOrder'])->name('orders.show');
+            Route::post('orders/{id}/cancel',  [CustomerEsimController::class, 'cancelOrder'])->name('orders.cancel');
+        });
     });
 
     // ===== Hotel =====
