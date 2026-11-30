@@ -17,7 +17,7 @@ class HotelBooking extends Model
     protected $fillable = [
         'reference', 'partner_id', 'room_type_id', 'room_id', 'guest_name',
         'guest_phone', 'adults', 'children', 'check_in', 'check_out', 'nights',
-        'total_amount', 'source', 'status', 'arrival_time', 'notes',
+        'total_amount', 'source', 'status', 'arrival_time', 'notes', 'guest_email', 'commission_amount',
     ];
 
     protected function casts(): array
