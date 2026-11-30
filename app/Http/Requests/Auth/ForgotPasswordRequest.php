@@ -11,10 +11,11 @@ class ForgotPasswordRequest extends FormRequest
         return true;
     }
 
-    public function rules(): array
-    {
-        return [
-            'email' => ['required', 'email'],
-        ];
-    }
+  // ForgotPasswordRequest.php
+public function attributes(): array
+{
+    return [
+        'email' => __('attributes.email'),
+    ];
+}
 }

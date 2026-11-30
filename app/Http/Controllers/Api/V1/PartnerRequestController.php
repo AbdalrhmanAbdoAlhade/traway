@@ -22,7 +22,8 @@ class PartnerRequestController extends Controller
         );
 
         return response()->json([
-            'message' => 'تم استلام طلبك! سنراسلك على البريد فور قبوله.',
+            'message' => __('messages.partner_request_received'),
+            'detail' => __('messages.partner_request_received_detail'),
             'data' => new PartnerRequestResource($partnerRequest),
         ], 201);
     }

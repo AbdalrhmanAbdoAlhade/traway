@@ -23,25 +23,25 @@ class AuthService
             || $user->role !== $role
         ) {
             throw ValidationException::withMessages([
-                'email' => ['بيانات الدخول غير صحيحة أو نوع الحساب غير مطابق.'],
+                'email' => [__('messages.invalid_credentials')],
             ]);
         }
 
         if ($user->status === UserStatus::Pending) {
             throw ValidationException::withMessages([
-                'email' => ['الحساب لم يتم تفعيله بعد. افتح رابط التفعيل المرسل على بريدك.'],
+                'email' => [__('messages.account_pending')],
             ]);
         }
 
         if ($user->status === UserStatus::Suspended) {
             throw ValidationException::withMessages([
-                'email' => ['هذا الحساب موقوف. تواصل مع إدارة Traway.'],
+                'email' => [__('messages.account_suspended')],
             ]);
         }
 
         if ($user->partner_id && ! $user->partner->isActive()) {
             throw ValidationException::withMessages([
-                'email' => ['حساب الشركة / الفندق موقوف. تواصل مع إدارة Traway.'],
+                'email' => [__('messages.partner_suspended')],
             ]);
         }
 

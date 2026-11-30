@@ -12,12 +12,12 @@ class ResetPasswordRequest extends FormRequest
         return true;
     }
 
-    public function rules(): array
-    {
-        return [
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
-        ];
-    }
+// ResetPasswordRequest.php
+public function attributes(): array
+{
+    return [
+        'email' => __('attributes.email'),
+        'password' => __('attributes.password'),
+    ];
+}
 }

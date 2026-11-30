@@ -19,7 +19,7 @@ class PasswordController extends Controller
         $this->passwordResetService->sendLink($request->validated('email'));
 
         return response()->json([
-            'message' => 'لو البريد مسجل عندنا، هيوصلك رابط إعادة التعيين خلال دقائق. الرابط صالح لمدة ساعة.',
+            'message' => __('messages.forgot_password_sent'),
         ]);
     }
 
@@ -29,6 +29,6 @@ class PasswordController extends Controller
             'password_confirmation' => $request->input('password_confirmation'),
         ]);
 
-        return response()->json(['message' => 'تم تغيير كلمة المرور بنجاح، سجّل دخولك الآن.']);
+        return response()->json(['message' => __('messages.password_reset_success')]);
     }
 }
