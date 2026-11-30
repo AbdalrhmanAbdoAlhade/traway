@@ -32,7 +32,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminOfferController;
 use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
 use App\Http\Controllers\Api\V1\Company\CompanyVisaCatalogController;
 use App\Http\Controllers\Api\V1\Admin\PlatformSettingController;
-
+use App\Http\Controllers\Api\V1\Admin\AdminFinanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -151,7 +151,16 @@ Route::put('platform-settings', [PlatformSettingController::class, 'update'])
     // كل الحجوزات + تصدير
     Route::get('bookings', [AdminBookingController::class, 'index']);
     Route::get('bookings/export', [AdminBookingController::class, 'export']);
-
+Route::middleware('permission:finance,view')->group(function () {
+    // الكروت + أرصدة الشركاء
+    Route::get('finance', [AdminFinanceController::class, 'index']);
+    // كشوف التحويل
+    Route::get('finance/payouts', [AdminFinanceController::class, 'payouts']);
+});
+Route::post('finance/payouts', [AdminFinanceController::class, 'storePayout'])->middleware('permission:finance,add');
+Route::post('finance/payouts/{payout}/paid', [AdminFinanceController::class, 'markPaid'])->middleware('permission:finance,approve');
+Route::post('finance/payouts/{payout}/cancel', [AdminFinanceController::class, 'cancelPayout'])->middleware('permission:finance,edit');
+        
     // الشركاء
     Route::get('partners', [AdminPartnerController::class, 'index']);
     Route::post('partners', [AdminPartnerController::class, 'store']);
