@@ -178,4 +178,39 @@ return [
 
 // ===== Customer Home =====
 'home_loaded'                 => 'تم تحميل الصفحة الرئيسية.',
+
+// ===== Customer Bookings (الحجوزات من وجهة نظر العميل) =====
+
+// Tours (الرحلات السياحية)
+'tour_not_found'              => 'الرحلة غير موجودة أو غير منشورة.',
+'departure_not_available'     => 'الموعد غير متاح أو منتهي.',
+'tour_booking_created'        => 'تم إنشاء حجز الرحلة. في انتظار تأكيد الشركة.',
+'booking_not_found'           => 'الحجز غير موجود أو لا يخص حسابك.',
+'booking_cancel_not_allowed'  => 'لا يمكن إلغاء هذا الحجز في حالته الحالية.',
+
+// Hotels (الفنادق)
+'hotel_not_found'             => 'الفندق غير موجود أو غير منشور.',
+'room_type_not_found'         => 'نوع الغرفة غير موجود أو غير منشور.',
+'room_not_available'          => 'لا توجد غرف متاحة من هذا النوع في الفترة المحددة.',
+'room_capacity_exceeded'      => 'عدد البالغين يتجاوز سعة الغرفة.',
+'room_rate_closed'            => 'السعر مغلق ليوم :date.',
+'hotel_booking_created'       => 'تم إنشاء حجز الفندق. في انتظار تأكيد الفندق.',
+
+// Flights (الطيران)
+'flight_cancel_not_allowed'   => 'لا يمكن إلغاء حجز الطيران في حالته الحالية (للإلغاء تواصل مع الشركة).',
+
+// Visa (التأشيرات)
+'visa_country_not_found'      => 'دولة التأشيرة غير موجودة.',
+'visa_type_not_found'         => 'نوع التأشيرة غير موجود أو غير متاح.',
+'visa_request_not_found'      => 'طلب التأشيرة غير موجود أو لا يخص حسابك.',
+'visa_upload_not_allowed'     => 'لا يمكن رفع مستندات على هذا الطلب في حالته الحالية.',
+'visa_documents_missing'      => 'مستندات ناقصة: :types',
+'visa_not_ready'              => 'الطلب غير جاهز للتقديم بعد.',
+
+// eSIM (الشرائح)
+'esim_package_not_found'      => 'الباقة غير موجودة أو غير منشورة.',
+'esim_order_not_found'        => 'طلب الشريحة غير موجود أو لا يخص حسابك.',
+'esim_order_created'          => 'تم إنشاء طلب الشريحة. في انتظار التفعيل.',
+'esim_order_cancelled'        => 'تم إلغاء طلب الشريحة.',
+'esim_cancel_not_allowed'     => 'لا يمكن إلغاء هذا الطلب في حالته الحالية.',
 ];
