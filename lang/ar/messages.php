@@ -87,4 +87,32 @@ return [
 'package_saved' => 'تم حفظ الباقة.',
 'publish_toggled' => 'تم تغيير حالة النشر.',
 'esim_sold' => 'تم إنشاء طلب الشريحة.',
+
+    // Customers (العملاء)
+'customer_suspended' => 'تم إيقاف العميل.',
+'customer_activated' => 'تم تفعيل العميل.',
+'customer_deleted' => 'تم حذف حساب العميل بناءً على طلبه.',
+'customer_deletion_rejected' => 'تم رفض طلب الحذف وإعادة تفعيل الحساب.',
+
+// Finance (المالية والعمولات)
+'payout_created' => 'تم إنشاء كشف تحويل جديد.',
+'payout_marked_paid' => 'تم تحديد الكشف كمدفوع.',
+'payout_cancelled' => 'تم إلغاء كشف التحويل.',
+
+// Offers (العروض والوجهات)
+'promotion_created' => 'تم إنشاء العرض.',
+'promotion_updated' => 'تم تحديث العرض.',
+'promotion_deleted' => 'تم حذف العرض.',
+'promo_code_created' => 'تم إنشاء كود الخصم.',
+'promo_code_updated' => 'تم تحديث كود الخصم.',
+'promo_code_deleted' => 'تم حذف كود الخصم.',
+'package_created' => 'تمت إضافة الباقة المميزة.',
+'package_updated' => 'تم تحديث الباقة المميزة.',
+'package_deleted' => 'تم حذف الباقة المميزة.',
+
+// Platform Settings (إعدادات المنصة)
+'platform_settings_saved' => 'تم حفظ إعدادات المنصة.',
+
+// Company Visa Catalog
+'visa_catalog_linked' => 'تم ربط كتالوج التأشيرات بالشركة.',
 ];
