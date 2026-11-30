@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\ForgotPasswordRequest;
 use App\Http\Requests\Customer\LoginCustomerRequest;
 use App\Http\Requests\Customer\RegisterCustomerRequest;
+use App\Http\Requests\Customer\ResetPasswordRequest;
 use App\Http\Resources\CustomerResource;
 use App\Services\Customer\CustomerAuthService;
 use Illuminate\Http\JsonResponse;
@@ -100,6 +102,47 @@ class CustomerAuthController extends Controller
 
         return response()->json([
             'message' => __('messages.email_verified'),
+        ]);
+    }
+
+    /**
+     * استعادة كلمة المرور (الخطوة 1): طلب OTP.
+     * - endpoint عام (لا يتطلب token).
+     * - لا يكشف ما إذا كان البريد/الهاتف مسجّلًا (لمنع enumeration).
+     */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $result = $this->auth->forgotPassword($request->input('login'));
+
+        return response()->json([
+            'message' => __('messages.password_reset_otp_sent'),
+            'data'    => [
+                // في الإنتاج: لا يُرجع الـ OTP. هنا فقط في بيئة dev.
+                'otp'                => app()->environment('local') ? $result['otp'] : null,
+                'expires_in_minutes' => 10,
+            ],
+        ]);
+    }
+
+    /**
+     * إعادة تعيين كلمة المرور (الخطوة 2): تحقق OTP + كلمة مرور جديدة.
+     * - endpoint عام (لا يتطلب token).
+     * - يُلغي كل التوكنات الحالية بعد النجاح.
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $customer = $this->auth->resetPassword(
+            $request->input('login'),
+            $request->input('code'),
+            $request->input('password')
+        );
+
+        return response()->json([
+            'message' => __('messages.password_reset_success'),
+            'data'    => [
+                'customer_id' => $customer->id,
+                'email'       => $customer->email,
+            ],
         ]);
     }
 
