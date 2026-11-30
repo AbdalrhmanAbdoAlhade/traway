@@ -16,6 +16,7 @@ class Partner extends Model
         'name',
         'city',
         'status',
+     'commission_rate',
     ];
 
     protected function casts(): array
@@ -24,7 +25,12 @@ class Partner extends Model
             'type' => PartnerType::class,
         ];
     }
-
+    
+  public function payouts(): HasMany
+ {
+      return $this->hasMany(PartnerPayout::class);
+  }   
+     
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
