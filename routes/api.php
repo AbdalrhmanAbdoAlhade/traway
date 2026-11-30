@@ -22,6 +22,12 @@ use App\Http\Controllers\Api\V1\Company\DashboardController;
 use App\Http\Controllers\Api\V1\Company\TripController;
 use App\Http\Controllers\Api\V1\Company\VisaDocumentController;
 use App\Http\Controllers\Api\V1\Company\VisaRequestController;
+use App\Http\Controllers\Api\V1\Customer\CustomerAuthController;
+use App\Http\Controllers\Api\V1\Customer\CustomerFavoriteController;
+use App\Http\Controllers\Api\V1\Customer\CustomerNotificationController;
+use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
+use App\Http\Controllers\Api\V1\Customer\CustomerSupportController;
+use App\Http\Controllers\Api\V1\Customer\CustomerTravelerController;
 use App\Http\Controllers\Api\V1\EmployeeController as PartnerEmployeeController;
 use App\Http\Controllers\Api\V1\EmployeeRoleController as PartnerEmployeeRoleController;
 use App\Http\Controllers\Api\V1\Hotel\HotelBookingController;
@@ -33,19 +39,6 @@ use App\Http\Controllers\Api\V1\PartnerRequestController;
 use App\Http\Controllers\Api\V1\PasswordController;
 use Illuminate\Support\Facades\Route;
 
-/*
- * ============================================================
- *  Traway API Routes — v1
- *  النسخة المصححة الكاملة من routes/api.php
- *  يستبدل routes/api.php بالكامل.
- *
- *  الإصلاحات:
- *   1) إزالة use statements المكررة
- *   2) إضافة الفاصلة المنقوطة الناقصة بعد Route::put('platform-settings', ...)
- *   3) نقل مسارات العملاء/المالية/العروض/إعدادات المنصة داخل admin group
- *   4) إزالة التعريفات المكررة للمسارات
- * ============================================================
- */
 
 Route::prefix('v1')->group(function () {
 
@@ -66,6 +59,90 @@ Route::prefix('v1')->group(function () {
 
     // ===== طلب انضمام شريك (عام) =====
     Route::post('partner-requests', [PartnerRequestController::class, 'store'])->middleware('throttle:5,1');
+
+    // ===== Customer App (تطبيق العميل) =====
+    Route::prefix('customer')->name('customer.')->group(function () {
+
+        // --- مصادقة العميل (عامة) ---
+        Route::prefix('auth')->name('auth.')->group(function () {
+            Route::post('register', [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
+            Route::post('login', [CustomerAuthController::class, 'login'])->middleware('throttle:5,1');
+        });
+
+        // --- مصادقة العميل (محمية) ---
+        Route::middleware(['auth:customer', 'customer.active'])->prefix('auth')->name('auth.')->group(function () {
+            Route::post('logout',          [CustomerAuthController::class, 'logout'])->name('logout');
+            Route::get('me',               [CustomerAuthController::class, 'me'])->name('me');
+            Route::post('otp/request',     [CustomerAuthController::class, 'requestOtp']);
+            Route::post('otp/verify',      [CustomerAuthController::class, 'verifyOtp']);
+            Route::post('fcm-token',       [CustomerAuthController::class, 'updateFcmToken']);
+            Route::post('deletion/request',[CustomerAuthController::class, 'requestDeletion']);
+        });
+
+        // --- لوحة التحكم + الملف الشخصي ---
+        Route::middleware(['auth:customer', 'customer.active'])->group(function () {
+            Route::get('dashboard',         [CustomerProfileController::class, 'dashboard']);
+
+            Route::put('profile',           [CustomerProfileController::class, 'update']);
+            Route::post('profile/avatar',   [CustomerProfileController::class, 'updateAvatar']);
+            Route::post('profile/password', [CustomerProfileController::class, 'changePassword']);
+            Route::put('preferences',       [CustomerProfileController::class, 'updatePreferences']);
+        });
+
+        // --- المسافرون ---
+        Route::middleware(['auth:customer', 'customer.active'])
+            ->prefix('travelers')->name('travelers.')
+            ->group(function () {
+                Route::get('/',                [CustomerTravelerController::class, 'index'])->name('index');
+                Route::post('/',               [CustomerTravelerController::class, 'store'])->name('store');
+                Route::get('/expiring-passports', [CustomerTravelerController::class, 'expiringPassports']);
+                Route::get('/{id}',            [CustomerTravelerController::class, 'show'])->name('show');
+                Route::put('/{id}',            [CustomerTravelerController::class, 'update'])->name('update');
+                Route::delete('/{id}',         [CustomerTravelerController::class, 'destroy'])->name('destroy');
+                Route::post('/{id}/photo',     [CustomerTravelerController::class, 'uploadPhoto']);
+            });
+
+        // --- المفضلة ---
+        Route::middleware(['auth:customer', 'customer.active'])
+            ->prefix('favorites')->name('favorites.')
+            ->group(function () {
+                Route::get('/',            [CustomerFavoriteController::class, 'index'])->name('index');
+                Route::post('/',           [CustomerFavoriteController::class, 'store'])->name('store');
+                Route::post('/toggle',     [CustomerFavoriteController::class, 'toggle']);
+                Route::delete('/by-target',[CustomerFavoriteController::class, 'destroyByTarget']);
+                Route::delete('/clear',    [CustomerFavoriteController::class, 'clear']);
+                Route::get('/check',       [CustomerFavoriteController::class, 'check']);
+                Route::get('/ids',         [CustomerFavoriteController::class, 'ids']);
+                Route::delete('/{id}',     [CustomerFavoriteController::class, 'destroy'])->name('destroy');
+            });
+
+        // --- الإشعارات ---
+        Route::middleware(['auth:customer', 'customer.active'])
+            ->prefix('notifications')->name('notifications.')
+            ->group(function () {
+                Route::get('/',            [CustomerNotificationController::class, 'index'])->name('index');
+                Route::get('/stats',       [CustomerNotificationController::class, 'stats']);
+                Route::post('/read-all',   [CustomerNotificationController::class, 'markAllAsRead']);
+                Route::delete('/clear',    [CustomerNotificationController::class, 'clear']);
+                Route::get('/{id}',        [CustomerNotificationController::class, 'show'])->name('show');
+                Route::post('/{id}/read',  [CustomerNotificationController::class, 'markAsRead']);
+                Route::post('/{id}/unread',[CustomerNotificationController::class, 'markAsUnread']);
+                Route::delete('/{id}',     [CustomerNotificationController::class, 'destroy'])->name('destroy');
+            });
+
+        // --- الدعم الفني ---
+        Route::middleware(['auth:customer', 'customer.active'])
+            ->prefix('support')->name('support.')
+            ->group(function () {
+                Route::get('/',              [CustomerSupportController::class, 'index'])->name('index');
+                Route::post('/',             [CustomerSupportController::class, 'store'])->name('store');
+                Route::get('/{id}',          [CustomerSupportController::class, 'show'])->name('show');
+                Route::post('/{id}/reply',   [CustomerSupportController::class, 'reply']);
+                Route::post('/{id}/reopen',  [CustomerSupportController::class, 'reopen']);
+                Route::post('/{id}/rate',    [CustomerSupportController::class, 'rate']);
+                Route::post('/{id}/attachment', [CustomerSupportController::class, 'uploadAttachment']);
+            });
+    });
 
     // ===== Hotel =====
     Route::middleware(['auth:sanctum', 'role:hotel_owner,employee'])
