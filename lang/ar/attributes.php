@@ -45,4 +45,16 @@ return [
     'priority'              => 'الأولوية',
     'reply_body'            => 'نص الرد',
     'otp_code'              => 'رمز التحقق',
+
+    // Customer Bookings attributes
+    'trip'                  => 'الرحلة',
+    'departure'             => 'الموعد',
+    'adults'                => 'عدد البالغين',
+    'children'              => 'عدد الأطفال',
+    'traveler'              => 'المسافر',
+    'room_type'             => 'نوع الغرفة',
+    'check_in'              => 'تاريخ الوصول',
+    'check_out'             => 'تاريخ المغادرة',
+    'visa_type'             => 'نوع التأشيرة',
+    'esim_package'          => 'باقة الشريحة',
 ];
