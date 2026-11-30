@@ -1,0 +1,174 @@
+[2026-11-30 08:39:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:39:59] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:40:11] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:40:26] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:40:40] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:40:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:41:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:42:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:43:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:44:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:45:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:46:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 08:47:55] local.ERROR: Trait "Laravel\Sanctum\HasApiTokens" not found {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Trait \"Laravel\\Sanctum\\HasApiTokens\" not found at D:/traway/traway-app/app/Models/User.php:16)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:01:16] local.ERROR: Cannot redeclare App\Models\User::hasPermission() {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot redeclare App\\Models\\User::hasPermission() at D:/traway/traway-app/app/Models/User.php:108)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:01:24] local.ERROR: Cannot redeclare App\Models\User::hasPermission() {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot redeclare App\\Models\\User::hasPermission() at D:/traway/traway-app/app/Models/User.php:108)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:01:38] local.ERROR: Cannot redeclare App\Models\User::hasPermission() {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot redeclare App\\Models\\User::hasPermission() at D:/traway/traway-app/app/Models/User.php:108)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:01:49] local.ERROR: Cannot redeclare App\Models\User::hasPermission() {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Cannot redeclare App\\Models\\User::hasPermission() at D:/traway/traway-app/app/Models/User.php:108)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:12:35] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:12:49] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:12:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:13:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:14:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:15:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:16:32] local.ERROR: Uncaught TypeError: array_replace_recursive(): Argument #2 must be of type array, int given in D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\FileLoader.php:134
+Stack trace:
+#0 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\FileLoader.php(134): array_replace_recursive(Array, 1)
+#1 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Collections\Traits\EnumeratesValues.php(852): Illuminate\Translation\FileLoader->{closure:Illuminate\Translation\FileLoader::loadPaths():132}(Array, 'D:\\traway\\trawa...', 1)
+#2 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\FileLoader.php(132): Illuminate\Support\Collection->reduce(Object(Closure), Array)
+#3 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\FileLoader.php(73): Illuminate\Translation\FileLoader->loadPaths(Array, 'en', 'validation')
+#4 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\Translator.php(376): Illuminate\Translation\FileLoader->load('en', 'validation', '*')
+#5 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\Translator.php(287): Illuminate\Translation\Translator->load('*', 'validation', 'en')
+#6 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Translation\Translator.php(174): Illuminate\Translation\Translator->getLine('*', 'validation', 'en', NULL, Array)
+#7 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Foundation\helpers.php(996): Illuminate\Translation\Translator->get('validation', Array, 'en')
+#8 D:\traway\traway-app\vendor\laravel\framework\src\Illuminate\Foundation\helpers.php(1029): trans('validation', Array, NULL)
+#9 Command line code(1): __('validation')
+#10 {main}
+  thrown {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): Uncaught TypeError: array_replace_recursive(): Argument #2 must be of type array, int given in D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\FileLoader.php:134
+Stack trace:
+#0 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\FileLoader.php(134): array_replace_recursive(Array, 1)
+#1 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Collections\\Traits\\EnumeratesValues.php(852): Illuminate\\Translation\\FileLoader->{closure:Illuminate\\Translation\\FileLoader::loadPaths():132}(Array, 'D:\\\\traway\\\\trawa...', 1)
+#2 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\FileLoader.php(132): Illuminate\\Support\\Collection->reduce(Object(Closure), Array)
+#3 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\FileLoader.php(73): Illuminate\\Translation\\FileLoader->loadPaths(Array, 'en', 'validation')
+#4 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\Translator.php(376): Illuminate\\Translation\\FileLoader->load('en', 'validation', '*')
+#5 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\Translator.php(287): Illuminate\\Translation\\Translator->load('*', 'validation', 'en')
+#6 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Translation\\Translator.php(174): Illuminate\\Translation\\Translator->getLine('*', 'validation', 'en', NULL, Array)
+#7 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\helpers.php(996): Illuminate\\Translation\\Translator->get('validation', Array, 'en')
+#8 D:\\traway\\traway-app\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\helpers.php(1029): trans('validation', Array, NULL)
+#9 Command line code(1): __('validation')
+#10 {main}
+  thrown at D:/traway/traway-app/vendor/laravel/framework/src/Illuminate/Translation/FileLoader.php:134)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:16:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:17:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:18:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:19:51] local.ERROR: syntax error, unexpected token "=>" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"=>\" at D:/traway/traway-app/lang/en/validation.php:3)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:19:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:19:56] local.ERROR: syntax error, unexpected token "=>" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"=>\" at D:/traway/traway-app/lang/en/validation.php:3)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:20:22] local.ERROR: syntax error, unexpected token "=>" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"=>\" at D:/traway/traway-app/lang/en/validation.php:3)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:20:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:21:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:22:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:23:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:24:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
+[2026-11-30 09:25:55] local.ERROR: syntax error, unexpected token "public" {"exception":"[object] (Symfony\\Component\\ErrorHandler\\Error\\FatalError(code: 0): syntax error, unexpected token \"public\" at D:/traway/traway-app/app/Models/EmployeeRole.php:22)
+[stacktrace]
+#0 {main}
+"} 
