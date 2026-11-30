@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\Company\VisaDocumentController;
 use App\Http\Controllers\Api\V1\Company\VisaRequestController;
 use App\Http\Controllers\Api\V1\Customer\CustomerAuthController;
 use App\Http\Controllers\Api\V1\Customer\CustomerFavoriteController;
+use App\Http\Controllers\Api\V1\Customer\CustomerHomeController;
 use App\Http\Controllers\Api\V1\Customer\CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
 use App\Http\Controllers\Api\V1\Customer\CustomerSupportController;
@@ -63,10 +64,15 @@ Route::prefix('v1')->group(function () {
     // ===== Customer App (تطبيق العميل) =====
     Route::prefix('customer')->name('customer.')->group(function () {
 
+        // --- الصفحة الرئيسية (عام، اختياري auth:customer) ---
+        Route::get('home', [CustomerHomeController::class, 'index'])->name('home');
+
         // --- مصادقة العميل (عامة) ---
         Route::prefix('auth')->name('auth.')->group(function () {
-            Route::post('register', [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
-            Route::post('login', [CustomerAuthController::class, 'login'])->middleware('throttle:5,1');
+            Route::post('register',          [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
+            Route::post('login',             [CustomerAuthController::class, 'login'])->middleware('throttle:5,1');
+            Route::post('forgot-password',   [CustomerAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+            Route::post('reset-password',    [CustomerAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
         });
 
         // --- مصادقة العميل (محمية) ---
