@@ -10,6 +10,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * النسخة المصححة من VisaRequest.php
+ * يستبدل app/Models/VisaRequest.php بالكامل.
+ *
+ * الإصلاحات:
+ *  1) إضافة visa_type_id, amount, commission_amount, client_email, client_phone إلى $fillable
+ *  2) إضافة casts لـ amount, commission_amount, visa_type_id
+ *  3) إضافة علاقة catalogType() لربط الطلب بنوع التأشيرة في الكتالوج
+ *  (مع الحفاظ على SUPPORTED_COUNTRIES, DOCUMENT_TYPES, progress(), generateReference())
+ */
 class VisaRequest extends Model
 {
     use HasFactory, SoftDeletes;
@@ -32,14 +42,28 @@ class VisaRequest extends Model
     ];
 
     protected $fillable = [
-        'reference', 'partner_id', 'client_name', 'country_code',
-        'visa_type', 'validity_days', 'status', 'submitted_at',
+        'reference',
+        'partner_id',
+        'client_name',
+        'client_email',
+        'client_phone',
+        'country_code',
+        'visa_type_id',
+        'visa_type',
+        'validity_days',
+        'amount',
+        'commission_amount',
+        'status',
+        'submitted_at',
     ];
 
     protected function casts(): array
     {
         return [
             'visa_type' => VisaType::class,
+            'visa_type_id' => 'integer',
+            'amount' => 'decimal:2',
+            'commission_amount' => 'decimal:2',
             'status' => VisaRequestStatus::class,
             'submitted_at' => 'datetime',
         ];
@@ -48,6 +72,15 @@ class VisaRequest extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
+    }
+
+    /**
+     * نوع التأشيرة من الكتالوج (الربط بالكتالوج).
+     * اسم العلاقة type() ليتطابق مع AdminBookingService (->with('type:id,name')).
+     */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(VisaType::class, 'visa_type_id');
     }
 
     public function documents(): HasMany
@@ -71,4 +104,3 @@ class VisaRequest extends Model
 
         return $ref;
     }
-}
