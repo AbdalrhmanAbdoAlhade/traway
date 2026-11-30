@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EsimOrder extends Model
 {
-    protected $fillable = ['reference', 'esim_package_id', 'client_name', 'amount', 'commission_amount', 'status'];
+    protected $fillable = ['reference', 'esim_package_id', 'client_name', 'amount', 'commission_amount', 'client_email', 'status'];
 
     protected function casts(): array
     {
