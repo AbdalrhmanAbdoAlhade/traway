@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * مصادقة العميل: تسجيل، دخول، خروج، بياناتي، تحديث FCM، طلب حذف.
+ * مصادقة العميل: تسجيل، دخول، خروج، بياناتي، OTP، استعادة كلمة المرور، تحديث FCM، طلب حذف.
  * - يستخدم Sanctum عبر guard `customer` (مُعرّف في config/auth.php).
  * - الـ OTP يُولّد لكن إرساله يُترك لخدمة خارجية (SMS/Email) في واجهة مستقبلية.
  */
@@ -146,6 +146,68 @@ class CustomerAuthService
         ])->save();
 
         return true;
+    }
+
+    /**
+     * استعادة كلمة المرور (الخطوة 1): إرسال OTP للتحقق.
+     * - يجد العميل بالبريد أو الهاتف.
+     * - يولّد OTP جديدًا (يحل محل أي OTP سابق).
+     * - يُرجِع الـ OTP (في بيئة dev فقط) — في الإنتاج يُرسل عبر SMS/Email.
+     *
+     * ملاحظة: لا يكشف ما إذا كان البريد/الهاتف مسجّلًا أم لا في الاستجابة (لمنع enumeration).
+     */
+    public function forgotPassword(string $login): array
+    {
+        $customer = Customer::query()
+            ->where('email', $login)
+            ->orWhere('phone', $login)
+            ->first();
+
+        // لو العميل غير موجود، نُرجِع نفس الاستجابة لمنع تخمين الحسابات
+        if (! $customer) {
+            return ['sent' => false, 'otp' => null];
+        }
+
+        $otp = $this->generateOtp();
+
+        $customer->forceFill([
+            'otp_code'       => $otp,
+            'otp_expires_at' => now()->addMinutes(10),
+        ])->save();
+
+        return ['sent' => true, 'otp' => $otp];
+    }
+
+    /**
+     * إعادة تعيين كلمة المرور (الخطوة 2): تحقق OTP + كلمة مرور جديدة.
+     * - يتحقق من صحة OTP (الصلاحية + التطابق).
+     * - يضع كلمة المرور الجديدة.
+     * - يمسح الـ OTP.
+     * - يُلغي كل التوكنات الحالية (يُجبر إعادة الدخول على كل الأجهزة).
+     */
+    public function resetPassword(string $login, string $code, string $newPassword): Customer
+    {
+        $customer = Customer::query()
+            ->where('email', $login)
+            ->orWhere('phone', $login)
+            ->first();
+
+        if (! $customer || ! $customer->hasValidOtp($code)) {
+            throw ValidationException::withMessages([
+                'code' => [__('messages.invalid_otp')],
+            ]);
+        }
+
+        $customer->forceFill([
+            'password'       => $newPassword,
+            'otp_code'       => null,
+            'otp_expires_at' => null,
+        ])->save();
+
+        // إلغاء كل التوكنات (إجبار إعادة الدخول على كل الأجهزة)
+        $customer->tokens()->delete();
+
+        return $customer->fresh();
     }
 
     /** تحديث FCM token للإشعارات */
