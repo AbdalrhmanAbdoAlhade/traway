@@ -115,4 +115,60 @@ return [
 
 // Company Visa Catalog
 'visa_catalog_linked' => 'تم ربط كتالوج التأشيرات بالشركة.',
+
+// ===== Customer App (تطبيق العميل) =====
+'customer_registered'        => 'تم إنشاء حسابك بنجاح. أدخل رمز التحقق المرسل إلى بريدك/هاتفك.',
+'customer_already_exists'    => 'هذا البريد أو الهاتف مسجّل لدى عميل آخر.',
+'customer_deletion_pending'  => 'طلب حذف حسابك قيد المراجعة. لن تتمكن من استخدام التطبيق حتى البتّ في الطلب.',
+'unauthenticated'            => 'يجب تسجيل الدخول أولًا.',
+
+'otp_sent'                   => 'تم إرسال رمز التحقق.',
+'invalid_otp'                => 'رمز التحقق غير صحيح أو منتهي الصلاحية.',
+'email_verified'             => 'تم تأكيد البريد الإلكتروني بنجاح.',
+'fcm_updated'                => 'تم حفظ توكن الإشعارات.',
+'deletion_requested'         => 'تم استلام طلب حذف الحساب. سيتم البتّ فيه خلال 7 أيام عمل.',
+
+'profile_updated'            => 'تم تحديث بياناتك.',
+'avatar_updated'             => 'تم تحديث الصورة الرمزية.',
+'password_changed'           => 'تم تغيير كلمة المرور. يُرجى إعادة تسجيل الدخول على الأجهزة الأخرى.',
+'current_password_wrong'     => 'كلمة المرور الحالية غير صحيحة.',
+'preferences_updated'        => 'تم حفظ التفضيلات.',
+'phone_taken'                => 'رقم الهاتف مستخدم بالفعل لدى عميل آخر.',
+
+// Travelers (المسافرون المرتبطون)
+'traveler_created'           => 'تمت إضافة المسافر.',
+'traveler_updated'           => 'تم تحديث بيانات المسافر.',
+'traveler_deleted'           => 'تم حذف المسافر.',
+'traveler_not_found'         => 'المسافر غير موجود.',
+'traveler_duplicate'         => 'هذا المسافر (بنفس نوع ورقم الهوية) مُضاف بالفعل.',
+'traveler_photo_uploaded'    => 'تم تحميل صورة المسافر.',
+
+// Favorites (المفضّلة)
+'favorite_added'             => 'تمت الإضافة للمفضّلة.',
+'favorite_removed'           => 'تمت الإزالة من المفضّلة.',
+'favorite_already_exists'    => 'هذا العنصر مُضاف للمفضّلة بالفعل.',
+'favorite_not_found'         => 'العنصر غير موجود في المفضّلة.',
+'favorites_cleared'          => 'تم مسح كل المفضّلة.',
+'favorite_target_not_found'  => 'العنصر المستهدف غير موجود.',
+
+// Notifications (الإشعارات)
+'notification_not_found'         => 'الإشعار غير موجود.',
+'notification_marked_read'       => 'تم وضع علامة مقروء.',
+'notification_marked_unread'     => 'تم وضع علامة غير مقروء.',
+'all_notifications_read'         => 'تم وضع علامة مقروء على كل الإشعارات.',
+'notification_deleted'           => 'تم حذف الإشعار.',
+'notifications_cleared'          => 'تم مسح الإشعارات.',
+
+// Support (الدعم الفني)
+'ticket_created'              => 'تم إنشاء تذكرة الدعم. سيتواصل معك فريقنا قريبًا.',
+'ticket_replied'              => 'تم إرسال ردك.',
+'ticket_not_found'            => 'التذكرة غير موجودة.',
+'ticket_not_replyable'        => 'لا يمكن الرد على هذه التذكرة في حالتها الحالية.',
+'ticket_cannot_reopen'        => 'لا يمكن إعادة فتح هذه التذكرة.',
+'ticket_reopened'             => 'تمت إعادة فتح التذكرة.',
+'ticket_reopened_reason'      => 'سبب إعادة الفتح',
+'ticket_not_rateable'         => 'لا يمكن تقييم هذه التذكرة قبل إغلاقها.',
+'ticket_rated'                => 'شكرًا! تم حفظ تقييمك.',
+'invalid_rating'              => 'التقييم يجب أن يكون بين 1 و5.',
+'attachment_uploaded'         => 'تم رفع المرفق.',
 ];
