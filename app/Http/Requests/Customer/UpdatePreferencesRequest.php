@@ -18,4 +18,4 @@ class UpdatePreferencesRequest extends FormRequest
             'marketing_consent' => ['sometimes', 'boolean'],
         ];
     }
-}
+}رررررر
