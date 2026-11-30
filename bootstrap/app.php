@@ -17,12 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->api(append: [\App\Http\Middleware\SetLocale::class]); // مهم للـ API
 
     $middleware->alias([
-        'role'       => \App\Http\Middleware\EnsureUserHasRole::class,
-        'permission' => \App\Http\Middleware\EnsurePermission::class,
+        'role'             => \App\Http\Middleware\EnsureUserHasRole::class,
+        'permission'       => \App\Http\Middleware\EnsurePermission::class,
+        'customer.active'  => \App\Http\Middleware\EnsureCustomerIsActive::class,
     ]);
 })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-    })->create();
+    })->create()
