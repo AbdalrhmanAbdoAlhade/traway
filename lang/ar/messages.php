@@ -171,4 +171,11 @@ return [
 'ticket_rated'                => 'شكرًا! تم حفظ تقييمك.',
 'invalid_rating'              => 'التقييم يجب أن يكون بين 1 و5.',
 'attachment_uploaded'         => 'تم رفع المرفق.',
+
+// ===== Customer Auth: Forgot / Reset Password =====
+'password_reset_otp_sent'     => 'لو كان البريد/الهاتف مسجّلًا لدينا، سيصلك رمز تحقق خلال دقائق. الرابط صالح لمدة 10 دقائق.',
+'password_reset_success'      => 'تم تغيير كلمة المرور بنجاح. سجّل دخولك الآن على جميع الأجهزة.',
+
+// ===== Customer Home =====
+'home_loaded'                 => 'تم تحميل الصفحة الرئيسية.',
 ];
