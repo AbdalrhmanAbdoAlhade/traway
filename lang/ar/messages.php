@@ -15,7 +15,7 @@ return [
     'system_role_locked' => 'أدوار النظام لا يمكن تعديلها أو حذفها.',
     'already_activated' => 'هذا الموظف فعّل حسابه بالفعل.',
     'forbidden' => 'غير مصرح لك بهذا الإجراء.',
-
+'password_reset_invalid' => 'رابط إعادة التعيين غير صالح أو منتهي.',
     // Auth
     'login_success' => 'تم تسجيل الدخول بنجاح',
     'logout_success' => 'تم تسجيل الخروج',

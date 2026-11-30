@@ -23,7 +23,7 @@ return [
     'account_pending' => 'Account is not activated yet. Open the activation link sent to your email.',
     'account_suspended' => 'This account is suspended. Contact Traway administration.',
     'partner_suspended' => 'Company / hotel account is suspended. Contact Traway administration.',
-
+'password_reset_invalid' => 'The reset link is invalid or has expired.',
     // Password
     'forgot_password_sent' => 'If the email is registered with us, a reset link will arrive within minutes. The link is valid for one hour.',
     'password_reset_success' => 'Password changed successfully. Please log in now.',
