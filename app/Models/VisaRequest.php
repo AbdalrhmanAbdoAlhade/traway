@@ -90,10 +90,11 @@ class VisaRequest extends Model
         return $this->hasMany(VisaDocument::class);
     }
 
-public function customer(): BelongsTo
-{
-    return $this->belongsTo(Customer::class);
-}
+        public function customer(): BelongsTo
+        {
+            return $this->belongsTo(Customer::class);
+        }
+    
     public function progress(): array
     {
         $total = $this->documents()->count();
@@ -110,3 +111,4 @@ public function customer(): BelongsTo
 
         return $ref;
     }
+}
