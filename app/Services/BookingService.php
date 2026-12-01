@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use App\Models\User;
+use App\Models\Customer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,47 +33,50 @@ class BookingService
             ->paginate($filters['per_page'] ?? 15);
     }
 
-    public function create(User $user, array $data): Booking
-    {
-        return DB::transaction(function () use ($user, $data) {
-            /** @var TripDeparture $departure */
-            $departure = TripDeparture::query()
-                ->whereKey($data['departure_id'])
-                ->where('trip_id', $data['trip_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
+   public function create(User $user, array $data): Booking
+{
+    return DB::transaction(function () use ($user, $data) {
+        /** @var TripDeparture $departure */
+        $departure = TripDeparture::query()
+            ->whereKey($data['departure_id'])
+            ->where('trip_id', $data['trip_id'])
+            ->lockForUpdate()
+            ->firstOrFail();
 
-            $seats = (int) $data['adults'] + (int) $data['children'];
+        $seats = (int) $data['adults'] + (int) $data['children'];
 
-            if ($departure->seatsAvailable() < $seats) {
-                throw ValidationException::withMessages(['seats' => __('messages.no_seats_available')]);
-            }
+        if ($departure->seatsAvailable() < $seats) {
+            throw ValidationException::withMessages(['seats' => __('messages.no_seats_available')]);
+        }
 
-            $trip = $departure->trip;
+        $trip = $departure->trip;
 
-            $booking = Booking::create([
-                'reference' => Booking::generateReference(),
-                'partner_id' => $user->partner_id,
-                'trip_id' => $trip->id,
-                'departure_id' => $departure->id,
-                'client_name' => $data['client_name'],
-                'client_phone' => $data['client_phone'] ?? null,
-                'client_email' => $data['client_email'] ?? null,
-                'adults' => $data['adults'],
-                'children' => $data['children'] ?? 0,
-                'total_amount' => $data['adults'] * $trip->adult_price + ($data['children'] ?? 0) * ($trip->child_price ?? 0),
-                'status' => BookingStatus::Pending,
-                'notes' => $data['notes'] ?? null,
-            ]);
+        $booking = Booking::create([
+            'reference' => Booking::generateReference(),
+            'partner_id' => $user->partner_id,
+            'trip_id' => $trip->id,
+            'departure_id' => $departure->id,
+            'customer_id' => ! empty($data['client_email'])
+                ? Customer::where('email', $data['client_email'])->value('id')
+                : null,
+            'client_name' => $data['client_name'],
+            'client_phone' => $data['client_phone'] ?? null,
+            'client_email' => $data['client_email'] ?? null,
+            'adults' => $data['adults'],
+            'children' => $data['children'] ?? 0,
+            'total_amount' => $data['adults'] * $trip->adult_price + ($data['children'] ?? 0) * ($trip->child_price ?? 0),
+            'status' => BookingStatus::Pending,
+            'notes' => $data['notes'] ?? null,
+        ]);
 
-            $departure->increment('seats_booked', $seats);
-            $departure->update(['status' => $departure->seatsAvailable() === 0 ? 'full' : 'available']);
+        $departure->increment('seats_booked', $seats);
+        $departure->update(['status' => $departure->seatsAvailable() === 0 ? 'full' : 'available']);
 
-            $this->activityLogger->log($user, 'bookings', 'created', "أضاف حجز «{$booking->reference}» للعميل {$booking->client_name}", $booking);
+        $this->activityLogger->log($user, 'bookings', 'created', "أضاف حجز «{$booking->reference}» للعميل {$booking->client_name}", $booking);
 
-            return $booking->load(['trip', 'departure']);
-        });
-    }
+        return $booking->load(['trip', 'departure']);
+    });
+}
 
     public function confirm(User $user, Booking $booking): Booking
     {
