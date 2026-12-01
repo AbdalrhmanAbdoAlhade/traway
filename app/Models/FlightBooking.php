@@ -12,9 +12,10 @@ class FlightBooking extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'pnr', 'partner_id', 'client_name', 'client_phone', 'origin', 'destination',
-        'airline', 'flight_date', 'passengers', 'amount', 'commission_amount', 'status', 'client_email', 
-    ];
+    'pnr', 'partner_id', 'customer_id', 'client_name', 'client_phone', 'client_email', 'origin', 'destination',
+    'airline', 'flight_date', 'passengers', 'amount', 'commission_amount', 'status',
+];
+
 
     protected function casts(): array
     {
@@ -31,6 +32,10 @@ class FlightBooking extends Model
         return $this->belongsTo(Partner::class);
     }
 
+public function customer(): BelongsTo
+{
+    return $this->belongsTo(Customer::class);
+}
     public function serviceLabel(): string
     {
         return "طيران · {$this->origin} ← {$this->destination}" . ($this->airline ? " · {$this->airline}" : '');
