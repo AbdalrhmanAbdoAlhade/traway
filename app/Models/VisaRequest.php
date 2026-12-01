@@ -41,21 +41,23 @@ class VisaRequest extends Model
         'hotel' => ['label' => 'حجز الفندق', 'optional' => true],
     ];
 
-    protected $fillable = [
-        'reference',
-        'partner_id',
-        'client_name',
-        'client_email',
-        'client_phone',
-        'country_code',
-        'visa_type_id',
-        'visa_type',
-        'validity_days',
-        'amount',
-        'commission_amount',
-        'status',
-        'submitted_at',
-    ];
+  protected $fillable = [
+    'reference',
+    'partner_id',
+    'customer_id',
+    'client_name',
+    'client_email',
+    'client_phone',
+    'country_code',
+    'visa_type_id',
+    'visa_type',
+    'validity_days',
+    'amount',
+    'commission_amount',
+    'status',
+    'submitted_at',
+];
+
 
     protected function casts(): array
     {
@@ -88,6 +90,10 @@ class VisaRequest extends Model
         return $this->hasMany(VisaDocument::class);
     }
 
+public function customer(): BelongsTo
+{
+    return $this->belongsTo(Customer::class);
+}
     public function progress(): array
     {
         $total = $this->documents()->count();
