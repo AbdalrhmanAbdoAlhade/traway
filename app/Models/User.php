@@ -18,19 +18,21 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
-    protected $fillable = [
-        'name',
-        'email',
-        'phone',
-        'password',
-        'role',
-        'employee_type',
-        'partner_id',
-        'permissions',
-        'status',
-        'email_verified_at',
-        'last_login_at',
-    ];
+  protected $fillable = [
+    'name',
+    'email',
+    'phone',
+    'password',
+    'role',
+    'employee_type',
+    'employee_role_id',
+    'partner_id',
+    'permissions',
+    'status',
+    'preferred_locale',
+    'email_verified_at',
+    'last_login_at',
+];
 
     protected $hidden = ['password', 'remember_token'];
 
