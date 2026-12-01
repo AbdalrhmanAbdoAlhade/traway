@@ -24,69 +24,65 @@ use Illuminate\Support\Facades\Hash;
  */
 class DatabaseSeeder extends Seeder
 {
-    public function run(): void
-    {
-        // ===== 1) المستخدم admin الرئيسي =====
-        $admin = User::create([
-            'name' => 'أحمد سامي',
-            'email' => 'admin@traway.com',
-            'phone' => '+201000000001',
-            'password' => Hash::make('password'),
-            'role' => UserRole::Admin,
-            'status' => UserStatus::Active,
-            'email_verified_at' => now(),
-            'locale' => 'ar',
-        ]);
+   public function run(): void
+{
+    // ===== 1) المستخدم admin الرئيسي =====
+    $admin = User::create([
+        'name' => 'أحمد سامي',
+        'email' => 'admin@traway.com',
+        'phone' => '+201000000001',
+        'password' => Hash::make('password'),
+        'role' => UserRole::Admin,
+        'status' => UserStatus::Active,
+        'email_verified_at' => now(),
+    ]);
 
-        // ===== 2) أدوار النظام (is_system = true, partner_id = null) =====
-        // هذه الأدوار تظهر في شاشة "الأدوار والصلاحيات" في الإدارة
-        $this->seedSystemRoles();
+    // ===== 2) أدوار النظام (is_system = true, partner_id = null) =====
+    $this->seedSystemRoles();
 
-        // ===== 3) شركة سياحة نموذجية =====
-        $company = Partner::create([
-            'type' => PartnerType::TourismCompany,
-            'name' => 'نيل تورز',
-            'city' => 'القاهرة',
-            'status' => 'active',
-            'commission_rate' => 10.00,
-        ]);
+    // ===== 3) شركة سياحة نموذجية =====
+    $company = Partner::create([
+        'type' => PartnerType::TourismCompany,
+        'name' => 'نيل تورز',
+        'city' => 'القاهرة',
+        'status' => 'active',
+        'commission_rate' => 10.00,
+    ]);
 
-        $companyOwner = User::create([
-            'name' => 'منى عادل',
-            'email' => 'owner@niletours.com',
-            'phone' => '+201000000002',
-            'password' => Hash::make('password'),
-            'role' => UserRole::CompanyOwner,
-            'partner_id' => $company->id,
-            'status' => UserStatus::Active,
-            'email_verified_at' => now(),
-            'locale' => 'ar',
-        ]);
+    $companyOwner = User::create([
+        'name' => 'منى عادل',
+        'email' => 'owner@niletours.com',
+        'phone' => '+201000000002',
+        'password' => Hash::make('password'),
+        'role' => UserRole::CompanyOwner,
+        'partner_id' => $company->id,
+        'status' => UserStatus::Active,
+        'email_verified_at' => now(),
+    ]);
 
-        // أدوار الشركة النموذجية
-        $this->seedCompanyRoles($company);
+    // أدوار الشركة النموذجية
+    $this->seedCompanyRoles($company);
 
-        // ===== 4) فندق نموذجي =====
-        $hotel = Partner::create([
-            'type' => PartnerType::Hotel,
-            'name' => 'فندق النيل',
-            'city' => 'الأقصر',
-            'status' => 'active',
-            'commission_rate' => 15.00,
-        ]);
+    // ===== 4) فندق نموذجي =====
+    $hotel = Partner::create([
+        'type' => PartnerType::Hotel,
+        'name' => 'فندق النيل',
+        'city' => 'الأقصر',
+        'status' => 'active',
+        'commission_rate' => 15.00,
+    ]);
 
-        User::create([
-            'name' => 'كريم فؤاد',
-            'email' => 'owner@nilehotel.com',
-            'phone' => '+201000000003',
-            'password' => Hash::make('password'),
-            'role' => UserRole::HotelOwner,
-            'partner_id' => $hotel->id,
-            'status' => UserStatus::Active,
-            'email_verified_at' => now(),
-            'locale' => 'ar',
-        ]);
-    }
+    User::create([
+        'name' => 'كريم فؤاد',
+        'email' => 'owner@nilehotel.com',
+        'phone' => '+201000000003',
+        'password' => Hash::make('password'),
+        'role' => UserRole::HotelOwner,
+        'partner_id' => $hotel->id,
+        'status' => UserStatus::Active,
+        'email_verified_at' => now(),
+    ]);
+}
 
     private function seedSystemRoles(): void
     {
