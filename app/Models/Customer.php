@@ -59,30 +59,30 @@ class Customer extends Authenticatable
 
     // ===== علاقات موجودة (لم تُمَس) =====
 
-    public function bookings(): HasMany
-    {
-        return $this->hasMany(Booking::class, 'client_email', 'email');
-    }
+   public function bookings(): HasMany
+{
+    return $this->hasMany(Booking::class);
+}
 
-    public function visaRequests(): HasMany
-    {
-        return $this->hasMany(VisaRequest::class, 'client_email', 'email');
-    }
+public function visaRequests(): HasMany
+{
+    return $this->hasMany(VisaRequest::class);
+}
 
-    public function hotelBookings(): HasMany
-    {
-        return $this->hasMany(HotelBooking::class, 'guest_email', 'email');
-    }
+public function hotelBookings(): HasMany
+{
+    return $this->hasMany(HotelBooking::class);
+}
 
-    public function flightBookings(): HasMany
-    {
-        return $this->hasMany(FlightBooking::class, 'client_email', 'email');
-    }
+public function flightBookings(): HasMany
+{
+    return $this->hasMany(FlightBooking::class);
+}
 
-    public function esimOrders(): HasMany
-    {
-        return $this->hasMany(EsimOrder::class, 'client_email', 'email');
-    }
+public function esimOrders(): HasMany
+{
+    return $this->hasMany(EsimOrder::class);
+}
 
     // ===== علاقات جديدة (Customer App) =====
 
