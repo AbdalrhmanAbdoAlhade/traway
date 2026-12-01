@@ -8,12 +8,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EsimOrder extends Model
 {
-    protected $fillable = ['reference', 'esim_package_id', 'client_name', 'amount', 'commission_amount', 'client_email', 'status'];
+    protected $fillable = [
+    'reference', 'esim_package_id', 'customer_id', 'client_name', 'client_email',
+    'amount', 'commission_amount', 'status',
+];
+
 
     protected function casts(): array
     {
         return ['status' => EsimOrderStatus::class, 'amount' => 'decimal:2', 'commission_amount' => 'decimal:2'];
     }
+public function customer(): BelongsTo
+{
+    return $this->belongsTo(Customer::class);
+}
 
     public function package(): BelongsTo
     {
