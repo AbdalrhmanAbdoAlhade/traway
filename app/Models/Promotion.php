@@ -42,3 +42,4 @@ class Promotion extends Model
         return ($this->starts_at === null || $today->gte($this->starts_at))
             && ($this->ends_at === null || $today->lte($this->ends_at));
     }
+}
