@@ -91,42 +91,49 @@ class CustomerVisaService
      * - الحالة الأولية: New (يحتاج رفع مستندات قبل submit).
      */
     public function createRequest(Customer $customer, array $data): VisaRequest
-    {
-        $type = VisaType::query()->where('is_active', true)->find($data['visa_type_id'] ?? null);
-        if (! $type) {
-            throw ValidationException::withMessages([
-                'visa_type_id' => [__('messages.visa_type_not_found')],
-            ]);
-        }
+{
+    $type = VisaType::query()
+        ->with('country')
+        ->where('is_active', true)
+        ->find($data['visa_type_id'] ?? null);
 
-        $amount = (float) $type->price;
-        $commission = round($amount * 0.10, 2); // عمولة 10% افتراضيًا
+    $partnerId = $type?->country?->responsible_partner_id;
 
-        $travelerName = $customer->name;
-        $travelerPhone = $customer->phone;
-        if (! empty($data['traveler_id'])) {
-            $traveler = $customer->travelers()->find($data['traveler_id']);
-            if ($traveler) {
-                $travelerName = $traveler->full_name;
-                $travelerPhone = $traveler->phone ?: $customer->phone;
-            }
-        }
-
-        return VisaRequest::create([
-            'reference'          => VisaRequest::generateReference(),
-            'partner_id'         => $type->country->responsible_partner_id,
-            'client_name'        => $travelerName,
-            'client_email'       => $customer->email,
-            'client_phone'       => $travelerPhone,
-            'country_code'       => $type->country->code,
-            'visa_type_id'       => $type->id,
-            'visa_type'          => 'tourist', // افتراضي
-            'validity_days'      => $type->stay_days,
-            'amount'             => $amount,
-            'commission_amount'  => $commission,
-            'status'             => VisaRequestStatus::New->value,
+    if (! $type || ! $partnerId) {
+        throw ValidationException::withMessages([
+            'visa_type_id' => [__('messages.visa_type_not_found')],
         ]);
     }
+
+    $amount = (float) $type->price;
+    $commission = round($amount * 0.10, 2); // عمولة 10% افتراضيًا
+
+    $travelerName = $customer->name;
+    $travelerPhone = $customer->phone;
+    if (! empty($data['traveler_id'])) {
+        $traveler = $customer->travelers()->find($data['traveler_id']);
+        if ($traveler) {
+            $travelerName = $traveler->full_name;
+            $travelerPhone = $traveler->phone ?: $customer->phone;
+        }
+    }
+
+    return VisaRequest::create([
+        'reference'          => VisaRequest::generateReference(),
+        'partner_id'         => $partnerId,
+        'customer_id'        => $customer->id,
+        'client_name'        => $travelerName,
+        'client_email'       => $customer->email,
+        'client_phone'       => $travelerPhone,
+        'country_code'       => $type->country->code,
+        'visa_type_id'       => $type->id,
+        'visa_type'          => 'tourist', // افتراضي
+        'validity_days'      => $type->stay_days,
+        'amount'             => $amount,
+        'commission_amount'  => $commission,
+        'status'             => VisaRequestStatus::New->value,
+    ]);
+}
 
     /**
      * رفع مستند لطلب قائم.
