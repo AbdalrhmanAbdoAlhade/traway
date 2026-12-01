@@ -124,75 +124,78 @@ class CustomerTourService
      * @param Customer $customer العميل المسجّل
      * @param array $data { trip_id, departure_id, adults, children, traveler_id?, notes? }
      */
-    public function createBooking(Customer $customer, array $data): Booking
-    {
-        return DB::transaction(function () use ($customer, $data) {
-            $trip = Trip::query()->published()->find($data['trip_id']);
-            if (! $trip) {
-                throw ValidationException::withMessages([
-                    'trip_id' => [__('messages.tour_not_found')],
-                ]);
-            }
-
-            $departure = $trip->departures()
-                ->where('id', $data['departure_id'])
-                ->where('date', '>=', today())
-                ->first();
-            if (! $departure) {
-                throw ValidationException::withMessages([
-                    'departure_id' => [__('messages.departure_not_available')],
-                ]);
-            }
-
-            $adults   = (int) ($data['adults'] ?? 1);
-            $children = (int) ($data['children'] ?? 0);
-            $seatsNeeded = $adults + $children;
-
-            if ($departure->seatsAvailable() < $seatsNeeded) {
-                throw ValidationException::withMessages([
-                    'departure_id' => [__('messages.no_seats_available')],
-                ]);
-            }
-
-            $total = round(
-                ($adults * (float) $trip->adult_price) + ($children * (float) $trip->child_price),
-                2
-            );
-            $commission = round($total * (float) $trip->commission_rate / 100, 2);
-
-            // لو فيه traveler_id، نستخدم بياناته؛ غير ذلك نستخدم بيانات العميل
-            $travelerName = $customer->name;
-            $travelerPhone = $customer->phone;
-            if (! empty($data['traveler_id'])) {
-                $traveler = $customer->travelers()->find($data['traveler_id']);
-                if ($traveler) {
-                    $travelerName = $traveler->full_name;
-                    $travelerPhone = $traveler->phone ?: $customer->phone;
-                }
-            }
-
-            $booking = Booking::create([
-                'reference'          => Booking::generateReference(),
-                'partner_id'         => $trip->partner_id,
-                'trip_id'            => $trip->id,
-                'departure_id'       => $departure->id,
-                'client_name'        => $travelerName,
-                'client_phone'       => $travelerPhone,
-                'client_email'       => $customer->email,
-                'adults'             => $adults,
-                'children'           => $children,
-                'total_amount'       => $total,
-                'commission_amount'  => $commission,
-                'status'             => BookingStatus::Pending->value,
-                'notes'              => $data['notes'] ?? null,
+  public function createBooking(Customer $customer, array $data): Booking
+{
+    return DB::transaction(function () use ($customer, $data) {
+        $trip = Trip::query()->published()->find($data['trip_id']);
+        if (! $trip) {
+            throw ValidationException::withMessages([
+                'trip_id' => [__('messages.tour_not_found')],
             ]);
+        }
 
-            // زيادة seats_booked للموعد
-            $departure->increment('seats_booked', $seatsNeeded);
+        $departure = $trip->departures()
+            ->where('id', $data['departure_id'])
+            ->where('date', '>=', today())
+            ->lockForUpdate()
+            ->first();
+        if (! $departure) {
+            throw ValidationException::withMessages([
+                'departure_id' => [__('messages.departure_not_available')],
+            ]);
+        }
 
-            return $booking->fresh(['trip:id,name,destination,adult_price,child_price', 'departure:id,date,time,location']);
-        });
-    }
+        $adults   = (int) ($data['adults'] ?? 1);
+        $children = (int) ($data['children'] ?? 0);
+        $seatsNeeded = $adults + $children;
+
+        if ($departure->seatsAvailable() < $seatsNeeded) {
+            throw ValidationException::withMessages([
+                'departure_id' => [__('messages.no_seats_available')],
+            ]);
+        }
+
+        $total = round(
+            ($adults * (float) $trip->adult_price) + ($children * (float) $trip->child_price),
+            2
+        );
+        $commission = round($total * (float) $trip->commission_rate / 100, 2);
+
+        // لو فيه traveler_id، نستخدم بياناته؛ غير ذلك نستخدم بيانات العميل
+        $travelerName = $customer->name;
+        $travelerPhone = $customer->phone;
+        if (! empty($data['traveler_id'])) {
+            $traveler = $customer->travelers()->find($data['traveler_id']);
+            if ($traveler) {
+                $travelerName = $traveler->full_name;
+                $travelerPhone = $traveler->phone ?: $customer->phone;
+            }
+        }
+
+        $booking = Booking::create([
+            'reference'          => Booking::generateReference(),
+            'partner_id'         => $trip->partner_id,
+            'trip_id'            => $trip->id,
+            'departure_id'       => $departure->id,
+            'customer_id'        => $customer->id,
+            'client_name'        => $travelerName,
+            'client_phone'       => $travelerPhone,
+            'client_email'       => $customer->email,
+            'adults'             => $adults,
+            'children'           => $children,
+            'total_amount'       => $total,
+            'commission_amount'  => $commission,
+            'status'             => BookingStatus::Pending->value,
+            'notes'              => $data['notes'] ?? null,
+        ]);
+
+        // زيادة seats_booked للموعد وتحديث حالته
+        $departure->increment('seats_booked', $seatsNeeded);
+        $departure->update(['status' => $departure->seatsAvailable() === 0 ? 'full' : 'available']);
+
+        return $booking->fresh(['trip:id,name,destination,adult_price,child_price', 'departure:id,date,time,location']);
+    });
+}
 
     /** قائمة حجوزات العميل (مع فلترة status) */
     public function myBookings(Customer $customer, array $filters): LengthAwarePaginator
