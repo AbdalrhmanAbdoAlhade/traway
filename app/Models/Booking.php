@@ -12,11 +12,12 @@ class Booking extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = [
-        'reference', 'partner_id', 'trip_id', 'departure_id', 'client_name',
-        'client_phone', 'client_email', 'adults', 'children', 'total_amount',
-        'status', 'notes', 'commission_amount',
-    ];
+   protected $fillable = [
+    'reference', 'partner_id', 'trip_id', 'departure_id', 'customer_id', 'client_name',
+    'client_phone', 'client_email', 'adults', 'children', 'total_amount',
+    'status', 'notes', 'commission_amount',
+];
+
 
     protected function casts(): array
     {
@@ -31,7 +32,10 @@ class Booking extends Model
     {
         return $this->belongsTo(Partner::class);
     }
-
+public function customer(): BelongsTo
+{
+    return $this->belongsTo(Customer::class);
+}
     public function trip(): BelongsTo
     {
         return $this->belongsTo(Trip::class);
