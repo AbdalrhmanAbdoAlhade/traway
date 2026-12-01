@@ -275,25 +275,26 @@ class CustomerHotelService
             }
 
             $booking = HotelBooking::create([
-                'reference'          => HotelBooking::generateReference(),
-                'partner_id'         => $rt->partner_id,
-                'room_type_id'       => $rt->id,
-                'room_id'            => null, // يُعيّن عند تخصيص غرفة فعلية
-                'guest_name'         => $guestName,
-                'guest_email'        => $customer->email,
-                'guest_phone'        => $guestPhone,
-                'adults'             => $adults,
-                'children'           => $children,
-                'check_in'           => $checkInDate,
-                'check_out'          => $checkOutDate,
-                'nights'             => $nights,
-                'total_amount'       => $total,
-                'commission_amount'  => $commission,
-                'source'             => BookingSource::Traway->value,
-                'status'             => HotelBookingStatus::Pending->value,
-                'arrival_time'       => $data['arrival_time'] ?? null,
-                'notes'              => $data['notes'] ?? null,
-            ]);
+    'reference'          => HotelBooking::generateReference(),
+    'partner_id'         => $rt->partner_id,
+    'room_type_id'       => $rt->id,
+    'room_id'            => null, // يُعيّن عند تخصيص غرفة فعلية
+    'customer_id'        => $customer->id,
+    'guest_name'         => $guestName,
+    'guest_email'        => $customer->email,
+    'guest_phone'        => $guestPhone,
+    'adults'             => $adults,
+    'children'           => $children,
+    'check_in'           => $checkInDate,
+    'check_out'          => $checkOutDate,
+    'nights'             => $nights,
+    'total_amount'       => $total,
+    'commission_amount'  => $commission,
+    'source'             => BookingSource::Traway->value,
+    'status'             => HotelBookingStatus::Pending->value,
+    'arrival_time'       => $data['arrival_time'] ?? null,
+    'notes'              => $data['notes'] ?? null,
+]);
 
             return $booking->fresh([
                 'roomType:id,name,base_price,max_adults,max_children',
