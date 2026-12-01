@@ -140,3 +140,4 @@ class CustomerNotificationService
             'created_at'      => $n->created_at?->toIso8601String(),
         ];
     }
+}
