@@ -14,11 +14,12 @@ class HotelBooking extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = [
-        'reference', 'partner_id', 'room_type_id', 'room_id', 'guest_name',
-        'guest_phone', 'adults', 'children', 'check_in', 'check_out', 'nights',
-        'total_amount', 'source', 'status', 'arrival_time', 'notes', 'guest_email', 'commission_amount',
-    ];
+   protected $fillable = [
+    'reference', 'partner_id', 'room_type_id', 'room_id', 'customer_id', 'guest_name',
+    'guest_phone', 'adults', 'children', 'check_in', 'check_out', 'nights',
+    'total_amount', 'source', 'status', 'arrival_time', 'notes', 'guest_email', 'commission_amount',
+];
+
 
     protected function casts(): array
     {
@@ -31,6 +32,10 @@ class HotelBooking extends Model
             'commission_amount' => 'decimal:2',
         ];
     }
+    public function customer(): BelongsTo
+{
+    return $this->belongsTo(Customer::class);
+}
 
     public function partner(): BelongsTo
     {
