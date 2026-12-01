@@ -86,42 +86,46 @@ class CustomerEsimService
      * - يربط الطلب بالعميل عبر client_email + client_name.
      * - الحالة الأولية: Pending.
      */
-    public function createOrder(Customer $customer, array $data): EsimOrder
-    {
-        return DB::transaction(function () use ($customer, $data) {
-            $package = EsimPackage::query()
-                ->where('is_published', true)
-                ->find($data['esim_package_id'] ?? null);
+  public function createOrder(Customer $customer, array $data): EsimOrder
+{
+    return DB::transaction(function () use ($customer, $data) {
+        $package = EsimPackage::query()
+            ->where('is_published', true)
+            ->find($data['esim_package_id'] ?? null);
 
-            if (! $package) {
-                throw ValidationException::withMessages([
-                    'esim_package_id' => [__('messages.esim_package_not_found')],
-                ]);
+        if (! $package) {
+            throw ValidationException::withMessages([
+                'esim_package_id' => [__('messages.esim_package_not_found')],
+            ]);
+        }
+
+        $amount = (float) $package->sell_price;
+        $commission = $package->profit();
+
+        $travelerName = $customer->name;
+        if (! empty($data['traveler_id'])) {
+            $traveler = $customer->travelers()->find($data['traveler_id']);
+            if ($traveler) {
+                $travelerName = $traveler->full_name;
             }
+        }
 
-            $amount = (float) $package->sell_price;
-            $commission = $package->profit();
+        do {
+            $reference = 'ES-' . random_int(10000, 99999);
+        } while (EsimOrder::where('reference', $reference)->exists());
 
-            $travelerName = $customer->name;
-            if (! empty($data['traveler_id'])) {
-                $traveler = $customer->travelers()->find($data['traveler_id']);
-                if ($traveler) {
-                    $travelerName = $traveler->full_name;
-                }
-            }
-
-            return EsimOrder::create([
-                'reference'          => 'ES-' . random_int(10000, 99999),
-                'esim_package_id'    => $package->id,
-                'client_name'        => $travelerName,
-                'client_email'       => $customer->email,
-                'amount'             => $amount,
-                'commission_amount'  => $commission,
-                'status'             => EsimOrderStatus::Pending->value,
-            ])->fresh(['package']);
-        });
-    }
-
+        return EsimOrder::create([
+            'reference'          => $reference,
+            'esim_package_id'    => $package->id,
+            'customer_id'        => $customer->id,
+            'client_name'        => $travelerName,
+            'client_email'       => $customer->email,
+            'amount'             => $amount,
+            'commission_amount'  => $commission,
+            'status'             => EsimOrderStatus::Pending->value,
+        ])->fresh(['package']);
+    });
+}
     /** قائمة طلبات العميل */
     public function myOrders(Customer $customer, array $filters): LengthAwarePaginator
     {
