@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\VisaDocument;
 use App\Models\VisaRequest;
 use App\Models\VisaType;
+use App\Models\Customer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,20 +63,23 @@ class VisaRequestService
                 }
             }
 
-            $request = VisaRequest::create([
-                'reference' => VisaRequest::generateReference(),
-                'partner_id' => $user->partner_id,
-                'client_name' => $data['client_name'],
-                'client_email' => $data['client_email'] ?? null,
-                'client_phone' => $data['client_phone'] ?? null,
-                'country_code' => $data['country_code'],
-                'visa_type_id' => $catalogType?->id,
-                'visa_type' => $data['visa_type'],
-                'validity_days' => $data['validity_days'] ?? $catalogType?->stay_days,
-                'amount' => $amount,
-                'commission_amount' => $commissionAmount,
-                'status' => VisaRequestStatus::New,
-            ]);
+          $request = VisaRequest::create([
+    'reference' => VisaRequest::generateReference(),
+    'partner_id' => $user->partner_id,
+    'customer_id' => ! empty($data['client_email'])
+        ? Customer::where('email', $data['client_email'])->value('id')
+        : null,
+    'client_name' => $data['client_name'],
+    'client_email' => $data['client_email'] ?? null,
+    'client_phone' => $data['client_phone'] ?? null,
+    'country_code' => $data['country_code'],
+    'visa_type_id' => $catalogType?->id,
+    'visa_type' => $data['visa_type'],
+    'validity_days' => $data['validity_days'] ?? $catalogType?->stay_days,
+    'amount' => $amount,
+    'commission_amount' => $commissionAmount,
+    'status' => VisaRequestStatus::New,
+]);
 
             // تهيئة المستندات المطلوبة
             foreach (VisaRequest::DOCUMENT_TYPES as $type => $meta) {
