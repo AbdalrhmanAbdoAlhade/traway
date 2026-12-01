@@ -40,27 +40,31 @@ return new class extends Migration
         });
     }
 
-    public function down(): void
-    {
-        Schema::table('bookings', function (Blueprint $table) {
-            $table->dropColumn('commission_amount');
-        });
-        Schema::table('esim_orders', function (Blueprint $table) {
-            $table->dropIndex(['esim_orders_client_email_index']);
-            $table->dropColumn('client_email');
-        });
-        Schema::table('visa_requests', function (Blueprint $table) {
-            $table->dropIndex(['visa_requests_client_email_index']);
-            $table->dropColumn('client_email');
-        });
-        Schema::table('hotel_bookings', function (Blueprint $table) {
-            $table->dropColumn('commission_amount');
-            $table->dropIndex(['hotel_bookings_guest_email_index']);
-            $table->dropColumn('guest_email');
-        });
-        Schema::table('flight_bookings', function (Blueprint $table) {
-            $table->dropIndex(['flight_bookings_client_email_index']);
-            $table->dropColumn('client_email');
-        });
+   public function down(): void
+{
+    Schema::table('bookings', function (Blueprint $table) {
+        $table->dropColumn('commission_amount');
+    });
+
+    Schema::table('esim_orders', function (Blueprint $table) {
+        $table->dropIndex(['client_email']);
+        $table->dropColumn('client_email');
+    });
+
+    Schema::table('visa_requests', function (Blueprint $table) {
+        $table->dropIndex(['client_email']);
+        $table->dropColumn('client_email');
+    });
+
+    Schema::table('hotel_bookings', function (Blueprint $table) {
+        $table->dropIndex(['guest_email']);
+        $table->dropColumn(['guest_email', 'commission_amount']);
+    });
+
+    Schema::table('flight_bookings', function (Blueprint $table) {
+        $table->dropIndex(['client_email']);
+        $table->dropColumn('client_email');
+    });
+
     }
 };
