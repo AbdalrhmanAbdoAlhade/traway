@@ -159,3 +159,4 @@ class AdminOfferController extends Controller
 
         return response()->json(['message' => __('messages.package_deleted')]);
     }
+}
