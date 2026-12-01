@@ -42,4 +42,4 @@ class CustomerResource extends JsonResource
             'created_at'          => $this->created_at?->toIso8601String(),
         ];
     }
-}ر
+}
