@@ -18,7 +18,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
-  protected $fillable = [
+    protected $fillable = [
     'name',
     'email',
     'phone',
