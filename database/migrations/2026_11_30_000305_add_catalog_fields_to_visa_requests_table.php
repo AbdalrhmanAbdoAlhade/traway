@@ -1,4 +1,3 @@
-// 2026_11_30_000305_add_catalog_fields_to_visa_requests_table.php
 <?php
 
 use Illuminate\Database\Migrations\Migration;

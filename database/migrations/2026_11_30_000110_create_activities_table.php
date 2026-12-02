@@ -1,4 +1,3 @@
-// 2026_11_30_000110_create_activities_table.php
 <?php
 
 use Illuminate\Database\Migrations\Migration;
