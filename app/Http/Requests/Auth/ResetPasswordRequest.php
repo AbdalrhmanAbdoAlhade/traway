@@ -1,44 +1,23 @@
 <?php
 
-namespace App\Services;
+namespace App\Http\Requests\Auth;
 
-use App\Enums\UserStatus;
-use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
-class PasswordResetService
+class ResetPasswordRequest extends FormRequest
 {
-    public function sendLink(string $email): void
+    public function authorize(): bool
     {
-        // Always same response from controller so we don't leak whether the email exists.
-        Password::sendResetLink([
-            'email' => $email,
-            'status' => UserStatus::Active->value,
-        ]);
+        return true;
     }
 
-    public function reset(array $data): void
+    public function rules(): array
     {
-        $status = Password::reset(
-            [
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'password_confirmation' => $data['password_confirmation'],
-                'token' => $data['token'],
-            ],
-            function ($user, string $password) {
-                $user->forceFill(['password' => $password])->save();
-                $user->tokens()->delete();
-
-                event(new PasswordReset($user));
-            }
-        );
-
-        if ($status !== Password::PASSWORD_RESET) {
-            throw ValidationException::withMessages([
-                'token' => [__('messages.password_reset_invalid')],
-            ]);
-        }
+        return [
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'confirmed', Password::min(8)],
+        ];
     }
 }
