@@ -93,7 +93,7 @@ class PartnerRequestService
 
         $this->activationService->sendInvitation($owner);
 
-        return $request->fresh(['documents']);
+        return $request->fresh(['documents', 'partner']);
     }
 
     public function reject(PartnerRequest $request, User $admin, string $reason): PartnerRequest

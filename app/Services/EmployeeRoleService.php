@@ -2,53 +2,83 @@
 
 namespace App\Services;
 
+use App\Enums\EmployeeRoleType;
 use App\Models\EmployeeRole;
 use App\Models\User;
+use App\Support\Permissions;
 use Illuminate\Validation\ValidationException;
+use App\Enums\EmployeeRoleType;
 
 class EmployeeRoleService
 {
-    public function listFor(User $user)
+    public function listFor(User $user, ?string $type = null)
     {
         return EmployeeRole::query()
             ->where('partner_id', $user->partner_id)
+            ->when($type, fn ($query) => $query->where('type', $type))
             ->withCount('users')
             ->orderBy('is_system', 'desc')
             ->orderBy('name->ar')
             ->get();
     }
 
-    public function create(User $creator, array $data): EmployeeRole
+    public function create(User $creator, array $data): User
     {
-        $this->ensureUniqueNames(
-            $creator->partner_id,
-            $data['name']
-        );
+        $employee = DB::transaction(function () use ($creator, $data) {
+            $role = EmployeeRole::findOrFail($data['employee_role_id']);
+            $this->roleService->ensureOwnedBy($role, $creator);
+            $this->ensureRoleTypeFits(
+                $role,
+                $creator->isAdmin()
+                    ? EmployeeRoleType::Admin
+                    : EmployeeRoleType::from($creator->partner->type->value)
+            );
 
-        return EmployeeRole::create([
-            'partner_id' => $creator->partner_id,
-            'name' => $data['name'],
-            'permissions' => $data['permissions'],
-            'is_system' => false,
-            'created_by' => $creator->id,
-        ]);
+            return User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'role' => UserRole::Employee,
+                'employee_type' => $creator->isAdmin() ? EmployeeType::AdminStaff : EmployeeType::PartnerStaff,
+                'employee_role_id' => $role->id,
+                'partner_id' => $creator->isAdmin() ? null : $creator->partner_id,
+                'permissions' => $data['permissions'] ?? null, // null = يرث صلاحيات الدور
+                'status' => UserStatus::Pending,
+            ]);
+        });
+
+        $this->activationService->sendInvitation($employee);
+
+        return $employee;
     }
 
-    public function update(EmployeeRole $role, array $data): EmployeeRole
+    public function update(User $actor, User $employee, array $data): User
     {
-        $this->ensureEditable($role);
+        $this->ensureSameScope($actor, $employee);
 
-        if (isset($data['name'])) {
-            $this->ensureUniqueNames(
-                $role->partner_id,
-                $data['name'],
-                $role->id
+        if (isset($data['employee_role_id'])) {
+            $role = EmployeeRole::findOrFail($data['employee_role_id']);
+            $this->roleService->ensureOwnedBy($role, $actor);
+            $this->ensureRoleTypeFits(
+                $role,
+                $employee->employee_type === EmployeeType::AdminStaff
+                    ? EmployeeRoleType::Admin
+                    : EmployeeRoleType::from($employee->partner->type->value)
             );
         }
 
-        $role->update($data);
+        $employee->update($data);
 
-        return $role->refresh();
+        return $employee->fresh(['employeeRole', 'partner']);
+    }
+
+    private function ensureRoleTypeFits(EmployeeRole $role, EmployeeRoleType $expected): void
+    {
+        if ($role->type !== $expected) {
+            throw ValidationException::withMessages([
+                'employee_role_id' => ['نوع الدور لا يناسب هذا الموظف.'],
+            ]);
+        }
     }
 
     public function delete(EmployeeRole $role): void
@@ -74,11 +104,38 @@ class EmployeeRoleService
     }
 
     /**
+     * Platform users choose the type, partners get their own partner type.
+     */
+    protected function resolveType(User $creator, ?string $requested): EmployeeRoleType
+    {
+        if ($creator->partner_id === null) {
+            return EmployeeRoleType::from($requested ?? EmployeeRoleType::Admin->value);
+        }
+
+        return EmployeeRoleType::from($creator->partner->type->value);
+    }
+
+    /**
+     * Every module in the matrix must belong to the role type.
+     */
+    protected function ensureModulesMatchType(EmployeeRoleType $type, array $permissions): void
+    {
+        $allowed = Permissions::modulesForContext($type->value);
+
+        if ($permissions === [] || array_diff_key($permissions, $allowed) !== []) {
+            throw ValidationException::withMessages([
+                'permissions' => [__('validation.custom.permissions.invalid')],
+            ]);
+        }
+    }
+
+    /**
      * Ensure Arabic and English role names are unique
-     * within the same partner.
+     * within the same partner and type.
      */
     protected function ensureUniqueNames(
         ?int $partnerId,
+        EmployeeRoleType $type,
         array $names,
         ?int $ignoreRoleId = null
     ): void {
@@ -89,27 +146,16 @@ class EmployeeRoleService
 
             $exists = EmployeeRole::query()
                 ->where('partner_id', $partnerId)
-                ->whereJsonContains(
-                    "name->{$locale}",
-                    $names[$locale]
-                )
-                ->when(
-                    $ignoreRoleId,
-                    fn ($query) => $query->where(
-                        'id',
-                        '!=',
-                        $ignoreRoleId
-                    )
-                )
+                ->where('type', $type->value)
+                ->where("name->{$locale}", $names[$locale])
+                ->when($ignoreRoleId, fn ($query) => $query->where('id', '!=', $ignoreRoleId))
                 ->exists();
 
             if ($exists) {
                 throw ValidationException::withMessages([
                     "name.{$locale}" => [
                         __('validation.unique', [
-                            'attribute' => __(
-                                "attributes.role_name_{$locale}"
-                            ),
+                            'attribute' => __("attributes.role_name_{$locale}"),
                         ]),
                     ],
                 ]);

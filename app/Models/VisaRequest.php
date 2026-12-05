@@ -3,23 +3,13 @@
 namespace App\Models;
 
 use App\Enums\VisaRequestStatus;
-use App\Enums\VisaType;
+use App\Enums\VisaType as VisaTypeEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/**
- * النسخة المصححة من VisaRequest.php
- * يستبدل app/Models/VisaRequest.php بالكامل.
- *
- * الإصلاحات:
- *  1) إضافة visa_type_id, amount, commission_amount, client_email, client_phone إلى $fillable
- *  2) إضافة casts لـ amount, commission_amount, visa_type_id
- *  3) إضافة علاقة catalogType() لربط الطلب بنوع التأشيرة في الكتالوج
- *  (مع الحفاظ على SUPPORTED_COUNTRIES, DOCUMENT_TYPES, progress(), generateReference())
- */
 class VisaRequest extends Model
 {
     use HasFactory, SoftDeletes;
@@ -32,7 +22,7 @@ class VisaRequest extends Model
         'AZ' => 'أذربيجان',
     ];
 
-    /** أنواع المستندات المطلوبة لكل طلب — يطابق شاشة المراجعة */
+    /** أنواع المستندات المطلوبة لكل طلب */
     public const DOCUMENT_TYPES = [
         'passport' => ['label' => 'صورة جواز السفر', 'optional' => false],
         'personal_photo' => ['label' => 'صورة شخصية حديثة', 'optional' => false],
@@ -41,28 +31,27 @@ class VisaRequest extends Model
         'hotel' => ['label' => 'حجز الفندق', 'optional' => true],
     ];
 
-  protected $fillable = [
-    'reference',
-    'partner_id',
-    'customer_id',
-    'client_name',
-    'client_email',
-    'client_phone',
-    'country_code',
-    'visa_type_id',
-    'visa_type',
-    'validity_days',
-    'amount',
-    'commission_amount',
-    'status',
-    'submitted_at',
-];
-
+    protected $fillable = [
+        'reference',
+        'partner_id',
+        'customer_id',
+        'client_name',
+        'client_email',
+        'client_phone',
+        'country_code',
+        'visa_type_id',
+        'visa_type',
+        'validity_days',
+        'amount',
+        'commission_amount',
+        'status',
+        'submitted_at',
+    ];
 
     protected function casts(): array
     {
         return [
-            'visa_type' => VisaType::class,
+            'visa_type' => VisaTypeEnum::class,
             'visa_type_id' => 'integer',
             'amount' => 'decimal:2',
             'commission_amount' => 'decimal:2',
@@ -77,12 +66,16 @@ class VisaRequest extends Model
     }
 
     /**
-     * نوع التأشيرة من الكتالوج (الربط بالكتالوج).
-     * اسم العلاقة type() ليتطابق مع AdminBookingService (->with('type:id,name')).
+     * نوع التأشيرة من كتالوج التأشيرات.
      */
     public function type(): BelongsTo
     {
         return $this->belongsTo(VisaType::class, 'visa_type_id');
+    }
+
+    public function catalogType(): BelongsTo
+    {
+        return $this->type();
     }
 
     public function documents(): HasMany
@@ -90,17 +83,23 @@ class VisaRequest extends Model
         return $this->hasMany(VisaDocument::class);
     }
 
-        public function customer(): BelongsTo
-        {
-            return $this->belongsTo(Customer::class);
-        }
-    
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
     public function progress(): array
     {
         $total = $this->documents()->count();
-        $reviewed = $this->documents()->whereIn('status', ['approved', 'rejected'])->count();
 
-        return ['reviewed' => $reviewed, 'total' => $total];
+        $reviewed = $this->documents()
+            ->whereIn('status', ['approved', 'rejected'])
+            ->count();
+
+        return [
+            'reviewed' => $reviewed,
+            'total' => $total,
+        ];
     }
 
     public static function generateReference(): string
