@@ -17,7 +17,6 @@ class UserResource extends JsonResource
             'role' => $this->role->value,
             'employee_type' => $this->employee_type?->value,
             'status' => $this->status->value,
-            'permissions' => $this->permissions ?? [],
             'position' => $this->whenLoaded('employeeRole', fn () => $this->employeeRole ? [
     'id' => $this->employeeRole->id,
     'name' => $this->employeeRole->name,

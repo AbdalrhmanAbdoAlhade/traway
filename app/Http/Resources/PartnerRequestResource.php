@@ -20,6 +20,12 @@ class PartnerRequestResource extends JsonResource
             'email' => $this->email,
             'status' => $this->status->value,
             'rejection_reason' => $this->rejection_reason,
+          'commission_rate' => $this->whenLoaded(
+          'partner',
+          fn () => $this->partner
+              ? (float) $this->partner->commission_rate
+              : null
+      ),
             'documents' => $this->whenLoaded('documents', fn () => $this->documents->map(fn ($d) => [
                 'id' => $d->id,
                 'type' => $d->type,

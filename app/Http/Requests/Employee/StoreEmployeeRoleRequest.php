@@ -6,6 +6,7 @@ use App\Models\EmployeeRole;
 use App\Support\Permissions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Enums\EmployeeRoleType;
 
 class StoreEmployeeRoleRequest extends FormRequest
 {
@@ -16,26 +17,13 @@ class StoreEmployeeRoleRequest extends FormRequest
         return $user?->isAdmin() || $user?->isOwner();
     }
 
-    public function rules(): array
+       public function rules(): array
     {
         return [
-            'name' => [
-                'required',
-                'array',
-            ],
-
-            'name.ar' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
-            'name.en' => [
-                'required',
-                'string',
-                'max:100',
-            ],
-
+            'type' => ['sometimes', 'required', Rule::enum(EmployeeRoleType::class)],
+            'name' => ['required', 'array'],
+            'name.ar' => ['required', 'string', 'max:100'],
+            'name.en' => ['required', 'string', 'max:100'],
             'permissions' => [
                 'required',
                 'array',
@@ -45,18 +33,10 @@ class StoreEmployeeRoleRequest extends FormRequest
                     }
                 },
             ],
-'modules' => ['array', Rule::in(['employees', 'roles', 'trips', 'bookings', 'visas', 'settings', 'dashboard'])],
-            'permissions.*' => [
-                'array',
-            ],
-
-            'permissions.*.*' => [
-                'string',
-                Rule::in(Permissions::ACTIONS),
-            ],
+            'permissions.*' => ['array'],
+            'permissions.*.*' => ['string', Rule::in(Permissions::ACTIONS)],
         ];
     }
-
     public function messages(): array
     {
         return [

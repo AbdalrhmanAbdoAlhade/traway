@@ -11,6 +11,7 @@ class EmployeeRoleResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'type' => $this->type->value,
             'name' => $this->name,
             'is_system' => $this->is_system,
             'permissions' => $this->permissions,
