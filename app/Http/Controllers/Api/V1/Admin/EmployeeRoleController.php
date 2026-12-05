@@ -10,6 +10,8 @@ use App\Models\EmployeeRole;
 use App\Services\EmployeeRoleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Enums\EmployeeRoleType;
+use Illuminate\Validation\Rule;
 
 class EmployeeRoleController extends Controller
 {
@@ -18,11 +20,15 @@ class EmployeeRoleController extends Controller
     ) {
     }
 
-    public function index(Request $request): JsonResponse
+      public function index(Request $request): JsonResponse
     {
+        $filters = $request->validate([
+            'type' => ['nullable', Rule::enum(EmployeeRoleType::class)],
+        ]);
+
         return response()->json([
             'data' => EmployeeRoleResource::collection(
-                $this->roleService->listFor($request->user())
+                $this->roleService->listFor($request->user(), $filters['type'] ?? null)
             ),
         ]);
     }
