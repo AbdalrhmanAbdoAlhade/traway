@@ -207,6 +207,7 @@ Route::prefix('v1')->group(function () {
             Route::get('requests/{id}',             [CustomerVisaController::class, 'showRequest'])->name('requests.show');
             Route::post('requests/{id}/documents',  [CustomerVisaController::class, 'uploadDocument'])->name('requests.upload');
             Route::post('requests/{id}/submit',     [CustomerVisaController::class, 'submitRequest'])->name('requests.submit');
+          Route::delete('requests/{id}/documents/{documentId}', [CustomerVisaController::class, 'deleteDocument'])->name('requests.documents.destroy');
         });
 
         // ===== eSIM (الشرائح) =====
@@ -219,6 +220,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware(['auth:customer', 'customer.active'])->prefix('esim')->name('esim.')->group(function () {
             Route::post('orders',              [CustomerEsimController::class, 'storeOrder'])->name('orders.store');
+          Route::post('validate-coupon', [CustomerEsimController::class, 'validateCoupon'])->name('validate-coupon');
             Route::get('orders',               [CustomerEsimController::class, 'myOrders'])->name('orders.index');
             Route::get('orders/{id}',          [CustomerEsimController::class, 'showOrder'])->name('orders.show');
             Route::post('orders/{id}/cancel',  [CustomerEsimController::class, 'cancelOrder'])->name('orders.cancel');
@@ -338,6 +340,7 @@ Route::prefix('v1')->group(function () {
             Route::get('partner-requests/{partnerRequest}', [AdminPartnerRequestController::class, 'show']);
             Route::post('partner-requests/{partnerRequest}/approve', [AdminPartnerRequestController::class, 'approve']);
             Route::post('partner-requests/{partnerRequest}/reject', [AdminPartnerRequestController::class, 'reject']);
+          Route::get('partners/{partner}', [AdminPartnerController::class, 'show']);
 
             // نظرة عامة
             Route::get('dashboard', [AdminDashboardController::class, 'index']);
@@ -355,9 +358,12 @@ Route::prefix('v1')->group(function () {
 
             // مراجعة الرحلات
             Route::post('trips/{trip}/review', [TripReviewController::class, 'review']);
-
+            Route::get('trips', [\App\Http\Controllers\Api\V1\Admin\AdminTripController::class, 'index']);
+            Route::get('trips/{trip}', [\App\Http\Controllers\Api\V1\Admin\AdminTripController::class, 'show']);
+          
             // كتالوج التأشيرات (إدارة)
             Route::get('visa-catalog/countries', [VisaCatalogController::class, 'countries']);
+          Route::delete('visa-catalog/types/{type}', [VisaCatalogController::class, 'destroyType']);
             Route::post('visa-catalog/countries', [VisaCatalogController::class, 'storeCountry']);
             Route::get('visa-catalog/countries/{country}/types', [VisaCatalogController::class, 'types']);
             Route::post('visa-catalog/countries/{country}/types', [VisaCatalogController::class, 'storeType']);
