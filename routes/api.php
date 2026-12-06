@@ -69,16 +69,22 @@ Route::prefix('v1')->group(function () {
     // ===== Customer App (تطبيق العميل) =====
     Route::prefix('customer')->name('customer.')->group(function () {
 
-        // --- الصفحة الرئيسية (عام، اختياري auth:customer) ---
-        Route::get('home', [CustomerHomeController::class, 'index'])->name('home');
+     
+    Route::get('home', [CustomerHomeController::class, 'index'])->name('home');
 
-        // --- مصادقة العميل (عامة) ---
-        Route::prefix('auth')->name('auth.')->group(function () {
-            Route::post('register',          [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
-            Route::post('login',             [CustomerAuthController::class, 'login'])->middleware('throttle:5,1');
-            Route::post('forgot-password',   [CustomerAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-            Route::post('reset-password',    [CustomerAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
-        });
+    // Public customer auth routes
+    Route::prefix('auth')->name('auth.')->group(function () {
+        Route::post('register', [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
+        Route::post('login', [CustomerAuthController::class, 'login'])->middleware('throttle:5,1');
+
+        // ====== أضف دول ======
+        Route::post('otp/send',  [CustomerAuthController::class, 'sendOtpForLogin'])->middleware('throttle:5,1');
+        Route::post('otp/login', [CustomerAuthController::class, 'loginWithOtp'])->middleware('throttle:5,1');
+        // ======================
+
+        Route::post('forgot-password', [CustomerAuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+        Route::post('reset-password',  [CustomerAuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+    });
 
         // --- مصادقة العميل (محمية) ---
         Route::middleware(['auth:customer', 'customer.active'])->prefix('auth')->name('auth.')->group(function () {

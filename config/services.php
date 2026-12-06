@@ -13,6 +13,24 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+  'ndc' => [
+    'base_url'    => env('NDC_BASE_URL'),
+    'api_key'     => env('NDC_API_KEY'),
+    'environment' => env('NDC_ENV', 'sandbox'),   // sandbox | production
+    'timeout'     => (int) env('NDC_TIMEOUT', 30),
+    // اسم الـ endpoint => المسار بعد الـ base_url. عدّلها لو المزوّد استخدم مسارات مختلفة.
+    'paths' => [
+        'GetAvailableOffers'       => env('NDC_PATH_OFFERS', 'GetAvailableOffers'),
+        'FareConfirmOffer'         => env('NDC_PATH_FARE_CONFIRM', 'FareConfirmOffer'),
+        'GetOfferAvailableBundles' => env('NDC_PATH_BUNDLES', 'GetOfferAvailableBundles'),
+        'AddPassengersDetails'     => env('NDC_PATH_PASSENGERS', 'AddPassengersDetails'),
+        'BookAndPay'               => env('NDC_PATH_BOOK_AND_PAY', 'BookAndPay'),
+        'Hold'                     => env('NDC_PATH_HOLD', 'Hold'),
+        'Retrieve'                 => env('NDC_PATH_RETRIEVE', 'Retrieve'),
+        'Void'                     => env('NDC_PATH_VOID', 'Void'),
+        'AgencyBalance'            => env('NDC_PATH_BALANCE', 'AgencyBalance'),
+    ],
+],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
