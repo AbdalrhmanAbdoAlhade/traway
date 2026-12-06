@@ -11,6 +11,7 @@ use App\Models\VisaTypeDocument;
 use App\Services\Admin\VisaCatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class VisaCatalogController extends Controller
 {
@@ -54,6 +55,32 @@ class VisaCatalogController extends Controller
             'price' => ['sometimes', 'numeric', 'min:1'],
             'is_active' => ['sometimes', 'boolean'],
         ]))]);
+    }
+
+    /**
+     * حذف نوع تأشيرة.
+     * - لو عليه طلبات: 422 (الأفضل إيقافه is_active=false بدل الحذف).
+     * - غير كده: يحذفه مع مستنداته المطلوبة.
+     */
+    public function destroyType(VisaType $type): JsonResponse
+    {
+        $requestsCount = $type->requests()->count();
+
+        if ($requestsCount > 0) {
+            return response()->json([
+                'message'        => __('messages.visa_type_has_requests'),
+                'code'           => 'visa_type_has_requests',
+                'requests_count' => $requestsCount,
+                'suggestion'     => 'deactivate',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($type) {
+            $type->documents()->delete();
+            $type->delete();
+        });
+
+        return response()->json(['message' => __('messages.visa_type_deleted')]);
     }
 
     public function setResponsiblePartner(Request $request, VisaCountry $country): JsonResponse

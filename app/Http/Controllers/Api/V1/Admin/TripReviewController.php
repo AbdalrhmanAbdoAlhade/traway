@@ -13,17 +13,26 @@ class TripReviewController extends Controller
 {
     public function review(Request $request, Trip $trip): JsonResponse
     {
-        $data = $request->validate(['decision' => ['required', 'in:approve,reject']]);
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'reason'   => ['required_if:decision,reject', 'nullable', 'string', 'max:500'],
+        ]);
 
         if ($trip->status !== TripStatus::PendingReview) {
             abort(422, 'هذه الرحلة ليست بانتظار المراجعة.');
         }
 
+        $approved = $data['decision'] === 'approve';
+
         $trip->update([
-            'status' => $data['decision'] === 'approve' ? TripStatus::Published : TripStatus::Draft,
-            'published_at' => $data['decision'] === 'approve' ? now() : null,
+            'status'           => $approved ? TripStatus::Published : TripStatus::Draft,
+            'published_at'     => $approved ? now() : null,
+            'rejection_reason' => $approved ? null : $data['reason'],
         ]);
 
-        return response()->json(['message' => __('messages.trip_reviewed'), 'data' => new TripResource($trip->fresh())]);
+        return response()->json([
+            'message' => __('messages.trip_reviewed'),
+            'data'    => new TripResource($trip->fresh()),
+        ]);
     }
 }

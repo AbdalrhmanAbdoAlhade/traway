@@ -82,7 +82,23 @@ class CustomerEsimController extends Controller
             'data' => $this->service->formatOrder($order),
         ]);
     }
+    /** التحقق من كود خصم لباقة eSIM */
+    public function validateCoupon(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'esim_package_id' => ['required', 'integer'],
+            'code'            => ['required', 'string', 'max:30'],
+        ]);
 
+        return response()->json([
+            'message' => __('messages.esim_coupon_valid'),
+            'data'    => $this->service->validateCoupon(
+                $request->user('customer'),
+                (int) $data['esim_package_id'],
+                $data['code']
+            ),
+        ]);
+    }
     /** إلغاء طلب (Pending فقط) */
     public function cancelOrder(Request $request, int $id): JsonResponse
     {

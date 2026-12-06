@@ -24,6 +24,13 @@ class AdminPartnerController extends Controller
             'data' => $this->partnerService->list($tab, $request->only(['q', 'per_page'])),
         ]);
     }
+      /** كل بيانات الشريك: الملفات، التأشيرات، الموظفين، البروفايل (شركات وفنادق) */
+    public function show(Partner $partner): JsonResponse
+    {
+        return response()->json([
+            'data' => $this->partnerService->details($partner),
+        ]);
+    }
 
     public function store(StorePartnerRequest $request): JsonResponse
     {

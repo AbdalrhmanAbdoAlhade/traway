@@ -17,10 +17,15 @@ class CustomerVisaController extends Controller
     // ===== تصفّح الكتالوج (عام) =====
 
     /** قائمة دول التأشيرات */
-    public function countries(): JsonResponse
+      /** قائمة دول التأشيرات (فلتر اختياري: region=gulf|schengen|asia) */
+    public function countries(Request $request): JsonResponse
     {
+        $request->validate([
+            'region' => ['nullable', 'in:gulf,schengen,asia'],
+        ]);
+
         return response()->json([
-            'data' => $this->service->countries(),
+            'data' => $this->service->countries($request->input('region')),
         ]);
     }
 
@@ -54,10 +59,11 @@ class CustomerVisaController extends Controller
     }
 
     /** رفع مستند لطلب */
+        /** رفع مستند لطلب (type = كود المستند من required_documents) */
     public function uploadDocument(Request $request, int $id): JsonResponse
     {
         $request->validate([
-            'type' => ['required', 'string', 'in:passport,personal_photo,bank_statement,flight,hotel'],
+            'type' => ['required', 'string', 'max:40'],
             'file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,webp'],
         ]);
 
@@ -78,11 +84,20 @@ class CustomerVisaController extends Controller
             'data'    => [
                 'id'            => $document->id,
                 'type'          => $document->type,
-                'file_url'      => $document->file_path ? asset('storage/' . $document->file_path) : null,
+                'file_url'      => \App\Support\MediaUrl::public($document->file_path),
                 'original_name' => $document->original_name,
                 'size_bytes'    => (int) $document->size_bytes,
                 'status'        => $document->status->value,
             ],
+        ], 201);
+    }
+      /** حذف مستند مرفوع (قبل التقديم فقط) */
+    public function deleteDocument(Request $request, int $id, int $documentId): JsonResponse
+    {
+        $this->service->deleteDocument($request->user('customer'), $id, $documentId);
+
+        return response()->json([
+            'message' => __('messages.document_deleted'),
         ]);
     }
 
