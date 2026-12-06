@@ -16,6 +16,7 @@ class StoreEsimOrderRequest extends FormRequest
         return [
             'esim_package_id' => ['required', 'integer', 'exists:esim_packages,id'],
             'traveler_id'     => ['nullable', 'integer', 'exists:customer_travelers,id'],
+            'coupon_code'     => ['nullable', 'string', 'max:30'],
         ];
     }
 
@@ -24,6 +25,7 @@ class StoreEsimOrderRequest extends FormRequest
         return [
             'esim_package_id' => __('attributes.esim_package'),
             'traveler_id'     => __('attributes.traveler'),
+            'coupon_code'     => __('attributes.coupon_code'),
         ];
     }
 }

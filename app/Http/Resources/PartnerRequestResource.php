@@ -2,9 +2,10 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Admin\AdminPartnerService;
+use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class PartnerRequestResource extends JsonResource
 {
@@ -20,20 +21,17 @@ class PartnerRequestResource extends JsonResource
             'phone' => $this->phone,
             'email' => $this->email,
 
-            'cover_image' => $this->cover_image_path
-                ? Storage::disk('public')->url($this->cover_image_path)
-                : null,
+            'cover_image' => MediaUrl::public($this->cover_image_path),
 
             'status' => $this->status->value,
             'rejection_reason' => $this->rejection_reason,
             'commission_rate' => $this->commission_rate,
 
+            'partner_id' => $this->partner_id,
             'partner' => $this->whenLoaded('partner', fn () => $this->partner ? [
                 'id' => $this->partner->id,
                 'name' => $this->partner->name,
-                'cover_image' => $this->partner->cover_image_path
-                    ? Storage::disk('public')->url($this->partner->cover_image_path)
-                    : null,
+                'cover_image' => MediaUrl::public($this->partner->cover_image_path),
             ] : null),
 
             'documents' => $this->whenLoaded(
@@ -41,8 +39,11 @@ class PartnerRequestResource extends JsonResource
                 fn () => $this->documents->map(fn ($d) => [
                     'id' => $d->id,
                     'type' => $d->type,
+                    'type_label' => AdminPartnerService::documentLabel($d->type),
                     'original_name' => $d->original_name,
-                ])
+                    'file_url' => MediaUrl::public($d->file_path),
+                    'created_at' => $d->created_at?->toIso8601String(),
+                ])->values()
             ),
 
             'reviewed_at' => $this->reviewed_at,
