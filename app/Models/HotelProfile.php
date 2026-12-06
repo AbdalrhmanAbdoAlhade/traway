@@ -63,4 +63,9 @@ class HotelProfile extends Model
             ->map(fn ($key) => self::AMENITIES[$key] ?? $key)
             ->all();
     }
+
+    public function scopePublished(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where('is_published', true);
+    }
 }

@@ -14,10 +14,10 @@ class Trip extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = [
+      protected $fillable = [
         'partner_id', 'name', 'type', 'destination', 'duration', 'description',
         'adult_price', 'child_price', 'max_group_size', 'commission_rate',
-        'inclusions', 'status', 'published_at',
+        'inclusions', 'status', 'rejection_reason', 'published_at',
     ];
 
     protected function casts(): array
