@@ -12,6 +12,7 @@ use App\Notifications\PartnerRequestRejectedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\UploadedFile;
 
 class PartnerRequestService
 {
@@ -26,51 +27,69 @@ class PartnerRequestService
     {
     }
 
-    public function submit(array $data, array $files): PartnerRequest
-    {
-        return DB::transaction(function () use ($data, $files) {
-            $request = PartnerRequest::create([
-                'type' => $data['type'],
-                'business_name' => $data['business_name'],
-                'city' => $data['city'],
-                'contact_name' => $data['contact_name'],
-                'phone' => $data['phone'],
-                'email' => $data['email'],
-                'status' => RequestStatus::Pending,
-                'accepted_terms_at' => now(),
+    public function submit(
+    array $data,
+    array $files,
+    ?UploadedFile $coverImage = null
+): PartnerRequest {
+    return DB::transaction(function () use ($data, $files, $coverImage) {
+        $request = PartnerRequest::create([
+            'type' => $data['type'],
+            'business_name' => $data['business_name'],
+            'city' => $data['city'],
+            'contact_name' => $data['contact_name'],
+            'phone' => $data['phone'],
+            'email' => $data['email'],
+            'status' => RequestStatus::Pending,
+            'accepted_terms_at' => now(),
+        ]);
+
+        $request->update([
+            'request_number' => 'P-' . (1000 + $request->id),
+        ]);
+
+        if ($coverImage) {
+            $request->update([
+                'cover_image_path' => $coverImage->store(
+                    "partners/requests/{$request->id}/cover",
+                    'public'
+                ),
             ]);
+        }
 
-            $request->update(['request_number' => 'P-' . (1000 + $request->id)]);
-
-            foreach (self::DOCUMENT_TYPES as $type) {
-                if (! isset($files[$type])) {
-                    continue;
-                }
-
-                $file = $files[$type];
-
-                $request->documents()->create([
-                    'type' => $type,
-                    'file_path' => $file->store("partner-requests/{$request->id}", 'local'),
-                    'original_name' => $file->getClientOriginalName(),
-                ]);
+        foreach (self::DOCUMENT_TYPES as $type) {
+            if (! isset($files[$type])) {
+                continue;
             }
 
-            return $request->load('documents');
-        });
-    }
+            $file = $files[$type];
+
+            $request->documents()->create([
+                'type' => $type,
+                'file_path' => $file->store(
+                    "partner-requests/{$request->id}",
+                    'local'
+                ),
+                'original_name' => $file->getClientOriginalName(),
+            ]);
+        }
+
+        return $request->load('documents');
+    });
+}
 
     public function approve(PartnerRequest $request, User $admin): PartnerRequest
     {
         $this->ensurePending($request);
 
         $owner = DB::transaction(function () use ($request, $admin) {
-            $partner = Partner::create([
-                'type' => $request->type,
-                'name' => $request->business_name,
-                'city' => $request->city,
-                'status' => 'active',
-            ]);
+           $partner = Partner::create([
+    'type' => $request->type,
+    'name' => $request->business_name,
+    'city' => $request->city,
+    'cover_image_path' => $request->cover_image_path,
+    'status' => 'active',
+]);
 
             $owner = User::create([
                 'name' => $request->contact_name,
