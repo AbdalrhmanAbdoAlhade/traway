@@ -16,6 +16,91 @@ use Illuminate\Validation\ValidationException;
  */
 class CustomerAuthService
 {
+  
+  /**
+ * OTP Login (الخطوة 1): توليد OTP لعميل موجود برقم موبايل.
+ * - endpoint عام.
+ * - لو الموبايل مش مسجّل: يرجّع نص فاضي وما يكشفش وجود الحساب (anti-enumeration).
+ * - لو الحساب موقوف/مطلوب حذفه: يرمي ValidationException.
+ */
+
+/**
+ * إرسال OTP لتسجيل الدخول أو إنشاء حساب جديد برقم الهاتف.
+ */
+public function sendOtpForLogin(string $phone): string
+{
+    return DB::transaction(function () use ($phone) {
+        $customer = Customer::query()
+            ->where('phone', $phone)
+            ->lockForUpdate()
+            ->first();
+
+        // إنشاء حساب جديد إذا لم يكن رقم الهاتف مسجلاً
+        if (! $customer) {
+            $customer = Customer::create([
+                'name' => 'Customer',
+                'phone' => $phone,
+                'locale' => app()->getLocale() ?: 'ar',
+                'status' => 'active',
+                'marketing_consent' => true,
+            ]);
+        }
+
+        if ($customer->isSuspended()) {
+            throw ValidationException::withMessages([
+                'phone' => [__('messages.account_suspended')],
+            ]);
+        }
+
+        if ($customer->requestedDeletion()) {
+            throw ValidationException::withMessages([
+                'phone' => [__('messages.customer_deletion_pending')],
+            ]);
+        }
+
+        return $this->regenerateOtp($customer);
+    });
+}
+
+/**
+ * OTP Login (الخطوة 2): التحقق من OTP وإصدار توكن دخول للعميل.
+ * - endpoint عام.
+ * - لو OTP غير صحيح أو منتهي: يرمي ValidationException.
+ * - يُفرّغ OTP بعد النجاح ويُحدّث last_login_at.
+ */
+public function loginWithOtp(string $phone, string $code, string $deviceName, ?string $fcmToken = null): array
+{
+    $customer = Customer::query()
+        ->where('phone', $phone)
+        ->first();
+
+    if (! $customer || ! $customer->hasValidOtp($code)) {
+        throw ValidationException::withMessages([
+            'code' => [__('messages.invalid_otp')],
+        ]);
+    }
+
+    if ($customer->isSuspended()) {
+        throw ValidationException::withMessages([
+            'code' => [__('messages.account_suspended')],
+        ]);
+    }
+
+    $customer->forceFill([
+        'otp_code'          => null,
+        'otp_expires_at'    => null,
+        'email_verified_at' => $customer->email_verified_at ?? now(),
+        'last_login_at'     => now(),
+    ])->save();
+
+    if (! empty($fcmToken)) {
+        $customer->forceFill(['fcm_token' => $fcmToken])->save();
+    }
+
+    $token = $this->issueToken($customer, $deviceName);
+
+    return ['customer' => $customer->fresh(), 'token' => $token];
+}
     /**
      * تسجيل عميل جديد.
      * - يتحقق من عدم وجود عميل آخر بنفس البريد/الهاتف.

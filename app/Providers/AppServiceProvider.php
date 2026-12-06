@@ -11,7 +11,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+    \App\Services\Flights\Contracts\FlightProviderInterface::class,
+    \App\Services\Flights\Ndc\NdcClient::class,
+);
     }
 
     /**

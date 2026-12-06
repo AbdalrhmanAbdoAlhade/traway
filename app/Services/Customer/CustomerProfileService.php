@@ -23,10 +23,19 @@ class CustomerProfileService
      */
     public function updateProfile(Customer $customer, array $data): Customer
     {
-        $allowed = array_intersect_key($data, array_flip([
-            'name', 'phone', 'nationality', 'country_code', 'city',
-            'gender', 'birth_date', 'locale', 'marketing_consent',
-        ]));
+      $allowed = array_intersect_key($data, array_flip([
+    'name',
+    'phone',
+    'nationality',
+    'country_code',
+    'city',
+    'gender',
+    'birth_date',
+    'locale',
+    'marketing_consent',
+    'passport_number',
+    'passport_expiry_date',
+]));
 
         if (isset($data['phone']) && $data['phone'] !== $customer->phone) {
             $taken = Customer::query()
