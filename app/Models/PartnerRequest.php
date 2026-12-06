@@ -11,20 +11,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PartnerRequest extends Model
 {
     protected $fillable = [
-        'request_number',
-        'type',
-        'business_name',
-        'city',
-        'contact_name',
-        'phone',
-        'email',
-        'status',
-        'rejection_reason',
-        'partner_id',
-        'reviewed_by',
-        'reviewed_at',
-        'accepted_terms_at',
-    ];
+    'request_number',
+    'type',
+    'business_name',
+    'cover_image_path',
+    'city',
+    'contact_name',
+    'phone',
+    'email',
+    'status',
+    'rejection_reason',
+    'partner_id',
+    'reviewed_by',
+    'reviewed_at',
+    'accepted_terms_at',
+];
 
     protected function casts(): array
     {

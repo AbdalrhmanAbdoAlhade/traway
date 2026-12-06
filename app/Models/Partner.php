@@ -13,13 +13,14 @@ class Partner extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = [
-        'type',
-        'name',
-        'city',
-        'status',
-        'commission_rate',
-    ];
+   protected $fillable = [
+    'type',
+    'name',
+    'cover_image_path',
+    'city',
+    'status',
+    'commission_rate',
+];
 
     protected function casts(): array
     {

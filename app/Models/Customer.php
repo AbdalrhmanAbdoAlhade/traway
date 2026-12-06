@@ -30,7 +30,8 @@ class Customer extends Authenticatable
         // auth + ملف شخصي (مضاف عبر migration)
         'password', 'email_verified_at', 'last_login_at',
         'locale', 'avatar', 'gender', 'birth_date', 'city', 'country_code',
-        'otp_code', 'otp_expires_at', 'fcm_token', 'marketing_consent',
+        'otp_code', 'otp_expires_at', 'fcm_token', 'marketing_consent','passport_number',
+'passport_expiry_date',
     ];
 
     protected $hidden = [
@@ -38,6 +39,7 @@ class Customer extends Authenticatable
         'otp_code',
         'fcm_token',
         'remember_token',
+      
     ];
 
     protected function casts(): array
@@ -54,6 +56,7 @@ class Customer extends Authenticatable
             'otp_expires_at'        => 'datetime',
             'marketing_consent'     => 'boolean',
             'gender'                => CustomerGender::class,
+          'passport_expiry_date' => 'date',
         ];
     }
 
