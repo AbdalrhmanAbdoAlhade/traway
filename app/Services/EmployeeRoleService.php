@@ -7,7 +7,6 @@ use App\Models\EmployeeRole;
 use App\Models\User;
 use App\Support\Permissions;
 use Illuminate\Validation\ValidationException;
-use App\Enums\EmployeeRoleType;
 
 class EmployeeRoleService
 {

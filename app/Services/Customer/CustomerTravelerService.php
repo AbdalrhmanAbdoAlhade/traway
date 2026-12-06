@@ -168,7 +168,7 @@ class CustomerTravelerService
             'phone'                    => $t->phone,
             'email'                    => $t->email,
             'photo_path'               => $t->photo_path,
-            'photo_url'                => $t->photo_path ? Storage::disk('public')->url($t->photo_path) : null,
+            'photo_url'                => $t->photo_path ? \App\Support\MediaUrl::public($t->photo_path) : null,
             'notes'                    => $t->notes,
             'is_primary'               => (bool) $t->is_primary,
             'created_at'               => $t->created_at?->toIso8601String(),

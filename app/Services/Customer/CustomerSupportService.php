@@ -238,7 +238,7 @@ class CustomerSupportService
             'customer_id'     => $r->customer_id,
             'user_id'         => $r->user_id,
             'body'            => $r->body,
-            'attachment_url'  => $r->attachment_path ? Storage::disk('public')->url($r->attachment_path) : null,
+            'attachment_url'  => $r->attachment_path ? \App\Support\MediaUrl::public($r->attachment_path) : null,
             'is_internal_note' => $r->is_internal_note,
             'created_at'      => $r->created_at?->toIso8601String(),
         ];

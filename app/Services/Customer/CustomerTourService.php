@@ -3,84 +3,106 @@
 namespace App\Services\Customer;
 
 use App\Enums\BookingStatus;
-use App\Enums\TripStatus;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Trip;
 use App\Models\TripDeparture;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-/**
- * خدمة الرحلات السياحية للعميل:
- *   - تصفح الرحلات المنشورة (بحث/فلترة/ترتيب)
- *   - تفاصيل رحلة + مواعيد + برنامج الرحلة
- *   - إنشاء حجز على موعد معيّن
- *   - قائمة حجوزات العميل
- *   - تفاصيل حجز
- *   - إلغاء حجز (لو Pending)
- *
- * علاقة الحجز بالعميل: عبر `client_email` (نفس نمط Customer.php الموجود).
- */
 class CustomerTourService
 {
-    // ===== 1) تصفّح الرحلات =====
+    // =====================================================
+    // 1. Browse Tours
+    // =====================================================
 
     /**
-     * قائمة الرحلات المنشورة فقط + فلترة.
-     *
-     * فلاتر مدعومة:
-     *   - q           : بحث في destination / name / description
-     *   - destination : فلترة دقيقة
-     *   - type        : trip_type enum
-     *   - min_price   : أقل سعر للبالغ
-     *   - max_price   : أعلى سعر للبالغ
-     *   - sort        : latest | price_asc | price_desc | popular
-     *   - per_page    : 5..50
+     * List published tours with filters.
      */
     public function list(array $filters): LengthAwarePaginator
     {
+        $sort = $filters['sort'] ?? 'latest';
+
         return Trip::query()
             ->published()
             ->with([
-                'images' => fn ($q) => $q->orderBy('sort_order')->limit(1),
+                'images' => fn ($q) => $q
+                    ->orderByDesc('is_cover')
+                    ->orderBy('sort_order')
+                    ->limit(1),
+
                 'partner:id,name',
             ])
-            ->when($filters['q'] ?? null, function ($q, $s) {
-                $q->where(function ($sub) use ($s) {
-                    $sub->where('name', 'like', "%{$s}%")
-                        ->orWhere('destination', 'like', "%{$s}%")
-                        ->orWhere('description', 'like', "%{$s}%");
+            ->withMin([
+                'departures as next_departure_date' => fn ($q) => $q
+                    ->where('date', '>=', today())
+                    ->where('status', 'available')
+                    ->whereColumn('seats_booked', '<', 'seats_total'),
+            ], 'date')
+            ->when($filters['q'] ?? null, function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('destination', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
                 });
             })
-            ->when($filters['destination'] ?? null, fn ($q, $d) => $q->where('destination', $d))
-            ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
-            ->when($filters['min_price'] ?? null, fn ($q, $p) => $q->where('adult_price', '>=', $p))
-            ->when($filters['max_price'] ?? null, fn ($q, $p) => $q->where('adult_price', '<=', $p))
-            ->when(($filters['sort'] ?? 'latest') === 'latest', fn ($q) => $q->latest('published_at'))
-            ->when(($filters['sort'] ?? null) === 'price_asc', fn ($q) => $q->orderBy('adult_price'))
-            ->when(($filters['sort'] ?? null) === 'price_desc', fn ($q) => $q->orderByDesc('adult_price'))
-            ->when(($filters['sort'] ?? null) === 'popular', fn ($q) => $q->withCount('bookings')->orderByDesc('bookings_count'))
+            ->when(
+                $filters['destination'] ?? null,
+                fn ($q, $destination) => $q->where('destination', $destination)
+            )
+            ->when(
+                $filters['type'] ?? null,
+                fn ($q, $type) => $q->where('type', $type)
+            )
+            ->when(
+                $filters['min_price'] ?? null,
+                fn ($q, $price) => $q->where('adult_price', '>=', $price)
+            )
+            ->when(
+                $filters['max_price'] ?? null,
+                fn ($q, $price) => $q->where('adult_price', '<=', $price)
+            )
+            ->when(
+                filter_var($filters['featured'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                fn ($q) => $q->where('is_featured', true)
+            )
+            ->when($sort === 'latest', fn ($q) => $q->latest('published_at'))
+            ->when($sort === 'price_asc', fn ($q) => $q->orderBy('adult_price'))
+            ->when($sort === 'price_desc', fn ($q) => $q->orderByDesc('adult_price'))
+            ->when($sort === 'top_rated', fn ($q) => $q
+                ->orderByDesc('rating')
+                ->orderByDesc('reviews_count')
+            )
+            ->when($sort === 'popular', fn ($q) => $q
+                ->withCount('bookings')
+                ->orderByDesc('bookings_count')
+            )
             ->paginate($filters['per_page'] ?? 12)
-            ->through(fn (Trip $t) => $this->formatListItem($t));
+            ->through(fn (Trip $trip) => $this->formatListItem($trip));
     }
 
-    /** تفاصيل رحلة + مواعيد قادمة + برنامج + صور */
+    /**
+     * Show tour details.
+     */
     public function show(int $id): array
     {
         $trip = Trip::query()
             ->published()
             ->with([
-                'images'         => fn ($q) => $q->orderBy('sort_order'),
+                'images' => fn ($q) => $q->orderBy('sort_order'),
                 'partner:id,name,city',
-                'itineraries'    => fn ($q) => $q->orderBy('day')->orderBy('sort_order'),
-                'departures'     => fn ($q) => $q->where('date', '>=', today())
-                    ->where('status', 'active')
+                'itineraries' => fn ($q) => $q
+                    ->orderBy('day')
+                    ->orderBy('sort_order'),
+
+                'departures' => fn ($q) => $q
+                    ->where('date', '>=', today())
+                    ->where('status', 'available')
+                    ->whereColumn('seats_booked', '<', 'seats_total')
                     ->orderBy('date')
+                    ->orderBy('time')
                     ->take(20),
             ])
             ->find($id);
@@ -92,7 +114,9 @@ class CustomerTourService
         return $this->formatDetail($trip);
     }
 
-    /** قائمة وجهات متاحة (للفلتر في الـ frontend) */
+    /**
+     * Available destinations.
+     */
     public function destinations(): array
     {
         return Trip::query()
@@ -103,117 +127,174 @@ class CustomerTourService
             ->groupBy('destination')
             ->orderByDesc('trips_count')
             ->get()
-            ->map(fn ($r) => [
-                'name'        => $r->destination,
-                'trips_count' => (int) $r->trips_count,
-                'price_from'  => (float) $r->price_from,
+            ->map(fn ($row) => [
+                'name' => $row->destination,
+                'trips_count' => (int) $row->trips_count,
+                'price_from' => (float) $row->price_from,
             ])
             ->all();
     }
 
-    // ===== 2) الحجز =====
+    // =====================================================
+    // 2. Booking
+    // =====================================================
 
     /**
-     * إنشاء حجز رحلة.
-     * - يتحقق من وجود الرحلة + المواعيد.
-     * - يتحقق من توفر المقاعد في الموعد.
-     * - يحسب الإجمالي: adults * adult_price + children * child_price.
-     * - يخصم عمولة الشريك (commission_amount = total * commission_rate / 100).
-     * - يربط الحجز بالعميل عبر `client_email`.
-     *
-     * @param Customer $customer العميل المسجّل
-     * @param array $data { trip_id, departure_id, adults, children, traveler_id?, notes? }
+     * Create a tour booking.
      */
-  public function createBooking(Customer $customer, array $data): Booking
-{
-    return DB::transaction(function () use ($customer, $data) {
-        $trip = Trip::query()->published()->find($data['trip_id']);
-        if (! $trip) {
-            throw ValidationException::withMessages([
-                'trip_id' => [__('messages.tour_not_found')],
-            ]);
-        }
-
-        $departure = $trip->departures()
-            ->where('id', $data['departure_id'])
-            ->where('date', '>=', today())
-            ->lockForUpdate()
-            ->first();
-        if (! $departure) {
-            throw ValidationException::withMessages([
-                'departure_id' => [__('messages.departure_not_available')],
-            ]);
-        }
-
-        $adults   = (int) ($data['adults'] ?? 1);
-        $children = (int) ($data['children'] ?? 0);
-        $seatsNeeded = $adults + $children;
-
-        if ($departure->seatsAvailable() < $seatsNeeded) {
-            throw ValidationException::withMessages([
-                'departure_id' => [__('messages.no_seats_available')],
-            ]);
-        }
-
-        $total = round(
-            ($adults * (float) $trip->adult_price) + ($children * (float) $trip->child_price),
-            2
-        );
-        $commission = round($total * (float) $trip->commission_rate / 100, 2);
-
-        // لو فيه traveler_id، نستخدم بياناته؛ غير ذلك نستخدم بيانات العميل
-        $travelerName = $customer->name;
-        $travelerPhone = $customer->phone;
-        if (! empty($data['traveler_id'])) {
-            $traveler = $customer->travelers()->find($data['traveler_id']);
-            if ($traveler) {
-                $travelerName = $traveler->full_name;
-                $travelerPhone = $traveler->phone ?: $customer->phone;
-            }
-        }
-
-        $booking = Booking::create([
-            'reference'          => Booking::generateReference(),
-            'partner_id'         => $trip->partner_id,
-            'trip_id'            => $trip->id,
-            'departure_id'       => $departure->id,
-            'customer_id'        => $customer->id,
-            'client_name'        => $travelerName,
-            'client_phone'       => $travelerPhone,
-            'client_email'       => $customer->email,
-            'adults'             => $adults,
-            'children'           => $children,
-            'total_amount'       => $total,
-            'commission_amount'  => $commission,
-            'status'             => BookingStatus::Pending->value,
-            'notes'              => $data['notes'] ?? null,
-        ]);
-
-        // زيادة seats_booked للموعد وتحديث حالته
-        $departure->increment('seats_booked', $seatsNeeded);
-        $departure->update(['status' => $departure->seatsAvailable() === 0 ? 'full' : 'available']);
-
-        return $booking->fresh(['trip:id,name,destination,adult_price,child_price', 'departure:id,date,time,location']);
-    });
-}
-
-    /** قائمة حجوزات العميل (مع فلترة status) */
-    public function myBookings(Customer $customer, array $filters): LengthAwarePaginator
+    public function createBooking(Customer $customer, array $data): Booking
     {
+        return DB::transaction(function () use ($customer, $data) {
+
+            // Validate passenger counts
+            $adults = (int) ($data['adults'] ?? 1);
+            $children = (int) ($data['children'] ?? 0);
+
+            if ($adults < 1 || $children < 0) {
+                throw ValidationException::withMessages([
+                    'adults' => ['Invalid passenger count.'],
+                ]);
+            }
+
+            $seatsNeeded = $adults + $children;
+
+            // Get published trip
+            $trip = Trip::query()
+                ->published()
+                ->find($data['trip_id']);
+
+            if (! $trip) {
+                throw ValidationException::withMessages([
+                    'trip_id' => [__('messages.tour_not_found')],
+                ]);
+            }
+
+            // Check maximum group size
+            if (
+                $trip->max_group_size &&
+                $seatsNeeded > (int) $trip->max_group_size
+            ) {
+                throw ValidationException::withMessages([
+                    'adults' => ['Passenger count exceeds the maximum group size.'],
+                ]);
+            }
+
+            // Lock departure to prevent concurrent overbooking
+            $departure = $trip->departures()
+                ->where('id', $data['departure_id'])
+                ->where('date', '>=', today())
+                ->lockForUpdate()
+                ->first();
+
+            if (! $departure || $departure->status !== 'available') {
+                throw ValidationException::withMessages([
+                    'departure_id' => [__('messages.departure_not_available')],
+                ]);
+            }
+
+            // Check available seats
+            $availableSeats = max(
+                0,
+                (int) $departure->seats_total - (int) $departure->seats_booked
+            );
+
+            if ($availableSeats < $seatsNeeded) {
+                throw ValidationException::withMessages([
+                    'departure_id' => [__('messages.no_seats_available')],
+                ]);
+            }
+
+            // Calculate booking total
+            $total = round(
+                ($adults * (float) $trip->adult_price) +
+                ($children * (float) $trip->child_price),
+                2
+            );
+
+            $commission = round(
+                $total * (float) $trip->commission_rate / 100,
+                2
+            );
+
+            // Resolve traveler information
+            $traveler = app(\App\Support\TravelerResolver::class)
+                ->resolve(
+                    $customer,
+                    isset($data['traveler_id'])
+                        ? (int) $data['traveler_id']
+                        : null,
+                    ['name', 'phone']
+                );
+
+            // Create booking
+            $booking = Booking::create([
+                'reference' => Booking::generateReference(),
+                'partner_id' => $trip->partner_id,
+                'trip_id' => $trip->id,
+                'departure_id' => $departure->id,
+                'customer_id' => $customer->id,
+                'client_name' => $traveler->full_name,
+                'client_phone' => $traveler->phone,
+                'client_email' => $customer->email,
+                'adults' => $adults,
+                'children' => $children,
+                'total_amount' => $total,
+                'commission_amount' => $commission,
+                'status' => BookingStatus::Pending->value,
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            // Reserve seats
+            $newBookedSeats = (int) $departure->seats_booked + $seatsNeeded;
+
+            $departure->update([
+                'seats_booked' => $newBookedSeats,
+                'status' => $newBookedSeats >= (int) $departure->seats_total
+                    ? 'full'
+                    : 'available',
+            ]);
+
+            return $booking->fresh([
+                'trip:id,name,destination,adult_price,child_price',
+                'departure:id,date,time,location',
+            ]);
+        }, 3);
+    }
+
+    // =====================================================
+    // 3. Customer Bookings
+    // =====================================================
+
+    /**
+     * List customer bookings.
+     */
+    public function myBookings(
+        Customer $customer,
+        array $filters
+    ): LengthAwarePaginator {
         return $customer->bookings()
             ->with([
                 'trip:id,name,destination,adult_price,child_price,type',
-                'trip.images' => fn ($q) => $q->orderBy('sort_order')->limit(1),
+
+                'trip.images' => fn ($q) => $q
+                    ->orderBy('sort_order')
+                    ->limit(1),
+
                 'departure:id,date,time,location',
                 'partner:id,name,city',
             ])
-            ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+            ->when(
+                $filters['status'] ?? null,
+                fn ($q, $status) => $q->where('status', $status)
+            )
             ->latest()
             ->paginate($filters['per_page'] ?? 15)
-            ->through(fn (Booking $b) => $this->formatBooking($b));
+            ->through(fn (Booking $booking) => $this->formatBooking($booking));
     }
 
-    /** تفاصيل حجز */
+    /**
+     * Show a customer's booking.
+     */
     public function showBooking(Customer $customer, int $id): Booking
     {
         $booking = $customer->bookings()
@@ -233,137 +314,268 @@ class CustomerTourService
         return $booking;
     }
 
-    /** إلغاء حجز (لو Pending فقط) + تحرير المقاعد */
-    public function cancelBooking(Customer $customer, int $id, ?string $reason = null): Booking
-    {
-        $booking = $this->showBooking($customer, $id);
+    /**
+     * Cancel a pending booking and release reserved seats.
+     */
+    public function cancelBooking(
+        Customer $customer,
+        int $id,
+        ?string $reason = null
+    ): Booking {
+        return DB::transaction(function () use ($customer, $id, $reason) {
 
-        if ($booking->status !== BookingStatus::Pending) {
-            throw ValidationException::withMessages([
-                'booking' => [__('messages.booking_cancel_not_allowed')],
-            ]);
-        }
+            // Lock booking to prevent duplicate cancellation
+            $booking = $customer->bookings()
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
 
-        return DB::transaction(function () use ($booking, $reason) {
-            $booking->update([
-                'status' => BookingStatus::Cancelled->value,
-                'notes'  => $reason ? $booking->notes . "\n[إلغاء العميل]: " . $reason : $booking->notes,
-            ]);
-
-            // تحرير المقاعد في الموعد
-            $seats = $booking->adults + $booking->children;
-            if ($booking->departure) {
-                $booking->departure->decrement('seats_booked', $seats);
+            if (! $booking) {
+                throw new ModelNotFoundException(__('messages.booking_not_found'));
             }
 
-            return $booking->fresh(['trip:id,name,destination', 'departure:id,date']);
-        });
+            if ($booking->status !== BookingStatus::Pending) {
+                throw ValidationException::withMessages([
+                    'booking' => [__('messages.booking_cancel_not_allowed')],
+                ]);
+            }
+
+            // Lock departure
+            $departure = TripDeparture::query()
+                ->where('id', $booking->departure_id)
+                ->lockForUpdate()
+                ->first();
+
+            // Update booking status
+            $booking->update([
+                'status' => BookingStatus::Cancelled->value,
+                'notes' => $reason
+                    ? trim(($booking->notes ?? '') . "\n[إلغاء العميل]: " . $reason)
+                    : $booking->notes,
+            ]);
+
+            // Release seats safely
+            if ($departure) {
+                $seats = (int) $booking->adults + (int) $booking->children;
+
+                $newBookedSeats = max(
+                    0,
+                    (int) $departure->seats_booked - $seats
+                );
+
+                $departure->update([
+                    'seats_booked' => $newBookedSeats,
+                    'status' => $newBookedSeats >= (int) $departure->seats_total
+                        ? 'full'
+                        : 'available',
+                ]);
+            }
+
+            return $booking->fresh([
+                'trip:id,name,destination',
+                'departure:id,date',
+            ]);
+        }, 3);
     }
 
-    // ===== Helpers: Formatting =====
+    // =====================================================
+    // 4. Formatting Helpers
+    // =====================================================
 
     public function formatListItem(Trip $t): array
     {
-        $coverImage = $t->relationLoaded('images') ? $t->images->firstWhere('is_cover', true) ?? $t->images->first() : null;
+        $coverImage = $t->relationLoaded('images')
+            ? ($t->images->firstWhere('is_cover', true) ?? $t->images->first())
+            : null;
+
+        $nextDeparture = $t->next_departure_date
+            ?? ($t->relationLoaded('departures')
+                ? $t->departures
+                    ->firstWhere('date', '>=', today())
+                    ?->date
+                    ?->format('Y-m-d')
+                : null);
 
         return [
-            'id'              => $t->id,
-            'name'            => $t->name,
-            'destination'     => $t->destination,
-            'type'            => $t->type?->value,
-            'duration'        => $t->duration,
-            'adult_price'     => (float) $t->adult_price,
-            'child_price'     => (float) $t->child_price,
-            'max_group_size'  => (int) $t->max_group_size,
-            'cover_image'     => $coverImage?->path ? Storage::disk('public')->url($coverImage->path) : null,
-            'partner_name'    => $t->partner?->name,
-            'next_departure'  => $t->relationLoaded('departures')
-                ? $t->departures->firstWhere('date', '>=', today())?->date?->toIso8601String()
+            'id' => $t->id,
+            'name' => $t->name,
+            'destination' => $t->destination,
+            'type' => $t->type?->value,
+            'duration' => $t->duration,
+            'adult_price' => (float) $t->adult_price,
+            'child_price' => (float) $t->child_price,
+            'max_group_size' => (int) $t->max_group_size,
+            'rating' => (float) $t->rating,
+            'reviews_count' => (int) $t->reviews_count,
+            'is_featured' => (bool) $t->is_featured,
+            'guide_languages' => $this->guideLanguages($t),
+            'guide_languages_labels' => $this->guideLanguageLabels($t),
+            'cover_image' => $coverImage?->path
+                ? \App\Support\MediaUrl::public($coverImage->path)
                 : null,
-            'published_at'    => $t->published_at?->toIso8601String(),
+            'partner_name' => $t->partner?->name,
+            'has_departures' => $nextDeparture !== null,
+            'next_departure' => $nextDeparture
+                ? substr((string) $nextDeparture, 0, 10)
+                : null,
+            'published_at' => $t->published_at?->toIso8601String(),
         ];
     }
 
     public function formatDetail(Trip $t): array
     {
+        $departures = $t->relationLoaded('departures')
+            ? $t->departures
+                ->map(fn (TripDeparture $d) => $this->formatDeparture($d, $t))
+                ->values()
+            : collect();
+
         return [
-            'id'              => $t->id,
-            'name'            => $t->name,
-            'destination'     => $t->destination,
-            'type'            => $t->type?->value,
-            'duration'        => $t->duration,
-            'description'     => $t->description,
-            'adult_price'     => (float) $t->adult_price,
-            'child_price'     => (float) $t->child_price,
-            'max_group_size'  => (int) $t->max_group_size,
+            'id' => $t->id,
+            'name' => $t->name,
+            'destination' => $t->destination,
+            'type' => $t->type?->value,
+            'duration' => $t->duration,
+            'description' => $t->description,
+            'adult_price' => (float) $t->adult_price,
+            'child_price' => (float) $t->child_price,
+            'max_group_size' => (int) $t->max_group_size,
             'commission_rate' => (float) $t->commission_rate,
-            'inclusions'      => $t->inclusions ?? [],
-            'images'          => $t->relationLoaded('images')
+            'rating' => (float) $t->rating,
+            'reviews_count' => (int) $t->reviews_count,
+            'is_featured' => (bool) $t->is_featured,
+            'guide_languages' => $this->guideLanguages($t),
+            'guide_languages_labels' => $this->guideLanguageLabels($t),
+            'inclusions' => $t->inclusions ?? [],
+
+            'images' => $t->relationLoaded('images')
                 ? $t->images->map(fn ($i) => [
-                    'id'        => $i->id,
-                    'url'       => Storage::disk('public')->url($i->path),
-                    'is_cover'  => (bool) $i->is_cover,
+                    'id' => $i->id,
+                    'url' => \App\Support\MediaUrl::public($i->path),
+                    'is_cover' => (bool) $i->is_cover,
                 ])->values()->all()
                 : [],
-            'partner'         => $t->partner ? [
-                'id'   => $t->partner->id,
+
+            'partner' => $t->partner ? [
+                'id' => $t->partner->id,
                 'name' => $t->partner->name,
                 'city' => $t->partner->city,
             ] : null,
-            'itineraries'     => $t->relationLoaded('itineraries')
+
+            'itineraries' => $t->relationLoaded('itineraries')
                 ? $t->itineraries->map(fn ($it) => [
-                    'day'        => (int) $it->day,
-                    'title'      => $it->title,
-                    'description'=> $it->description,
+                    'day' => (int) $it->day,
+                    'title' => $it->title,
+                    'description' => $it->description,
                     'sort_order' => (int) $it->sort_order,
                 ])->values()->all()
                 : [],
-            'upcoming_departures' => $t->relationLoaded('departures')
-                ? $t->departures->map(fn (TripDeparture $d) => [
-                    'id'              => $d->id,
-                    'date'            => $d->date?->toIso8601String(),
-                    'time'            => $d->time,
-                    'location'        => $d->location,
-                    'seats_total'     => (int) $d->seats_total,
-                    'seats_booked'    => (int) $d->seats_booked,
-                    'seats_available' => $d->seatsAvailable(),
-                ])->values()->all()
-                : [],
-            'published_at'    => $t->published_at?->toIso8601String(),
+
+            'has_departures' => $departures->isNotEmpty(),
+            'departure_times' => $departures
+                ->pluck('time')
+                ->unique()
+                ->sort()
+                ->values()
+                ->all(),
+
+            'upcoming_departures' => $departures->all(),
+            'published_at' => $t->published_at?->toIso8601String(),
         ];
+    }
+
+    private function formatDeparture(TripDeparture $d, Trip $t): array
+    {
+        $available = $d->seatsAvailable();
+
+        return [
+            'id' => $d->id,
+            'date' => $d->date?->format('Y-m-d'),
+            'time' => $d->time,
+            'starts_at' => $d->date
+                ? $d->date->copy()
+                    ->setTimeFromTimeString($d->time)
+                    ->toIso8601String()
+                : null,
+            'location' => $d->location,
+            'seats_total' => (int) $d->seats_total,
+            'seats_booked' => (int) $d->seats_booked,
+            'seats_available' => $available,
+            'is_available' => $d->status === 'available' && $available > 0,
+            'adult_price' => (float) $t->adult_price,
+            'child_price' => (float) $t->child_price,
+        ];
+    }
+
+    private function guideLanguages(Trip $t): array
+    {
+        $value = $t->guide_languages;
+
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+
+        return is_array($value) ? array_values($value) : [];
+    }
+
+    private function guideLanguageLabels(Trip $t): array
+    {
+        $labels = [
+            'ar' => 'العربية',
+            'en' => 'English',
+            'fr' => 'Français',
+            'de' => 'Deutsch',
+            'es' => 'Español',
+            'it' => 'Italiano',
+            'ru' => 'Русский',
+            'tr' => 'Türkçe',
+            'zh' => '中文',
+        ];
+
+        return collect($this->guideLanguages($t))
+            ->map(fn ($code) => $labels[$code] ?? $code)
+            ->values()
+            ->all();
     }
 
     public function formatBooking(Booking $b): array
     {
         return [
-            'id'                => $b->id,
-            'reference'         => $b->reference,
-            'trip'              => $b->trip ? [
-                'id'          => $b->trip->id,
-                'name'        => $b->trip->name,
+            'id' => $b->id,
+            'reference' => $b->reference,
+
+            'trip' => $b->trip ? [
+                'id' => $b->trip->id,
+                'name' => $b->trip->name,
                 'destination' => $b->trip->destination,
-                'cover_image' => $b->trip->relationLoaded('images') && $b->trip->images->isNotEmpty()
-                    ? Storage::disk('public')->url($b->trip->images->first()->path)
-                    : null,
+                'cover_image' => $b->trip->relationLoaded('images')
+                    && $b->trip->images->isNotEmpty()
+                        ? \App\Support\MediaUrl::public(
+                            $b->trip->images->first()->path
+                        )
+                        : null,
             ] : null,
-            'departure'         => $b->departure ? [
-                'id'       => $b->departure->id,
-                'date'     => $b->departure->date?->toIso8601String(),
-                'time'     => $b->departure->time,
+
+            'departure' => $b->departure ? [
+                'id' => $b->departure->id,
+                'date' => $b->departure->date?->toIso8601String(),
+                'time' => $b->departure->time,
                 'location' => $b->departure->location,
             ] : null,
-            'partner'           => $b->partner ? [
-                'id'   => $b->partner->id,
+
+            'partner' => $b->partner ? [
+                'id' => $b->partner->id,
                 'name' => $b->partner->name,
                 'city' => $b->partner->city,
             ] : null,
-            'adults'            => (int) $b->adults,
-            'children'          => (int) $b->children,
-            'total_amount'      => (float) $b->total_amount,
-            'status'            => $b->status->value,
-            'status_label'      => $b->status->label(),
-            'notes'             => $b->notes,
-            'created_at'        => $b->created_at?->toIso8601String(),
+
+            'adults' => (int) $b->adults,
+            'children' => (int) $b->children,
+            'total_amount' => (float) $b->total_amount,
+            'status' => $b->status->value,
+            'status_label' => $b->status->label(),
+            'notes' => $b->notes,
+            'created_at' => $b->created_at?->toIso8601String(),
         ];
     }
 }

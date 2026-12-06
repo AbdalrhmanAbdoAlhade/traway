@@ -15,13 +15,14 @@ class AppServiceProvider extends ServiceProvider
     \App\Services\Flights\Contracts\FlightProviderInterface::class,
     \App\Services\Flights\Ndc\NdcClient::class,
 );
+      
     }
 
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+       public function boot(): void
     {
-        //
+        \App\Models\Customer::observe(\App\Observers\CustomerObserver::class);
     }
 }

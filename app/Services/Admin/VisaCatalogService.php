@@ -6,9 +6,7 @@ use App\Models\Partner;
 use App\Models\VisaCountry;
 use App\Models\VisaType;
 use App\Models\VisaTypeDocument;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class VisaCatalogService
 {

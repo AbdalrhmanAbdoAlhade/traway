@@ -161,23 +161,24 @@ class CustomerHomeService
         $destinations = collect();
 
         foreach ($tripsByDestination as $dest => $row) {
-            $image = TripImage::query()
-                ->where('is_cover', true)
-                ->whereIn('trip_id', function ($q) use ($dest) {
-                    $q->select('id')
-                        ->from('trips')
-                        ->where('destination', $dest)
-                        ->where('status', TripStatus::Published->value)
-                        ->limit(1);
-                })
-                ->value('path');
+            $tripId = \App\Models\Trip::query()
+                ->where('destination', $dest)
+                ->where('status', TripStatus::Published->value)
+                ->value('id');
+
+            $image = $tripId
+                ? TripImage::query()
+                    ->where('trip_id', $tripId)
+                    ->where('is_cover', true)
+                    ->value('path')
+                : null;
 
             $destinations->push([
                 'name'        => $dest,
                 'slug'        => str()->slug($dest),
                 'trips_count' => (int) $row->trips_count,
                 'price_from'  => (float) $row->price_from,
-                'image'       => $image ? Storage::disk('public')->url($image) : null,
+                'image'       => $image ? \App\Support\MediaUrl::public($image) : null,
             ]);
         }
 
@@ -197,7 +198,7 @@ class CustomerHomeService
                 'slug'        => str()->slug($dest),
                 'trips_count' => 0,
                 'price_from'  => $pkg ? (float) $pkg->price : 0,
-                'image'       => $pkg?->image_path ? Storage::disk('public')->url($pkg->image_path) : null,
+                'image'       => $pkg?->image_path ? \App\Support\MediaUrl::public($pkg->image_path) : null,
             ]);
         }
 
@@ -284,7 +285,7 @@ class CustomerHomeService
             'service'          => $p->service,
             'destination'      => $p->destination,
             'discount_percent' => (int) $p->discount_percent,
-            'image'            => $p->image_path ? Storage::disk('public')->url($p->image_path) : null,
+            'image'            => $p->image_path ? \App\Support\MediaUrl::public($p->image_path) : null,
             'is_featured'      => (bool) $p->is_featured,
             'is_banner'        => $isBanner,
             'starts_at'        => $p->starts_at?->toIso8601String(),
@@ -303,7 +304,7 @@ class CustomerHomeService
             'days'       => (int) $p->nights + 1,
             'price'      => (float) $p->price,
             'currency'   => $p->currency,
-            'image'      => $p->image_path ? Storage::disk('public')->url($p->image_path) : null,
+            'image'      => $p->image_path ? \App\Support\MediaUrl::public($p->image_path) : null,
             'includes'   => $p->includes ?? [],
             'sort_order' => (int) $p->sort_order,
         ];

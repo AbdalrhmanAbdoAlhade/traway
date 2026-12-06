@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Enums\ServiceType;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\EsimOrder;
 use App\Models\FlightBooking;
 use App\Models\HotelBooking;
@@ -17,6 +18,15 @@ class AdminBookingService
         $q = $filters['q'] ?? null;
         $rows = [];
         $counts = ['all' => 0] + array_fill_keys(array_column(ServiceType::cases(), 'value'), 0);
+
+        // بحث في أكثر من عمود (بدل الصيغة الغلط 'a|b')
+        $search = fn ($query, array $columns, string $s) => $query->where(function ($w) use ($columns, $s) {
+            foreach ($columns as $i => $column) {
+                $i === 0
+                    ? $w->where($column, 'like', "%{$s}%")
+                    : $w->orWhere($column, 'like', "%{$s}%");
+            }
+        });
 
         $collect = function (ServiceType $type, $query, callable $mapper) use (&$rows, &$counts, $filters) {
             $items = $query->get();
@@ -32,43 +42,91 @@ class AdminBookingService
             }
         };
 
-        $collect(ServiceType::Flight, FlightBooking::query()->when($q, fn ($w, $s) => $w->where('client_name|pnr', 'like', "%{$s}%")), fn ($b) => [
-            'service' => 'flight', 'reference' => $b->pnr, 'client_name' => $b->client_name,
-            'service_label' => $b->serviceLabel(), 'partner_name' => $b->partner?->name,
-            'amount' => (float) $b->amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
-            'created_at' => $b->created_at->toIso8601String(),
-        ]);
+        $collect(
+            ServiceType::Flight,
+            FlightBooking::query()->with('partner:id,name')
+                ->when($q, fn ($w, $s) => $search($w, ['client_name', 'pnr'], $s)),
+            fn ($b) => [
+                'service' => 'flight', 'id' => $b->id, 'reference' => $b->pnr,
+                'customer_id' => $b->getAttribute('customer_id'),
+                'client_name' => $b->client_name,
+                'service_label' => $b->serviceLabel(), 'partner_name' => $b->partner?->name,
+                'amount' => (float) $b->amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
+                'created_at' => $b->created_at->toIso8601String(),
+            ]
+        );
 
-        $collect(ServiceType::Hotel, HotelBooking::query()->when($q, fn ($w, $s) => $w->where('guest_name|reference', 'like', "%{$s}%")), fn ($b) => [
-            'service' => 'hotel', 'reference' => $b->reference, 'client_name' => $b->guest_name,
-            'service_label' => "فندق · {$b->roomType?->name} · {$b->nights} ليالي", 'partner_name' => $b->partner?->name,
-            'amount' => (float) $b->total_amount, 'status' => $b->status->value,
-            'status_label' => match ($b->status->value) { 'checked_in' => 'مقيم', 'checked_out' => 'مقفلة', default => $b->status->label() },
-            'created_at' => $b->created_at->toIso8601String(),
-        ]);
+        $collect(
+            ServiceType::Hotel,
+            HotelBooking::query()->with(['partner:id,name', 'roomType:id,name'])
+                ->when($q, fn ($w, $s) => $search($w, ['guest_name', 'reference'], $s)),
+            fn ($b) => [
+                'service' => 'hotel', 'id' => $b->id, 'reference' => $b->reference,
+                'customer_id' => $b->getAttribute('customer_id'),
+                'client_name' => $b->guest_name,
+                'service_label' => "فندق · {$b->roomType?->name} · {$b->nights} ليالي", 'partner_name' => $b->partner?->name,
+                'amount' => (float) $b->total_amount, 'status' => $b->status->value,
+                'status_label' => match ($b->status->value) { 'checked_in' => 'مقيم', 'checked_out' => 'مقفلة', default => $b->status->label() },
+                'created_at' => $b->created_at->toIso8601String(),
+            ]
+        );
 
-        $collect(ServiceType::Trip, Booking::query()->when($q, fn ($w, $s) => $w->where('client_name|reference', 'like', "%{$s}%")), fn ($b) => [
-            'service' => 'trip', 'reference' => $b->reference, 'client_name' => $b->client_name,
-            'service_label' => "رحلة · {$b->trip?->name}", 'partner_name' => $b->partner?->name,
-            'amount' => (float) $b->total_amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
-            'created_at' => $b->created_at->toIso8601String(),
-        ]);
+        $collect(
+            ServiceType::Trip,
+            Booking::query()->with(['partner:id,name', 'trip:id,name'])
+                ->when($q, fn ($w, $s) => $search($w, ['client_name', 'reference'], $s)),
+            fn ($b) => [
+                'service' => 'trip', 'id' => $b->id, 'reference' => $b->reference,
+                'customer_id' => $b->customer_id,
+                'client_name' => $b->client_name,
+                'service_label' => "رحلة · {$b->trip?->name}", 'partner_name' => $b->partner?->name,
+                'amount' => (float) $b->total_amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
+                'created_at' => $b->created_at->toIso8601String(),
+            ]
+        );
 
-        $collect(ServiceType::Visa, VisaRequest::query()->with('type:id,name')->when($q, fn ($w, $s) => $w->where('client_name|reference', 'like', "%{$s}%")), fn ($b) => [
-            'service' => 'visa', 'reference' => $b->reference, 'client_name' => $b->client_name,
-            'service_label' => "تأشيرة · {$b->type?->name}", 'partner_name' => $b->partner?->name,
-            'amount' => (float) $b->amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
-            'created_at' => $b->created_at->toIso8601String(),
-        ]);
+        $collect(
+            ServiceType::Visa,
+            VisaRequest::query()->with(['type:id,name', 'partner:id,name'])
+                ->when($q, fn ($w, $s) => $search($w, ['client_name', 'reference'], $s)),
+            fn ($b) => [
+                'service' => 'visa', 'id' => $b->id, 'reference' => $b->reference,
+                'customer_id' => $b->customer_id,
+                'client_name' => $b->client_name,
+                'service_label' => "تأشيرة · {$b->type?->name}", 'partner_name' => $b->partner?->name,
+                'amount' => (float) $b->amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
+                'created_at' => $b->created_at->toIso8601String(),
+            ]
+        );
 
-        $collect(ServiceType::Esim, EsimOrder::query()->with('package:id,country,data_amount')->when($q, fn ($w, $s) => $w->where('client_name|reference', 'like', "%{$s}%")), fn ($b) => [
-            'service' => 'esim', 'reference' => $b->reference, 'client_name' => $b->client_name,
-            'service_label' => $b->serviceLabel(), 'partner_name' => null,
-            'amount' => (float) $b->amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
-            'created_at' => $b->created_at->toIso8601String(),
-        ]);
+        $collect(
+            ServiceType::Esim,
+            EsimOrder::query()->with('package:id,country,data_amount')
+                ->when($q, fn ($w, $s) => $search($w, ['client_name', 'reference'], $s)),
+            fn ($b) => [
+                'service' => 'esim', 'id' => $b->id, 'reference' => $b->reference,
+                'customer_id' => $b->customer_id,
+                'client_name' => $b->client_name,
+                'service_label' => $b->serviceLabel(), 'partner_name' => null,
+                'amount' => (float) $b->amount, 'status' => $b->status->value, 'status_label' => $b->status->label(),
+                'created_at' => $b->created_at->toIso8601String(),
+            ]
+        );
 
         usort($rows, fn ($a, $b) => $b['created_at'] <=> $a['created_at']);
+
+        // كائن العميل لكل صف (استعلام واحد، بدون N+1)
+        $customers = Customer::query()
+            ->whereIn('id', collect($rows)->pluck('customer_id')->filter()->unique())
+            ->get(['id', 'name'])
+            ->keyBy('id');
+
+        $rows = array_map(function (array $row) use ($customers) {
+            $customer = $row['customer_id'] ? $customers->get($row['customer_id']) : null;
+            $row['customer'] = $customer ? ['id' => $customer->id, 'name' => $customer->name] : null;
+
+            return $row;
+        }, $rows);
 
         return ['counts' => $counts, 'rows' => $rows];
     }

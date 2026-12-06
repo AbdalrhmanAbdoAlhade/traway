@@ -157,7 +157,7 @@ class CustomerHotelService
                 'nights'            => $nights,
                 'price_per_night'   => (float) $rt->base_price,
                 'total_amount'      => $available > 0 ? $total : null,
-                'image'             => $rt->image_path ? Storage::disk('public')->url($rt->image_path) : null,
+                'image'             => $rt->image_path ? \App\Support\MediaUrl::public($rt->image_path) : null,
             ];
         })->values()->all();
     }
@@ -362,7 +362,7 @@ class CustomerHotelService
             'city'         => $h->city,
             'star_rating'  => (int) $h->star_rating,
             'address'      => $h->address,
-            'cover_image'  => $coverImage?->path ? Storage::disk('public')->url($coverImage->path) : null,
+            'cover_image'  => $coverImage?->path ? \App\Support\MediaUrl::public($coverImage->path) : null,
             'amenities'    => $h->amenities ?? [],
             'min_price'    => $h->partner?->roomTypes?->min('base_price') ?? null,
         ];
@@ -392,7 +392,7 @@ class CustomerHotelService
             'images'            => $h->relationLoaded('images')
                 ? $h->images->map(fn ($i) => [
                     'id'       => $i->id,
-                    'url'      => Storage::disk('public')->url($i->path),
+                    'url'      => \App\Support\MediaUrl::public($i->path),
                     'is_cover' => (bool) $i->is_cover,
                 ])->values()->all()
                 : [],
@@ -407,7 +407,7 @@ class CustomerHotelService
                     'total_rooms'       => (int) $rt->total_rooms,
                     'base_price'        => (float) $rt->base_price,
                     'breakfast_included'=> (bool) $rt->breakfast_included,
-                    'image'             => $rt->image_path ? Storage::disk('public')->url($rt->image_path) : null,
+                    'image'             => $rt->image_path ? \App\Support\MediaUrl::public($rt->image_path) : null,
                 ])->values()->all()
                 : [],
             'published_at'      => $h->published_at?->toIso8601String(),
@@ -428,7 +428,7 @@ class CustomerHotelService
                 'id'         => $b->roomType->id,
                 'name'       => $b->roomType->name,
                 'base_price' => (float) $b->roomType->base_price,
-                'image'      => $b->roomType->image_path ? Storage::disk('public')->url($b->roomType->image_path) : null,
+                'image'      => $b->roomType->image_path ? \App\Support\MediaUrl::public($b->roomType->image_path) : null,
             ] : null,
             'guest_name'     => $b->guest_name,
             'adults'         => (int) $b->adults,
