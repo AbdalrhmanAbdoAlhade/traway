@@ -30,6 +30,12 @@ class StorePartnerRequestRequest extends FormRequest
                 Rule::unique('users', 'email'),
                 Rule::unique('partner_requests', 'email')->where('status', 'pending'),
             ],
+          'cover_image' => [
+    'required',
+    'image',
+    'mimes:jpg,jpeg,png,webp',
+    'max:5120',
+],
             'documents' => ['required', 'array'],
             'documents.commercial_register' => ['required', ...$file],
             'documents.tax_card' => ['required', ...$file],
