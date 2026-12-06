@@ -18,6 +18,57 @@ class CustomerAuthController extends Controller
     public function __construct(private readonly CustomerAuthService $auth)
     {
     }
+ /**
+ * OTP Login (الخطوة 1): إرسال OTP للعميل بناءً على رقم الموبايل.
+ * - endpoint عام (لا يتطلب token).
+ * - لا يكشف ما إذا كان الموبايل مسجّلًا (anti-enumeration).
+ */
+public function sendOtpForLogin(Request $request): JsonResponse
+{
+    $data = $request->validate([
+        'phone' => ['required', 'string', 'max:20'],
+    ]);
+
+    $otp = $this->auth->sendOtpForLogin($data['phone']);
+
+    return response()->json([
+        'message' => __('messages.otp_sent'),
+        'data' => [
+            'otp' => $otp ?: null,
+            'expires_in_minutes' => 10,
+        ],
+    ]);
+}
+/**
+ * OTP Login (الخطوة 2): التحقق من OTP وإصدار customer_token.
+ * - endpoint عام (لا يتطلب token).
+ * - بنجاح التحقق يُصدر token جديد ويُحدّث last_login_at.
+ */
+public function loginWithOtp(Request $request): JsonResponse
+{
+    $data = $request->validate([
+        'phone'       => ['required', 'string', 'max:20'],
+        'code'        => ['required', 'string', 'size:6'],
+        'device_name' => ['nullable', 'string', 'max:100'],
+        'fcm_token'   => ['nullable', 'string', 'max:255'],
+    ]);
+
+    $result = $this->auth->loginWithOtp(
+        $data['phone'],
+        $data['code'],
+        $data['device_name'] ?? 'customer-app',
+        $data['fcm_token'] ?? null
+    );
+
+    return response()->json([
+        'message' => __('messages.login_success'),
+        'data'    => [
+            'customer'   => new CustomerResource($result['customer']),
+            'token'      => $result['token'],
+            'token_type' => 'Bearer',
+        ],
+    ]);
+}
 
     /** تسجيل عميل جديد */
     public function register(RegisterCustomerRequest $request): JsonResponse
