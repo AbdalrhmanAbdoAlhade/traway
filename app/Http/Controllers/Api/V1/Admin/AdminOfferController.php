@@ -39,33 +39,40 @@ class AdminOfferController extends Controller
 
     // -------- العروض --------
 
-    public function storePromotion(StorePromotionRequest $request): JsonResponse
-    {
-        return response()->json([
-            'message' => __('messages.promotion_created'),
-            'data' => $this->offerService->createPromotion($request->validated()),
-        ], 201);
-    }
+ public function storePromotion(StorePromotionRequest $request): JsonResponse
+{
+    $promotion = $this->offerService->createPromotion($request->validated());
 
-    public function updatePromotion(Request $request, Promotion $promotion): JsonResponse
-    {
-        $data = $request->validate([
-            'title' => ['sometimes', 'string', 'max:200'],
-            'service' => ['sometimes', 'string'],
-            'destination' => ['nullable', 'string', 'max:100'],
-            'discount_percent' => ['sometimes', 'integer', 'min:1', 'max:90'],
-            'image_path' => ['nullable', 'string', 'max:255'],
-            'is_featured' => ['boolean'],
-            'is_active' => ['boolean'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-        ]);
+    return response()->json([
+        'message' => __('messages.promotion_created'),
+        'data'    => $promotion,
+    ], 201);
+}
 
-        return response()->json([
-            'message' => __('messages.promotion_updated'),
-            'data' => $this->offerService->updatePromotion($promotion, $data),
-        ]);
-    }
+public function updatePromotion(Request $request, Promotion $promotion): JsonResponse
+{
+    $data = $request->validate([
+        'title'            => ['sometimes', 'string', 'max:200'],
+        'service'          => ['sometimes', 'string'],
+        'destination'      => ['nullable', 'string', 'max:100'],
+        'discount_percent' => ['sometimes', 'integer', 'min:1', 'max:90'],
+        'image_path'       => ['nullable', 'string', 'max:255'],
+        'is_featured'      => ['boolean'],
+        'is_active'        => ['boolean'],
+        'starts_at'        => ['nullable', 'date'],
+        'ends_at'          => ['nullable', 'date', 'after_or_equal:starts_at'],
+
+        // مصفوفة كيانات (ممكن فاضية = عرض عام)
+        'promotables'         => ['nullable', 'array'],
+        'promotables.*.type'  => ['required_with:promotables', 'in:flight,hotel,package'],
+        'promotables.*.id'    => ['required_with:promotables', 'integer', 'min:1'],
+    ]);
+
+    return response()->json([
+        'message' => __('messages.promotion_updated'),
+        'data'    => $this->offerService->updatePromotion($promotion, $data),
+    ]);
+}
 
     public function deletePromotion(Promotion $promotion): JsonResponse
     {

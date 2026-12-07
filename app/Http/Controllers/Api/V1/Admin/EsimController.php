@@ -9,6 +9,7 @@ use App\Models\EsimPackage;
 use App\Services\Admin\EsimService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Http\Requests\Admin\UpdateEsimPackageRequest;
 
 class EsimController extends Controller
 {
@@ -42,6 +43,30 @@ class EsimController extends Controller
     {
         return response()->json(['message' => __('messages.publish_toggled'), 'data' => new EsimPackageResource($this->esimService->togglePublish($package))]);
     }
+
+public function update(
+    UpdateEsimPackageRequest $request,
+    EsimPackage $package
+): JsonResponse {
+    $updated = $this->esimService->updatePackage(
+        $package,
+        $request->validated()
+    );
+
+    return response()->json([
+        'message' => 'تم تحديث باقة eSIM بنجاح.',
+        'data' => new EsimPackageResource($updated),
+    ]);
+}
+
+public function destroy(EsimPackage $package): JsonResponse
+{
+    $this->esimService->deletePackage($package);
+
+    return response()->json([
+        'message' => 'تم حذف باقة eSIM بنجاح.',
+    ]);
+}
 
     public function sell(Request $request): JsonResponse
     {

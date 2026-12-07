@@ -29,10 +29,62 @@ class VisaCatalogController extends Controller
         $data = $request->validate([
             'code' => ['required', 'string', 'size:2', 'unique:visa_countries,code'],
             'name' => ['required', 'string', 'max:100'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'responsible_partner_id' => ['nullable', 'exists:partners,id'],
         ]);
 
-        return response()->json(['message' => __('messages.country_added'), 'data' => new VisaCountryResource($this->catalog->addCountry($data))], 201);
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('visa-countries', 'public');
+        }
+        unset($data['image']);
+
+        return response()->json([
+            'message' => __('messages.country_added'),
+            'data' => new VisaCountryResource($this->catalog->addCountry($data)),
+        ], 201);
+    }
+
+    public function updateCountry(Request $request, VisaCountry $country): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:100'],
+            'code' => ['sometimes', 'nullable', 'in:gulf,schengen,asia'],
+            'is_active' => ['sometimes', 'boolean'],
+            'image' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_image' => ['sometimes', 'boolean'],
+        ]);
+
+        $image = $request->file('image');
+        $removeImage = (bool) ($data['remove_image'] ?? false);
+        unset($data['image'], $data['remove_image']);
+
+        return response()->json([
+            'message' => 'تم تحديث الدولة بنجاح.',
+            'data' => new VisaCountryResource($this->catalog->updateCountry($country, $data, $image, $removeImage)),
+        ]);
+    }
+
+    /**
+     * حذف دولة من الكتالوج.
+     * - لو أي نوع تأشيرة فيها عليه طلبات: 422 (الأفضل إيقافها is_active=false).
+     * - غير كده: يحذفها مع أنواعها ومستنداتها وصورتها.
+     */
+    public function destroyCountry(VisaCountry $country): JsonResponse
+    {
+        $requestsCount = (int) $country->types()->withCount('requests')->get()->sum('requests_count');
+
+        if ($requestsCount > 0) {
+            return response()->json([
+                'message'        => 'لا يمكن حذف الدولة لوجود طلبات تأشيرة مرتبطة بها، يمكنك إيقافها بدلاً من الحذف.',
+                'code'           => 'visa_country_has_requests',
+                'requests_count' => $requestsCount,
+                'suggestion'     => 'deactivate',
+            ], 422);
+        }
+
+        $this->catalog->deleteCountry($country);
+
+        return response()->json(['message' => 'تم حذف الدولة بنجاح.']);
     }
 
     public function types(VisaCountry $country): JsonResponse
@@ -101,9 +153,15 @@ class VisaCatalogController extends Controller
         return response()->json(['message' => __('messages.document_added'), 'data' => $this->catalog->addDocument($type, $data)], 201);
     }
 
-    public function toggleDocument(VisaTypeDocument $document): JsonResponse
+    public function toggleDocument(Request $request, VisaTypeDocument $document): JsonResponse
     {
-        return response()->json(['data' => $this->catalog->toggleDocument($document)]);
+        $data = $request->validate([
+            'is_required' => ['sometimes', 'boolean'],
+        ]);
+
+        return response()->json([
+            'data' => $this->catalog->toggleDocument($document, $data['is_required'] ?? null),
+        ]);
     }
 
     public function reorderDocuments(Request $request, VisaType $type): JsonResponse

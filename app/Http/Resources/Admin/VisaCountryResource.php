@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,6 +14,9 @@ class VisaCountryResource extends JsonResource
             'id' => $this->id,
             'code' => $this->code,
             'name' => $this->name,
+            'image' => $this->image_path
+                ? MediaUrl::public($this->image_path)
+                : null,
             'is_active' => $this->is_active,
             'types_count' => $this->whenCounted('types'),
             'responsible_partner' => $this->responsiblePartner?->name,
