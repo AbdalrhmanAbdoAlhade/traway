@@ -3,82 +3,119 @@
 namespace App\Services;
 
 use App\Enums\EmployeeRoleType;
+use App\Enums\EmployeeType;
 use App\Models\EmployeeRole;
 use App\Models\User;
 use App\Support\Permissions;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\UnauthorizedException;
 use Illuminate\Validation\ValidationException;
 
 class EmployeeRoleService
 {
-    public function listFor(User $user, ?string $type = null)
+    // ============ قراءة ============
+
+    public function listFor(User $user, ?EmployeeRoleType $type = null)
     {
-        return EmployeeRole::query()
-            ->where('partner_id', $user->partner_id)
-            ->when($type, fn ($query) => $query->where('type', $type))
+        $query = EmployeeRole::query()
             ->withCount('users')
+            ->when(
+                $type,
+                fn ($q) => $q->where('type', $type->value)
+            )
             ->orderBy('is_system', 'desc')
-            ->orderBy('name->ar')
-            ->get();
+            ->orderBy('name->ar');
+
+        $this->applyVisibilityScope($query, $user);
+
+        return $query->get();
     }
 
-    public function create(User $creator, array $data): User
+    /** نطاق الرؤية حسب نوع المستخدم */
+    protected function applyVisibilityScope(Builder $query, User $user): void
     {
-        $employee = DB::transaction(function () use ($creator, $data) {
-            $role = EmployeeRole::findOrFail($data['employee_role_id']);
-            $this->roleService->ensureOwnedBy($role, $creator);
-            $this->ensureRoleTypeFits(
-                $role,
-                $creator->isAdmin()
-                    ? EmployeeRoleType::Admin
-                    : EmployeeRoleType::from($creator->partner->type->value)
-            );
+        // الأدمن أو موظف الأدمن: يشوف أدوار جهة الإدارة فقط
+        if ($user->isAdmin() || $user->isAdminStaff()) {
+            $query->whereIn('type', [
+                EmployeeRoleType::Admin->value,
+                EmployeeRoleType::AdminStaff->value,
+            ]);
+            return;
+        }
 
-            return User::create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'] ?? null,
-                'role' => UserRole::Employee,
-                'employee_type' => $creator->isAdmin() ? EmployeeType::AdminStaff : EmployeeType::PartnerStaff,
-                'employee_role_id' => $role->id,
-                'partner_id' => $creator->isAdmin() ? null : $creator->partner_id,
-                'permissions' => $data['permissions'] ?? null, // null = يرث صلاحيات الدور
-                'status' => UserStatus::Pending,
+        // صاحب الحساب أو موظف الشريك: يشوف أدوار شركته فقط
+        if ($user->isOwner() || $user->isPartnerStaff()) {
+            $query->where('partner_id', $user->partner_id)
+                ->whereIn('type', [
+                    EmployeeRoleType::Partner->value,
+                    EmployeeRoleType::PartnerStaff->value,
+                ]);
+            return;
+        }
+
+        // أي حد تاني: مفيش حاجة
+        $query->whereRaw('1 = 0');
+    }
+
+    // ============ إنشاء دور ============
+
+    public function create(User $creator, array $data): EmployeeRole
+    {
+        $type = $this->resolveType($creator, $data['type'] ?? null);
+
+        $this->ensureCanCreateType($creator, $type);
+
+        $partnerId = $type->isPartnerSide() ? $creator->partner_id : null;
+
+        $names = $data['name'];
+        $permissions = $data['permissions'] ?? [];
+
+        $this->ensureModulesMatchType($type, $permissions);
+        $this->ensureUniqueNames($partnerId, $type, $names);
+
+        return DB::transaction(function () use ($creator, $type, $partnerId, $names, $permissions) {
+            return EmployeeRole::create([
+                'partner_id'  => $partnerId,
+                'type'        => $type->value,
+                'name'        => $names,
+                'permissions' => $permissions,
+                'is_system'   => false,
+                'created_by'  => $creator->id,
             ]);
         });
-
-        $this->activationService->sendInvitation($employee);
-
-        return $employee;
     }
 
-    public function update(User $actor, User $employee, array $data): User
-    {
-        $this->ensureSameScope($actor, $employee);
+    // ============ تعديل دور ============
 
-        if (isset($data['employee_role_id'])) {
-            $role = EmployeeRole::findOrFail($data['employee_role_id']);
-            $this->roleService->ensureOwnedBy($role, $actor);
-            $this->ensureRoleTypeFits(
-                $role,
-                $employee->employee_type === EmployeeType::AdminStaff
-                    ? EmployeeRoleType::Admin
-                    : EmployeeRoleType::from($employee->partner->type->value)
+    public function update(EmployeeRole $role, array $data): EmployeeRole
+    {
+        $this->ensureEditable($role);
+
+        // منع تغيير type / partner_id / is_system بعد الإنشاء
+        unset($data['type'], $data['partner_id'], $data['is_system']);
+
+        if (array_key_exists('name', $data)) {
+            $names = $data['name'];
+            $this->ensureUniqueNames(
+                $role->partner_id,
+                $role->type,
+                $names,
+                $role->id
             );
+            $data['name'] = $names;
         }
 
-        $employee->update($data);
-
-        return $employee->fresh(['employeeRole', 'partner']);
-    }
-
-    private function ensureRoleTypeFits(EmployeeRole $role, EmployeeRoleType $expected): void
-    {
-        if ($role->type !== $expected) {
-            throw ValidationException::withMessages([
-                'employee_role_id' => ['نوع الدور لا يناسب هذا الموظف.'],
-            ]);
+        if (array_key_exists('permissions', $data)) {
+            $this->ensureModulesMatchType($role->type, $data['permissions']);
         }
+
+        $role->update($data);
+
+        return $role->fresh()->loadCount('users');
     }
+
+    // ============ حذف دور ============
 
     public function delete(EmployeeRole $role): void
     {
@@ -91,6 +128,51 @@ class EmployeeRoleService
         }
 
         $role->delete();
+    }
+
+    // ============ ملكية / صلاحيات ============
+
+    public function ensureOwnedBy(EmployeeRole $role, User $user): void
+    {
+        if (! $this->canManage($role, $user)) {
+            abort(403, __('messages.forbidden'));
+        }
+    }
+
+    protected function canManage(EmployeeRole $role, User $user): bool
+    {
+        if ($user->isAdmin() || $user->isAdminStaff()) {
+            return in_array($role->type, [
+                EmployeeRoleType::Admin,
+                EmployeeRoleType::AdminStaff,
+            ], true);
+        }
+
+        if ($user->isOwner()) {
+            return $role->partner_id === $user->partner_id
+                && in_array($role->type, [
+                    EmployeeRoleType::Partner,
+                    EmployeeRoleType::PartnerStaff,
+                ], true);
+        }
+
+        return false;
+    }
+
+    protected function ensureCanCreateType(User $creator, EmployeeRoleType $type): void
+    {
+        $allowed = match (true) {
+            $creator->isAdmin(),
+            $creator->isAdminStaff() => $type->isAdminSide(),
+            $creator->isOwner()       => $type->isPartnerSide(),
+            default                  => false,
+        };
+
+        if (! $allowed) {
+            throw new UnauthorizedException(
+                'You are not allowed to create this role type.'
+            );
+        }
     }
 
     public function ensureEditable(EmployeeRole $role): void
@@ -108,14 +190,20 @@ class EmployeeRoleService
     protected function resolveType(User $creator, ?string $requested): EmployeeRoleType
     {
         if ($creator->partner_id === null) {
-            return EmployeeRoleType::from($requested ?? EmployeeRoleType::Admin->value);
+            // الأدمن أو موظف الأدمن: يختار بين admin / admin_staff
+            return EmployeeRoleType::from(
+                $requested ?? EmployeeRoleType::AdminStaff->value
+            );
         }
 
-        return EmployeeRoleType::from($creator->partner->type->value);
+        // صاحب الحساب: يختار بين partner / partner_staff
+        return EmployeeRoleType::from(
+            $requested ?? EmployeeRoleType::PartnerStaff->value
+        );
     }
 
     /**
-     * Every module in the matrix must belong to the role type.
+     * كل الموديولات في المصفوفة لازم تكون مسموح بها لنوع الدور ده.
      */
     protected function ensureModulesMatchType(EmployeeRoleType $type, array $permissions): void
     {
@@ -129,8 +217,7 @@ class EmployeeRoleService
     }
 
     /**
-     * Ensure Arabic and English role names are unique
-     * within the same partner and type.
+     * أسماء الدور (ar/en) لازم تكون متفردة جوه نفس الشريك + نفس النوع.
      */
     protected function ensureUniqueNames(
         ?int $partnerId,
@@ -147,7 +234,10 @@ class EmployeeRoleService
                 ->where('partner_id', $partnerId)
                 ->where('type', $type->value)
                 ->where("name->{$locale}", $names[$locale])
-                ->when($ignoreRoleId, fn ($query) => $query->where('id', '!=', $ignoreRoleId))
+                ->when(
+                    $ignoreRoleId,
+                    fn ($q) => $q->where('id', '!=', $ignoreRoleId)
+                )
                 ->exists();
 
             if ($exists) {
@@ -163,12 +253,23 @@ class EmployeeRoleService
     }
 
     /**
-     * Ensure the role belongs to the same partner.
+     * يتأكد إن نوع الدور يناسب الموظف (للاستخدام من EmployeeService).
      */
-    public function ensureOwnedBy(EmployeeRole $role, User $user): void
+    public function ensureRoleTypeFits(EmployeeRole $role, EmployeeRoleType $expected): void
     {
-        if ($role->partner_id !== $user->partner_id) {
-            abort(403, __('messages.forbidden'));
+        if ($role->type !== $expected) {
+            throw ValidationException::withMessages([
+                'employee_role_id' => ['نوع الدور لا يناسب هذا الموظف.'],
+            ]);
         }
     }
-}
+
+    /**
+     * نوع الدور المتوقع لموظف حسب employee_type بتاعه.
+     */
+    public function expectedTypeFor(User $employee): EmployeeRoleType
+    {
+        return $employee->employee_type === EmployeeType::AdminStaff
+            ? EmployeeRoleType::AdminStaff
+            : EmployeeRoleType::PartnerStaff;
+    }

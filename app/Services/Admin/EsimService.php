@@ -92,6 +92,44 @@ class EsimService
         );
     }
 
+public function updatePackage(EsimPackage $package, array $data): EsimPackage
+{
+    // إعادة حساب التكلفة النهائية فقط عند تغيير تكلفة المزود.
+    if (array_key_exists('provider_cost', $data)) {
+        $margin = (float) EsimSetting::current()->margin_percent;
+
+        $data['final_cost'] = round(
+            (float) $data['provider_cost'] * (1 + $margin / 100),
+            2
+        );
+    }
+
+    // الحقول غير المرسلة تظل كما هي، ومنها سعر البيع.
+    $package->update($data);
+
+    return $package->fresh();
+}
+
+public function deletePackage(EsimPackage $package): void
+{
+    DB::transaction(function () use ($package) {
+        $lockedPackage = EsimPackage::query()
+            ->whereKey($package->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        if ($lockedPackage->orders()->exists()) {
+            throw ValidationException::withMessages([
+                'package' => [
+                    'لا يمكن حذف الباقة لوجود طلبات شراء مرتبطة بها. يمكنك إلغاء نشرها بدلاً من حذفها.',
+                ],
+            ]);
+        }
+
+        $lockedPackage->delete();
+    });
+}
+
     public function togglePublish(EsimPackage $package): EsimPackage
     {
         $package->update(['is_published' => ! $package->is_published]);

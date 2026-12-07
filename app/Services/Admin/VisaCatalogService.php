@@ -7,6 +7,8 @@ use App\Models\VisaCountry;
 use App\Models\VisaType;
 use App\Models\VisaTypeDocument;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class VisaCatalogService
 {
@@ -94,9 +96,50 @@ class VisaCatalogService
             }
         });
     }
+public function updateCountry(
+    VisaCountry $country,
+    array $data,
+    ?UploadedFile $image = null,
+    bool $removeImage = false
+): VisaCountry {
+    $oldImagePath = $country->image_path;
+    $newImagePath = null;
 
-    public function deleteDocument(VisaTypeDocument $document): void
+    if ($image) {
+        $newImagePath = $image->store('visa-countries', 'public');
+        $data['image_path'] = $newImagePath;
+    } elseif ($removeImage) {
+        $data['image_path'] = null;
+    }
+
+    try {
+        DB::transaction(function () use ($country, $data) {
+            $country->update($data);
+        });
+    } catch (\Throwable $e) {
+        if ($newImagePath) {
+            Storage::disk('public')->delete($newImagePath);
+        }
+
+        throw $e;
+    }
+
+    if (($image || $removeImage) && $oldImagePath) {
+        Storage::disk('public')->delete($oldImagePath);
+    }
+
+    return $country->fresh();
+}
+       public function deleteDocument(VisaTypeDocument $document): void
     {
         $document->delete();
     }
+
+    public function deleteCountry(VisaCountry $country): void
+    {
+        DB::transaction(function () use ($country) {
+            $country->delete();
+        });
+    }
+
 }
