@@ -164,7 +164,9 @@ Route::prefix('v1')->group(function () {
         // تصفّح عام + حجز محمي
         Route::get('tours',                [CustomerTourController::class, 'index'])->name('tours.index');
         Route::get('tours/destinations',   [CustomerTourController::class, 'destinations']);
-        Route::get('tours/{id}',           [CustomerTourController::class, 'show'])->name('tours.show');
+       Route::get('tours/{id}', [CustomerTourController::class, 'show'])
+    ->whereNumber('id')
+    ->name('tours.show');
 
         Route::middleware(['auth:customer', 'customer.active'])->prefix('tours')->name('tours.')->group(function () {
             Route::post('bookings',                [CustomerTourController::class, 'storeBooking'])->name('bookings.store');
@@ -215,7 +217,8 @@ Route::prefix('v1')->group(function () {
         Route::prefix('esim')->name('esim.')->group(function () {
             Route::get('/',         [CustomerEsimController::class, 'index'])->name('index');
             Route::get('countries', [CustomerEsimController::class, 'countries']);
-            Route::get('{id}',      [CustomerEsimController::class, 'show'])->name('show');
+           Route::get('/{id}', [CustomerEsimController::class, 'show'])
+    ->whereNumber('id');
         });
 
         Route::middleware(['auth:customer', 'customer.active'])->prefix('esim')->name('esim.')->group(function () {
@@ -363,7 +366,7 @@ Route::prefix('v1')->group(function () {
           
             // كتالوج التأشيرات (إدارة)
             Route::get('visa-catalog/countries', [VisaCatalogController::class, 'countries']);
-          Route::delete('visa-catalog/types/{type}', [VisaCatalogController::class, 'destroyType']);
+            Route::delete('visa-catalog/types/{type}', [VisaCatalogController::class, 'destroyType']);
             Route::post('visa-catalog/countries', [VisaCatalogController::class, 'storeCountry']);
             Route::get('visa-catalog/countries/{country}/types', [VisaCatalogController::class, 'types']);
             Route::post('visa-catalog/countries/{country}/types', [VisaCatalogController::class, 'storeType']);
@@ -373,7 +376,9 @@ Route::prefix('v1')->group(function () {
             Route::post('visa-catalog/documents/{document}/toggle', [VisaCatalogController::class, 'toggleDocument']);
             Route::post('visa-catalog/types/{type}/documents/reorder', [VisaCatalogController::class, 'reorderDocuments']);
             Route::delete('visa-catalog/documents/{document}', [VisaCatalogController::class, 'destroyDocument']);
-
+            Route::post('visa-catalog/countries/{country}', [VisaCatalogController::class, 'updateCountry']);
+            Route::delete('visa-catalog/countries/{country}', [VisaCatalogController::class, 'destroyCountry']);
+          
             // شرائح eSIM
             Route::get('esim', [EsimController::class, 'index']);
             Route::post('esim/sync', [EsimController::class, 'sync']);
@@ -381,7 +386,9 @@ Route::prefix('v1')->group(function () {
             Route::post('esim/packages', [EsimController::class, 'store']);
             Route::post('esim/packages/{package}/publish', [EsimController::class, 'togglePublish']);
             Route::post('esim/sell', [EsimController::class, 'sell']);
-
+			Route::put('esim/packages/{package}', [EsimController::class, 'update']);
+            Route::delete('esim/packages/{package}', [EsimController::class, 'destroy']);	
+          	
             // الموظفون (إدارة Traway)
             Route::get('employees', [AdminEmployeeController::class, 'index'])->middleware('permission:employees,view');
             Route::post('employees', [AdminEmployeeController::class, 'store'])->middleware('permission:employees,add');
