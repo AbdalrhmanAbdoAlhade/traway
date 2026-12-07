@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Promotion extends Model
 {
@@ -32,11 +33,68 @@ class Promotion extends Model
         ];
     }
 
+    /**
+     * All entities associated with this promotion.
+     */
+    public function promotables()
+    {
+        return $this->morphToMany(
+            Model::class,
+            'promotable',
+            'promotables',
+            'promotion_id',
+            'promotable_id'
+        );
+    }
+
+    /**
+     * Flights associated with this promotion.
+     */
+    public function flights(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Flight::class,
+            'promotables',
+            'promotion_id',
+            'promotable_id'
+        )->wherePivot('promotable_type', 'flight');
+    }
+
+    /**
+     * Hotels associated with this promotion.
+     */
+    public function hotels(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Hotel::class,
+            'promotables',
+            'promotion_id',
+            'promotable_id'
+        )->wherePivot('promotable_type', 'hotel');
+    }
+
+    /**
+     * Featured packages associated with this promotion.
+     */
+    public function packages(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            FeaturedPackage::class,
+            'promotables',
+            'promotion_id',
+            'promotable_id'
+        )->wherePivot('promotable_type', 'package');
+    }
+
+    /**
+     * Check whether the promotion is currently active.
+     */
     public function isLive(): bool
     {
         if (! $this->is_active) {
             return false;
         }
+
         $today = today();
 
         return ($this->starts_at === null || $today->gte($this->starts_at))
