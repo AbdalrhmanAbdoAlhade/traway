@@ -62,7 +62,7 @@ class CustomerHotelService
         $hotel = HotelProfile::query()
             ->published()
             ->with([
-                'partner:id,name,city,phone',
+                'partner:id,name,city',
                 'images'    => fn ($q) => $q->orderBy('sort_order'),
                 'roomTypes' => fn ($q) => $q->where('is_published', true)->orderBy('base_price'),
             ])
@@ -109,7 +109,7 @@ class CustomerHotelService
             ->with(['rates' => fn ($q) => $q->whereIn('date', $dates)])
             ->get();
 
-        return $roomTypes->map(function (RoomType $rt) use ($dates, $nights) {
+        return $roomTypes->map(function (RoomType $rt) use ($dates, $nights, $checkInDate, $checkOutDate) {
             // احسب سعر كل يوم + تحقق من الإغلاق
             $dailyPrices = [];
             $closed = false;
@@ -136,13 +136,22 @@ class CustomerHotelService
 
             $total = round(array_sum($dailyPrices), 2);
 
-            // حساب الغرف المتاحة: total_rooms - (الحجوزات المؤكدة في هذه الفترة)
-            $overlappingBookings = $rt->bookings()
-                ->where('check_in', '<', $checkOutDate)
-                ->where('check_out', '>', $checkInDate)
-                ->whereIn('status', [HotelBookingStatus::Confirmed->value, HotelBookingStatus::CheckedIn->value])
-                ->count();
-            $available = max(0, (int) $rt->total_rooms - $overlappingBookings);
+            // أقل عدد غرف متاح خلال جميع ليالي الإقامة
+            $availablePerNight = [];
+            foreach ($dates as $date) {
+                $occupied = $rt->bookings()
+                    ->where('check_in', '<=', $date)
+                    ->where('check_out', '>', $date)
+                    ->whereIn('status', [
+                        HotelBookingStatus::Confirmed->value,
+                        HotelBookingStatus::CheckedIn->value,
+                    ])
+                    ->count();
+
+                $availablePerNight[] = max(0, (int) $rt->total_rooms - $occupied);
+            }
+
+            $available = min($availablePerNight);
 
             return [
                 'id'                => $rt->id,
@@ -189,13 +198,22 @@ class CustomerHotelService
             }
         }
 
-        // حساب المتاح
-        $overlappingBookings = $rt->bookings()
-            ->where('check_in', '<', $checkOutDate)
-            ->where('check_out', '>', $checkInDate)
-            ->whereIn('status', [HotelBookingStatus::Confirmed->value, HotelBookingStatus::CheckedIn->value])
-            ->count();
-        $available = max(0, (int) $rt->total_rooms - $overlappingBookings);
+        // حساب المتاح لكل ليلة؛ الحجز لا يشغل كل الفترة لمجرد تداخله مع ليلة واحدة
+        $availablePerNight = [];
+        foreach ($dates as $date) {
+            $occupied = $rt->bookings()
+                ->where('check_in', '<=', $date)
+                ->where('check_out', '>', $date)
+                ->whereIn('status', [
+                    HotelBookingStatus::Confirmed->value,
+                    HotelBookingStatus::CheckedIn->value,
+                ])
+                ->count();
+
+            $availablePerNight[] = max(0, (int) $rt->total_rooms - $occupied);
+        }
+
+        $available = min($availablePerNight);
 
         return ['available' => $available > 0, 'available_rooms' => $available];
     }
@@ -206,7 +224,9 @@ class CustomerHotelService
             $rt = RoomType::query()
                 ->where('is_published', true)
                 ->with('partner')
-                ->find($data['room_type_id']);
+                ->whereKey($data['room_type_id'])
+                ->lockForUpdate()
+                ->first();
 
             if (! $rt) {
                 throw ValidationException::withMessages([
@@ -237,6 +257,12 @@ class CustomerHotelService
             if ($adults > $rt->max_adults) {
                 throw ValidationException::withMessages([
                     'adults' => [__('messages.room_capacity_exceeded')],
+                ]);
+            }
+
+            if ($children > $rt->max_children) {
+                throw ValidationException::withMessages([
+                    'children' => [__('messages.room_capacity_exceeded')],
                 ]);
             }
 
@@ -321,7 +347,7 @@ class CustomerHotelService
         $booking = $customer->hotelBookings()
             ->with([
                 'roomType:id,name,bed_type,area_sqm,max_adults,max_children,breakfast_included,image_path',
-                'partner:id,name,city,phone',
+                'partner:id,name,city',
             ])
             ->find($id);
 
@@ -334,20 +360,34 @@ class CustomerHotelService
 
     public function cancelBooking(Customer $customer, int $id, ?string $reason = null): HotelBooking
     {
-        $booking = $this->showBooking($customer, $id);
+        return DB::transaction(function () use ($customer, $id, $reason) {
+            $booking = $customer->hotelBookings()
+                ->whereKey($id)
+                ->lockForUpdate()
+                ->first();
 
-        if (! in_array($booking->status, [HotelBookingStatus::Pending, HotelBookingStatus::Confirmed])) {
-            throw ValidationException::withMessages([
-                'booking' => [__('messages.booking_cancel_not_allowed')],
+            if (! $booking) {
+                throw new ModelNotFoundException(__('messages.booking_not_found'));
+            }
+
+            if (! in_array($booking->status, [
+                HotelBookingStatus::Pending,
+                HotelBookingStatus::Confirmed,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'booking' => [__('messages.booking_cancel_not_allowed')],
+                ]);
+            }
+
+            $booking->update([
+                'status' => HotelBookingStatus::Cancelled,
+                'notes' => $reason
+                    ? ($booking->notes ? $booking->notes . "\n" : '') . '[إلغاء العميل]: ' . $reason
+                    : $booking->notes,
             ]);
-        }
 
-        $booking->update([
-            'status' => HotelBookingStatus::Cancelled->value,
-            'notes'  => $reason ? $booking->notes . "\n[إلغاء العميل]: " . $reason : $booking->notes,
-        ]);
-
-        return $booking->fresh(['roomType:id,name', 'partner:id,name']);
+            return $booking->fresh(['roomType:id,name', 'partner:id,name']);
+        });
     }
 
     // ===== Helpers =====
@@ -387,7 +427,7 @@ class CustomerHotelService
             'partner'           => $h->partner ? [
                 'id'    => $h->partner->id,
                 'name'  => $h->partner->name,
-                'phone' => $h->partner->phone ?? null,
+                'phone' => null,
             ] : null,
             'images'            => $h->relationLoaded('images')
                 ? $h->images->map(fn ($i) => [

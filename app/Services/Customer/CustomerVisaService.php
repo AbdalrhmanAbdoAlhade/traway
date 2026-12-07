@@ -288,7 +288,7 @@ public function createRequest(Customer $customer, array $data): VisaRequest
                 'type.country:id,code,name',
                 'type.documents' => fn ($q) => $q->orderBy('sort_order'),
                 'documents',
-                'partner:id,name,city,phone',
+                'partner:id,name,city',
             ])
             ->find($id);
 
@@ -390,7 +390,7 @@ public function createRequest(Customer $customer, array $data): VisaRequest
                 'id'    => $r->partner->id,
                 'name'  => $r->partner->name,
                 'city'  => $r->partner->city,
-                'phone' => $r->partner->phone ?? null,
+                'phone' => null,
             ] : null,
             'required_documents'    => $requiredDocs->map(fn ($d) => [
                 'code'        => $this->documentKey($d),
