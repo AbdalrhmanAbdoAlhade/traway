@@ -20,14 +20,17 @@ class CustomerEsimController extends Controller
     public function index(Request $request): JsonResponse
     {
         $request->validate([
-            'q'        => ['nullable', 'string', 'max:100'],
-            'country'  => ['nullable', 'string', 'max:100'],
-            'sort'     => ['nullable', 'in:latest,price_asc,price_desc'],
-            'per_page' => ['nullable', 'integer', 'min:5', 'max:50'],
+            'q'           => ['nullable', 'string', 'max:100'],
+            'country'     => ['nullable', 'string', 'max:100'],
+            'country_iso' => ['nullable', 'string', 'size:2'],
+            'sort'        => ['nullable', 'in:latest,price_asc,price_desc'],
+            'per_page'    => ['nullable', 'integer', 'min:5', 'max:50'],
         ]);
 
         return response()->json([
-            'data' => $this->service->list($request->only(['q', 'country', 'sort', 'per_page'])),
+            'data' => $this->service->list(
+                $request->only(['q', 'country', 'country_iso', 'sort', 'per_page'])
+            ),
         ]);
     }
 

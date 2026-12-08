@@ -19,7 +19,17 @@ class EsimController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->esimService->overview($request->input('country'))]);
+        $request->validate([
+            'country'     => ['nullable', 'string', 'max:100'],
+            'country_iso' => ['nullable', 'string', 'size:2'],
+        ]);
+
+        return response()->json([
+            'data' => $this->esimService->overview(
+                $request->input('country'),
+                $request->input('country_iso')
+            ),
+        ]);
     }
 
     public function sync(): JsonResponse

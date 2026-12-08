@@ -23,12 +23,13 @@ class CustomerTourController extends Controller
             'type'        => ['nullable', 'string'],
             'min_price'   => ['nullable', 'numeric', 'min:0'],
             'max_price'   => ['nullable', 'numeric', 'min:0'],
-            'sort'        => ['nullable', 'in:latest,price_asc,price_desc,popular'],
+            'featured'    => ['nullable', 'in:true,false,1,0'],
+            'sort'        => ['nullable', 'in:latest,price_asc,price_desc,popular,top_rated'],
             'per_page'    => ['nullable', 'integer', 'min:5', 'max:50'],
         ]);
 
         return response()->json([
-            'data' => $this->service->list($request->only(['q', 'destination', 'type', 'min_price', 'max_price', 'sort', 'per_page'])),
+            'data' => $this->service->list($request->only(['q', 'destination', 'type', 'min_price', 'max_price', 'featured', 'sort', 'per_page'])),
         ]);
     }
 
