@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\CustomerGender;
+use App\Enums\EmployeeRoleType;
 use App\Enums\EsimOrderStatus;
 use App\Enums\FavoriteType;
 use App\Enums\FlightBookingStatus;
@@ -33,6 +34,7 @@ use App\Models\CompanyProfile;
 use App\Models\Customer;
 use App\Models\CustomerNotification;
 use App\Models\CustomerTraveler;
+use App\Models\CustomerDocument;
 use App\Models\EmployeeRole;
 use App\Models\EsimOrder;
 use App\Models\EsimPackage;
@@ -95,6 +97,7 @@ class TrawayDemoSeeder extends Seeder
             $users = $this->seedUsersAndPartners();
             $this->seedSystemRoles($users['admin']);
             $this->seedPartnerRoles($users['company'], $users['companyOwner']);
+            $this->seedHotelPartnerRoles($users['hotel'], $users['hotelOwner']);
 
             $trips = $this->seedTrips($users['company']);
             $hotel = $this->seedHotel($users['hotel']);
@@ -166,20 +169,27 @@ class TrawayDemoSeeder extends Seeder
     private function seedSystemRoles(User $admin): void
     {
         $roles = [
-            ['name' => ['ar' => 'مشرف محتوى', 'en' => 'Content Supervisor'], 'permissions' => ['trips' => ['view', 'add', 'edit', 'delete'], 'bookings' => ['view', 'approve'], 'visa_catalog' => ['view', 'add', 'edit'], 'customers' => ['view'], 'roles' => ['view']]],
+            ['name' => ['ar' => 'مشرف محتوى', 'en' => 'Content Supervisor'], 'permissions' => ['trips_hotels' => ['view', 'add', 'edit', 'delete'], 'bookings' => ['view', 'approve'], 'visa_catalog' => ['view', 'add', 'edit'], 'customers' => ['view'], 'roles' => ['view']]],
             ['name' => ['ar' => 'المسؤول المالي', 'en' => 'Finance Officer'], 'permissions' => ['finance' => ['view', 'add', 'edit', 'approve', 'export'], 'bookings' => ['view', 'export'], 'partners' => ['view']]],
-            ['name' => ['ar' => 'أخصائي دعم العملاء', 'en' => 'Customer Support'], 'permissions' => ['customers' => ['view', 'edit'], 'bookings' => ['view'], 'support' => ['view', 'edit']]],
+            ['name' => ['ar' => 'أخصائي دعم العملاء', 'en' => 'Customer Support'], 'permissions' => ['customers' => ['view', 'edit'], 'bookings' => ['view'], 'partners' => ['view']]],
         ];
         foreach ($roles as $role) {
             EmployeeRole::updateOrCreate(
                 ['partner_id' => null, 'name->en' => $role['name']['en']],
-                ['name' => $role['name'], 'permissions' => $role['permissions'], 'is_system' => true, 'created_by' => $admin->id]
+                [
+                    'type'        => EmployeeRoleType::AdminStaff->value,
+                    'name'        => $role['name'],
+                    'permissions' => $role['permissions'],
+                    'is_system'   => true,
+                    'created_by'  => $admin->id,
+                ]
             );
         }
     }
 
     private function seedPartnerRoles(Partner $company, User $owner): void
     {
+        // نوع الدور partner_staff — مناسب لكل من شركة سياحة وفندق
         $roles = [
             ['ar' => 'محاسب', 'en' => 'Accountant', 'permissions' => ['finance' => ['view', 'export'], 'bookings' => ['view']]],
             ['ar' => 'أخصائي حجوزات', 'en' => 'Booking Specialist', 'permissions' => ['trips' => ['view'], 'bookings' => ['view', 'add', 'edit'], 'visa_requests' => ['view']]],
@@ -188,7 +198,33 @@ class TrawayDemoSeeder extends Seeder
         foreach ($roles as $data) {
             EmployeeRole::updateOrCreate(
                 ['partner_id' => $company->id, 'name->en' => $data['en']],
-                ['name' => ['ar' => $data['ar'], 'en' => $data['en']], 'permissions' => $data['permissions'], 'is_system' => false, 'created_by' => $owner->id]
+                [
+                    'type'        => EmployeeRoleType::PartnerStaff->value,
+                    'name'        => ['ar' => $data['ar'], 'en' => $data['en']],
+                    'permissions' => $data['permissions'],
+                    'is_system'   => false,
+                    'created_by'  => $owner->id,
+                ]
+            );
+        }
+    }
+
+    private function seedHotelPartnerRoles(Partner $hotel, User $owner): void
+    {
+        $roles = [
+            ['ar' => 'موظف استقبال', 'en' => 'Receptionist', 'permissions' => ['bookings' => ['view', 'add', 'edit'], 'checkin' => ['view', 'edit']]],
+            ['ar' => 'مشرف الغرف', 'en' => 'Housekeeping Supervisor', 'permissions' => ['rooms' => ['view'], 'reports' => ['view']]],
+        ];
+        foreach ($roles as $data) {
+            EmployeeRole::updateOrCreate(
+                ['partner_id' => $hotel->id, 'name->en' => $data['en']],
+                [
+                    'type'        => EmployeeRoleType::PartnerStaff->value,
+                    'name'        => ['ar' => $data['ar'], 'en' => $data['en']],
+                    'permissions' => $data['permissions'],
+                    'is_system'   => false,
+                    'created_by'  => $owner->id,
+                ]
             );
         }
     }
@@ -196,9 +232,9 @@ class TrawayDemoSeeder extends Seeder
     private function seedTrips(Partner $company): array
     {
         $definitions = [
-            ['key' => 'nile-cruise', 'name' => 'رحلة نيلية من الأقصر إلى أسوان', 'type' => TripType::Cultural, 'destination' => 'الأقصر وأسوان', 'duration' => '4 أيام / 3 ليالٍ', 'adult_price' => 850, 'child_price' => 550, 'description' => 'رحلة نيلية مميزة تشمل المعابد الأثرية والإقامة على متن باخرة فاخرة.', 'inclusions' => ['إقامة كاملة', 'وجبات يومية', 'مرشد سياحي', 'انتقالات']],
-            ['key' => 'sharm-adventure', 'name' => 'مغامرة شرم الشيخ والبحر الأحمر', 'type' => TripType::Adventure, 'destination' => 'شرم الشيخ', 'duration' => '5 أيام / 4 ليالٍ', 'adult_price' => 620, 'child_price' => 390, 'description' => 'برنامج شاطئي مليء بالأنشطة والرحلات البحرية في البحر الأحمر.', 'inclusions' => ['فندق 5 نجوم', 'رحلة بحرية', 'غوص وسنوركلينج', 'نقل من وإلى المطار']],
-            ['key' => 'dubai-city', 'name' => 'دبي: مدينة المستقبل', 'type' => TripType::GroupProgram, 'destination' => 'دبي', 'duration' => '6 أيام / 5 ليالٍ', 'adult_price' => 1100, 'child_price' => 750, 'description' => 'اكتشف برج خليفة ودبي مول والصحراء في برنامج جماعي متكامل.', 'inclusions' => ['فندق 4 نجوم', 'جولات يومية', 'إفطار', 'تأمين سفر']],
+            ['key' => 'nile-cruise', 'name' => 'رحلة نيلية من الأقصر إلى أسوان', 'type' => TripType::Cultural, 'destination' => 'الأقصر وأسوان', 'region' => 'الصعيد', 'duration' => '4 أيام / 3 ليالٍ', 'meeting_time' => '07:30 صباحًا أمام ميناء الأقصر', 'free_cancellation_hours' => 48, 'adult_price' => 850, 'child_price' => 550, 'description' => 'رحلة نيلية مميزة تشمل المعابد الأثرية والإقامة على متن باخرة فاخرة.', 'inclusions' => ['إقامة كاملة', 'وجبات يومية', 'مرشد سياحي', 'انتقالات']],
+            ['key' => 'sharm-adventure', 'name' => 'مغامرة شرم الشيخ والبحر الأحمر', 'type' => TripType::Adventure, 'destination' => 'شرم الشيخ', 'region' => 'سينا', 'duration' => '5 أيام / 4 ليالٍ', 'meeting_time' => '10:00 صباحًا في مطار شرم الدولي', 'free_cancellation_hours' => 24, 'adult_price' => 620, 'child_price' => 390, 'description' => 'برنامج شاطئي مليء بالأنشطة والرحلات البحرية في البحر الأحمر.', 'inclusions' => ['فندق 5 نجوم', 'رحلة بحرية', 'غوص وسنوركلينج', 'نقل من وإلى المطار']],
+            ['key' => 'dubai-city', 'name' => 'دبي: مدينة المستقبل', 'type' => TripType::GroupProgram, 'destination' => 'دبي', 'region' => 'الخليج', 'duration' => '6 أيام / 5 ليالٍ', 'meeting_time' => '08:00 صباحًا في مطار دبي الدولي', 'free_cancellation_hours' => 72, 'adult_price' => 1100, 'child_price' => 750, 'description' => 'اكتشف برج خليفة ودبي مول والصحراء في برنامج جماعي متكامل.', 'inclusions' => ['فندق 4 نجوم', 'جولات يومية', 'إفطار', 'تأمين سفر']],
         ];
         $trips = [];
         foreach ($definitions as $definition) {
@@ -367,12 +403,60 @@ class TrawayDemoSeeder extends Seeder
         }
         $ticket = SupportTicket::updateOrCreate(['reference' => 'TK-DEMO-000001'], ['customer_id' => $customer->id, 'subject' => 'استفسار عن حجز الفندق', 'description' => 'أريد معرفة تفاصيل وقت تسجيل الدخول والغرفة.', 'category' => SupportTicketCategory::Hotel, 'status' => SupportTicketStatus::AwaitingCustomer, 'priority' => SupportTicketPriority::Normal, 'related_type' => HotelBooking::class, 'related_id' => $customer->hotelBookings()->first()?->id, 'assigned_to' => $admin->id, 'first_response_at' => now()->subHours(4), 'replies_count' => 1, 'last_reply_at' => now()->subHours(4)]);
         SupportTicketReply::updateOrCreate(['support_ticket_id' => $ticket->id, 'body' => 'مرحبًا، موعد تسجيل الدخول الساعة 2 ظهرًا.'], ['sender_type' => SupportReplySenderType::Agent, 'customer_id' => $customer->id, 'user_id' => $admin->id, 'is_internal_note' => false, 'status_after' => SupportTicketStatus::AwaitingCustomer]);
+
+        // ===== المستندات المحفوظة للعميل (صورة جواز + صورة شخصية) =====
+        $this->seedCustomerDocuments($customer);
+    }
+
+    private function seedCustomerDocuments(Customer $customer): void
+    {
+        // ملفات تجريبية بسيطة (1x1 PNG) كنقطة بداية — مكانها disk `local`
+        $passportPath = "customer-documents/{$customer->id}/passport_photo-demo.png";
+        $personalPath = "customer-documents/{$customer->id}/personal_photo-demo.png";
+
+        // صورة تجريبية 1x1 PNG شفافة
+        $placeholder = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhQmB9gAAAABJRU5ErkJggg==');
+
+        if (! \Illuminate\Support\Facades\Storage::disk('local')->exists($passportPath)) {
+            \Illuminate\Support\Facades\Storage::disk('local')->put($passportPath, $placeholder);
+        }
+        if (! \Illuminate\Support\Facades\Storage::disk('local')->exists($personalPath)) {
+            \Illuminate\Support\Facades\Storage::disk('local')->put($personalPath, $placeholder);
+        }
+
+        CustomerDocument::updateOrCreate(
+            ['customer_id' => $customer->id, 'type' => 'passport_photo'],
+            ['title' => 'صورة جواز السفر', 'file_path' => $passportPath, 'mime' => 'image/png', 'size_bytes' => strlen($placeholder), 'expires_at' => now()->addYears(2)]
+        );
+
+        CustomerDocument::updateOrCreate(
+            ['customer_id' => $customer->id, 'type' => 'personal_photo'],
+            ['title' => 'صورة شخصية', 'file_path' => $personalPath, 'mime' => 'image/png', 'size_bytes' => strlen($placeholder)]
+        );
     }
 
     private function seedOffersAndSettings(): void
     {
-        Promotion::updateOrCreate(['title' => 'اكتشف مصر بخصم خاص'], ['service' => 'trip', 'destination' => 'الأقصر وأسوان', 'discount_percent' => 15, 'image_path' => 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=1200&q=80', 'is_featured' => true, 'is_active' => true, 'starts_at' => today()->subDays(5), 'ends_at' => today()->addDays(45)]);
-        Promotion::updateOrCreate(['title' => 'إقامة فاخرة في الأقصر'], ['service' => 'hotel', 'destination' => 'الأقصر', 'discount_percent' => 20, 'image_path' => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80', 'is_featured' => true, 'is_active' => true, 'starts_at' => today(), 'ends_at' => today()->addDays(30)]);
+        $tripPromo = Promotion::updateOrCreate(['title' => 'اكتشف مصر بخصم خاص'], ['service' => 'trip', 'destination' => 'الأقصر وأسوان', 'discount_percent' => 15, 'image_path' => 'https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=1200&q=80', 'is_featured' => true, 'is_active' => true, 'starts_at' => today()->subDays(5), 'ends_at' => today()->addDays(45)]);
+        $hotelPromo = Promotion::updateOrCreate(['title' => 'إقامة فاخرة في الأقصر'], ['service' => 'hotel', 'destination' => 'الأقصر', 'discount_percent' => 20, 'image_path' => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80', 'is_featured' => true, 'is_active' => true, 'starts_at' => today(), 'ends_at' => today()->addDays(30)]);
+
+        // ربط العروض بالكيانات (promotables)
+        $nileTrip = Trip::where('destination', 'الأقصر وأسوان')->first();
+        if ($nileTrip && $tripPromo) {
+            \Illuminate\Support\Facades\DB::table('promotables')->updateOrInsert(
+                ['promotion_id' => $tripPromo->id, 'promotable_type' => 'trip', 'promotable_id' => $nileTrip->id],
+                ['promotion_id' => $tripPromo->id, 'promotable_type' => 'trip', 'promotable_id' => $nileTrip->id]
+            );
+        }
+
+        $luxorHotel = HotelProfile::where('city', 'الأقصر')->first();
+        if ($luxorHotel && $hotelPromo) {
+            \Illuminate\Support\Facades\DB::table('promotables')->updateOrInsert(
+                ['promotion_id' => $hotelPromo->id, 'promotable_type' => 'hotel', 'promotable_id' => $luxorHotel->id],
+                ['promotion_id' => $hotelPromo->id, 'promotable_type' => 'hotel', 'promotable_id' => $luxorHotel->id]
+            );
+        }
+
         PromoCode::updateOrCreate(['code' => 'TRAWAY15'], ['discount_percent' => 15, 'scope' => 'all', 'max_uses' => 1000, 'used_count' => 12, 'starts_at' => today()->subDays(10), 'ends_at' => today()->addMonths(2), 'is_active' => true]);
         FeaturedPackage::updateOrCreate(['name' => 'باقة دبي العائلية'], ['destination' => 'دبي', 'nights' => 5, 'price' => 1299, 'currency' => 'USD', 'image_path' => 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80', 'includes' => ['فندق 4 نجوم', 'تذاكر برج خليفة', 'نقل من وإلى المطار'], 'sort_order' => 1, 'is_active' => true]);
         foreach ([['group' => 'general', 'key' => 'platform.name', 'value' => ['ar' => 'تراوي', 'en' => 'Traway'], 'type' => 'array'], ['group' => 'support', 'key' => 'support.phone', 'value' => '+201000000000', 'type' => 'string'], ['group' => 'support', 'key' => 'support.email', 'value' => 'support@traway.com', 'type' => 'string'], ['group' => 'flights', 'key' => 'flights.enabled', 'value' => true, 'type' => 'boolean'], ['group' => 'payments', 'key' => 'payments.currency', 'value' => 'USD', 'type' => 'string']] as $setting) {

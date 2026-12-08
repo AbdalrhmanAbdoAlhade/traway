@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\Customer\CustomerHomeController;
 use App\Http\Controllers\Api\V1\Customer\CustomerHotelController;
 use App\Http\Controllers\Api\V1\Customer\CustomerNotificationController;
 use App\Http\Controllers\Api\V1\Customer\CustomerProfileController;
+use App\Http\Controllers\Api\V1\Customer\CustomerDocumentController;
 use App\Http\Controllers\Api\V1\Customer\CustomerSupportController;
 use App\Http\Controllers\Api\V1\Customer\CustomerTourController;
 use App\Http\Controllers\Api\V1\Customer\CustomerTravelerController;
@@ -105,6 +106,17 @@ Route::prefix('v1')->group(function () {
             Route::post('profile/password', [CustomerProfileController::class, 'changePassword']);
             Route::put('preferences',       [CustomerProfileController::class, 'updatePreferences']);
         });
+
+        // --- المستندات المحفوظة (صورة جواز + صورة شخصية + ...) ---
+        Route::middleware(['auth:customer', 'customer.active'])
+            ->prefix('documents')->name('documents.')
+            ->group(function () {
+                Route::get('/',            [CustomerDocumentController::class, 'index'])->name('index');
+                Route::post('/',           [CustomerDocumentController::class, 'store'])->name('store');
+                Route::get('/{id}',        [CustomerDocumentController::class, 'show'])->name('show');
+                Route::get('/{id}/download', [CustomerDocumentController::class, 'download'])->name('download');
+                Route::delete('/{id}',     [CustomerDocumentController::class, 'destroy'])->name('destroy');
+            });
 
         // --- المسافرون ---
         Route::middleware(['auth:customer', 'customer.active'])
@@ -386,9 +398,9 @@ Route::prefix('v1')->group(function () {
             Route::post('esim/packages', [EsimController::class, 'store']);
             Route::post('esim/packages/{package}/publish', [EsimController::class, 'togglePublish']);
             Route::post('esim/sell', [EsimController::class, 'sell']);
-			Route::put('esim/packages/{package}', [EsimController::class, 'update']);
-            Route::delete('esim/packages/{package}', [EsimController::class, 'destroy']);	
-          	
+                        Route::put('esim/packages/{package}', [EsimController::class, 'update']);
+            Route::delete('esim/packages/{package}', [EsimController::class, 'destroy']);       
+                
             // الموظفون (إدارة Traway)
             Route::get('employees', [AdminEmployeeController::class, 'index'])->middleware('permission:employees,view');
             Route::post('employees', [AdminEmployeeController::class, 'store'])->middleware('permission:employees,add');
