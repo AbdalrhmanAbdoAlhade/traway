@@ -149,25 +149,31 @@ class AdminDashboardService
         return $items;
     }
 
-    /** أحدث الحجوزات — الجدول السفلي */
+ 
+      /** أحدث الحجوزات — الجدول السفلي */
     public function latestBookings(int $limit = 8): array
     {
         $rows = [];
 
-        FlightBooking::query()->latest()->take($limit)->get()
-            ->each(fn ($b) => $rows[] = $this->row(ServiceType::Flight, $b->pnr, $b->client_name, $b->serviceLabel(), $b->partner?->name, (float) $b->amount, $b->status->value, $b->created_at));
+        foreach (FlightBooking::query()->with('partner:id,name')->latest()->take($limit)->get() as $b) {
+            $rows[] = $this->row(ServiceType::Flight, $b->pnr, $b->client_name, $b->serviceLabel(), $b->partner?->name, (float) $b->amount, $b->status->value, $b->created_at);
+        }
 
-        HotelBooking::query()->latest()->take($limit)->get()
-            ->each(fn ($b) => $rows[] = $this->row(ServiceType::Hotel, $b->reference, $b->guest_name, "فندق · {$b->roomType?->name}", $b->partner?->name, (float) $b->total_amount, $b->status->value, $b->created_at));
+        foreach (HotelBooking::query()->with(['partner:id,name', 'roomType:id,name'])->latest()->take($limit)->get() as $b) {
+            $rows[] = $this->row(ServiceType::Hotel, $b->reference, $b->guest_name, "فندق · {$b->roomType?->name}", $b->partner?->name, (float) $b->total_amount, $b->status->value, $b->created_at);
+        }
 
-        Booking::query()->latest()->take($limit)->get()
-            ->each(fn ($b) => $rows[] = $this->row(ServiceType::Trip, $b->reference, $b->client_name, "رحلة · {$b->trip?->destination}", $b->partner?->name, (float) $b->total_amount, $b->status->value, $b->created_at));
+        foreach (Booking::query()->with(['partner:id,name', 'trip:id,destination'])->latest()->take($limit)->get() as $b) {
+            $rows[] = $this->row(ServiceType::Trip, $b->reference, $b->client_name, "رحلة · {$b->trip?->destination}", $b->partner?->name, (float) $b->total_amount, $b->status->value, $b->created_at);
+        }
 
-        VisaRequest::query()->latest()->take($limit)->get()
-            ->each(fn ($b) => $rows[] = $this->row(ServiceType::Visa, $b->reference, $b->client_name, "تأشيرة · {$b->type?->name}", $b->partner?->name, (float) $b->amount, $b->status->value, $b->created_at));
+        foreach (VisaRequest::query()->with(['partner:id,name', 'type:id,name'])->latest()->take($limit)->get() as $b) {
+            $rows[] = $this->row(ServiceType::Visa, $b->reference, $b->client_name, "تأشيرة · {$b->type?->name}", $b->partner?->name, (float) $b->amount, $b->status->value, $b->created_at);
+        }
 
-        EsimOrder::query()->latest()->take($limit)->get()
-            ->each(fn ($b) => $rows[] = $this->row(ServiceType::Esim, $b->reference, $b->client_name, $b->serviceLabel(), null, (float) $b->amount, $b->status->value, $b->created_at));
+        foreach (EsimOrder::query()->with('package')->latest()->take($limit)->get() as $b) {
+            $rows[] = $this->row(ServiceType::Esim, $b->reference, $b->client_name, $b->serviceLabel(), null, (float) $b->amount, $b->status->value, $b->created_at);
+        }
 
         usort($rows, fn ($a, $b) => $b['created_at'] <=> $a['created_at']);
 
