@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Admin\TripReviewController;
 use App\Http\Controllers\Api\V1\Admin\VisaCatalogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Company\BookingController;
+use App\Http\Controllers\Api\V1\Company\CompanyFinanceController;
 use App\Http\Controllers\Api\V1\Company\CompanyProfileController;
 use App\Http\Controllers\Api\V1\Company\CompanyVisaCatalogController;
 use App\Http\Controllers\Api\V1\Company\DashboardController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\V1\EmployeeController as PartnerEmployeeController;
 use App\Http\Controllers\Api\V1\EmployeeRoleController as PartnerEmployeeRoleController;
 use App\Http\Controllers\Api\V1\Hotel\HotelBookingController;
 use App\Http\Controllers\Api\V1\Hotel\HotelDashboardController;
+use App\Http\Controllers\Api\V1\Hotel\HotelFinanceController;
 use App\Http\Controllers\Api\V1\Hotel\HotelProfileController;
 use App\Http\Controllers\Api\V1\Hotel\RoomRateController;
 use App\Http\Controllers\Api\V1\Hotel\RoomTypeController;
@@ -273,6 +275,14 @@ Route::prefix('v1')->group(function () {
             Route::get('profile', [HotelProfileController::class, 'show'])->middleware('permission:hotel_profile,view');
             Route::post('profile', [HotelProfileController::class, 'update'])->middleware('permission:hotel_profile,edit');
             Route::post('profile/publish', [HotelProfileController::class, 'publish'])->middleware('permission:hotel_profile,edit');
+
+            // ===== المالية (التقارير المالية للفندق) =====
+            Route::middleware('permission:finance,view')->group(function () {
+                Route::get('finance', [HotelFinanceController::class, 'index']);
+                Route::get('finance/payouts', [HotelFinanceController::class, 'payouts']);
+                Route::get('finance/payouts/{payout}', [HotelFinanceController::class, 'show'])
+                    ->whereNumber('payout');
+            });
         });
 
     // ===== Company =====
@@ -323,6 +333,14 @@ Route::prefix('v1')->group(function () {
             Route::post('company-profile', [CompanyProfileController::class, 'update'])->middleware('permission:settings,edit');
             Route::post('company-profile/bank', [CompanyProfileController::class, 'updateBank'])->middleware('permission:settings,edit');
             Route::post('company-profile/documents', [CompanyProfileController::class, 'uploadDocument'])->middleware('permission:settings,edit');
+
+            // ===== المالية (التقارير المالية للشركة) =====
+            Route::middleware('permission:finance,view')->group(function () {
+                Route::get('finance', [CompanyFinanceController::class, 'index']);
+                Route::get('finance/payouts', [CompanyFinanceController::class, 'payouts']);
+                Route::get('finance/payouts/{payout}', [CompanyFinanceController::class, 'show'])
+                    ->whereNumber('payout');
+            });
         });
 
     // ===== Partner (إدارة موظفي الشريك) =====
