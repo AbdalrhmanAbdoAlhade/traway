@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\EmployeeRole;
 use App\Models\User;
+use App\Notifications\EmployeeCredentialsNotification;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,6 @@ use Illuminate\Validation\ValidationException;
 class EmployeeService
 {
     public function __construct(
-        private readonly AccountActivationService $activationService,
         private readonly EmployeeRoleService $roleService,
     ) {
     }
@@ -36,9 +36,17 @@ class EmployeeService
             ->paginate($filters['per_page'] ?? 15);
     }
 
+    /**
+     * إنشاء حساب موظف.
+     *
+     * الحساب يُنشأ بحالة Active مباشرةً مع كلمة مرور عشوائية،
+     * ويُرسل للموظف إيميل ببريده وكلمة المرور ليتمكن من الدخول فوراً.
+     */
     public function create(User $creator, array $data): User
     {
-        $employee = DB::transaction(function () use ($creator, $data) {
+        $plainPassword = $this->generateRandomPassword();
+
+        $employee = DB::transaction(function () use ($creator, $data, $plainPassword) {
             $role = EmployeeRole::findOrFail($data['employee_role_id']);
             $this->roleService->ensureOwnedBy($role, $creator);
 
@@ -54,16 +62,19 @@ class EmployeeService
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
+                'password' => $plainPassword, // يُهشَّش تلقائياً عبر cast في النموذج
                 'role' => UserRole::Employee,
                 'employee_type' => $creator->isAdmin() ? EmployeeType::AdminStaff : EmployeeType::PartnerStaff,
                 'employee_role_id' => $role->id,
                 'partner_id' => $creator->isAdmin() ? null : $creator->partner_id,
                 'permissions' => $data['permissions'] ?? null, // null = يرث صلاحيات الدور
-                'status' => UserStatus::Pending,
+                'status' => UserStatus::Active, // الحساب جاهز فوراً
+                'email_verified_at' => now(), // البريد موثوق لأنه أُنشأ بواسطة مالك/أدمن
             ]);
         });
 
-        $this->activationService->sendInvitation($employee);
+        // إرسال إيميل ببيانات الدخول (البريد + كلمة المرور) بدلاً من رابط التفعيل
+        $employee->notify(new EmployeeCredentialsNotification($plainPassword, $creator->name));
 
         return $employee;
     }
@@ -99,17 +110,32 @@ class EmployeeService
         return $employee;
     }
 
+    /**
+     * إعادة إرسال بيانات الدخول: توليد كلمة مرور عشوائية جديدة وإيميلها للموظف.
+     *
+     * - الموظف الموقوف لا يمكن إرسال بياناته — يجب تفعيله أولاً (setStatus = active).
+     * - الموظف Pending (قديم) يتم تفعيله تلقائياً مع توليد كلمة المرور.
+     * - الموظف Active تُستبدل كلمة مروره بكلمة جديدة.
+     */
     public function resendInvitation(User $actor, User $employee): void
     {
         $this->ensureSameScope($actor, $employee);
 
-        if ($employee->status !== UserStatus::Pending) {
+        if ($employee->status === UserStatus::Suspended) {
             throw ValidationException::withMessages([
-                'employee' => ['هذا الموظف فعّل حسابه بالفعل.'],
+                'employee' => ['لا يمكن إرسال بيانات الدخول لموظف موقوف. فعّل الحساب أولاً.'],
             ]);
         }
 
-        $this->activationService->sendInvitation($employee); // بيلغي التوكن القديم ويبعت جديد
+        $plainPassword = $this->generateRandomPassword();
+
+        $employee->forceFill([
+            'password' => $plainPassword, // يُهشَّش تلقائياً
+            'status' => UserStatus::Active,
+            'email_verified_at' => $employee->email_verified_at ?? now(),
+        ])->save();
+
+        $employee->notify(new EmployeeCredentialsNotification($plainPassword, $actor->name));
     }
 
     public function delete(User $actor, User $employee): void
@@ -119,7 +145,34 @@ class EmployeeService
         $employee->delete(); // SoftDeletes
     }
 
-public function ensureSameScope(User $actor, User $employee): void    {
+    /**
+     * توليد كلمة مرور عشوائية قوية (16 حرف: حروف كبيرة وصغيرة وأرقام ورموز).
+     */
+    private function generateRandomPassword(int $length = 16): string
+    {
+        $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // بدون I, O لتجنب اللبس
+        $lower = 'abcdefghijkmnpqrstuvwxyz'; // بدون l, o
+        $digits = '23456789'; // بدون 0, 1
+        $symbols = '!@#$%^&*()-_=+';
+
+        $pool = $upper . $lower . $digits . $symbols;
+        $password = '';
+
+        // ضمان وجود حرف واحد على الأقل من كل فئة
+        $password .= $upper[random_int(0, strlen($upper) - 1)];
+        $password .= $lower[random_int(0, strlen($lower) - 1)];
+        $password .= $digits[random_int(0, strlen($digits) - 1)];
+        $password .= $symbols[random_int(0, strlen($symbols) - 1)];
+
+        for ($i = 4; $i < $length; $i++) {
+            $password .= $pool[random_int(0, strlen($pool) - 1)];
+        }
+
+        return str_shuffle($password);
+    }
+
+    public function ensureSameScope(User $actor, User $employee): void
+    {
         $employee->loadMissing('employeeRole');
 
         if ($actor->isAdmin()) {
