@@ -24,6 +24,11 @@ class StorePromotionRequest extends FormRequest
             'is_active' => ['boolean'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+
+            // الكيانات المرتبطة بالعرض (اختياري — فاضي = عرض عام)
+            'promotables' => ['nullable', 'array'],
+            'promotables.*.type' => ['required_with:promotables', 'in:trip,hotel,package,esim'],
+            'promotables.*.id' => ['required_with:promotables', 'integer', 'min:1'],
         ];
     }
 }
