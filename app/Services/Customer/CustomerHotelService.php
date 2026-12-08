@@ -402,6 +402,8 @@ class CustomerHotelService
             'city'         => $h->city,
             'star_rating'  => (int) $h->star_rating,
             'address'      => $h->address,
+            'latitude'     => $h->latitude ? (float) $h->latitude : null,
+            'longitude'    => $h->longitude ? (float) $h->longitude : null,
             'cover_image'  => $coverImage?->path ? \App\Support\MediaUrl::public($coverImage->path) : null,
             'amenities'    => $h->amenities ?? [],
             'min_price'    => $h->partner?->roomTypes?->min('base_price') ?? null,

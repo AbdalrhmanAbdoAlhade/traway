@@ -67,11 +67,14 @@ class EmployeeRoleService
         $this->ensureCanCreateType($creator, $type);
 
         $partnerId = $type->isPartnerSide() ? $creator->partner_id : null;
+        $partnerType = $type->isPartnerSide() && $creator->partner
+            ? $creator->partner->type->value
+            : null;
 
         $names = $data['name'];
         $permissions = $data['permissions'] ?? [];
 
-        $this->ensureModulesMatchType($type, $permissions);
+        $this->ensureModulesMatchType($type, $permissions, $partnerType);
         $this->ensureUniqueNames($partnerId, $type, $names);
 
         return DB::transaction(function () use ($creator, $type, $partnerId, $names, $permissions) {
@@ -107,7 +110,10 @@ class EmployeeRoleService
         }
 
         if (array_key_exists('permissions', $data)) {
-            $this->ensureModulesMatchType($role->type, $data['permissions']);
+            $partnerType = $role->type->isPartnerSide() && $role->partner
+                ? $role->partner->type->value
+                : null;
+            $this->ensureModulesMatchType($role->type, $data['permissions'], $partnerType);
         }
 
         $role->update($data);
@@ -204,10 +210,17 @@ class EmployeeRoleService
 
     /**
      * كل الموديولات في المصفوفة لازم تكون مسموح بها لنوع الدور ده.
+     *
+     * @param  EmployeeRoleType  $type  نوع الدور
+     * @param  array  $permissions  مصفوفة الصلاحيات القادمة من الطلب
+     * @param  string|null  $partnerType  نوع الشريك (tourism_company|hotel) لو الدور partner-side
      */
-    protected function ensureModulesMatchType(EmployeeRoleType $type, array $permissions): void
-    {
-        $allowed = Permissions::modulesForContext($type->value);
+    protected function ensureModulesMatchType(
+        EmployeeRoleType $type,
+        array $permissions,
+        ?string $partnerType = null
+    ): void {
+        $allowed = Permissions::modulesForRoleType($type, $partnerType);
 
         if ($permissions === [] || array_diff_key($permissions, $allowed) !== []) {
             throw ValidationException::withMessages([
@@ -273,3 +286,5 @@ class EmployeeRoleService
             ? EmployeeRoleType::AdminStaff
             : EmployeeRoleType::PartnerStaff;
     }
+
+}

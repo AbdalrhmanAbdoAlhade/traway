@@ -18,16 +18,19 @@ class EsimService
     }
 
     /** الشاشة كاملة: كارت المزود + الهامش + الباقات مجمعة بالدول + تبويبات الدول */
-    public function overview(?string $country): array
+    public function overview(?string $country, ?string $countryIso = null): array
     {
         $settings = EsimSetting::current();
 
         $packages = EsimPackage::query()
             ->when($country, fn ($q, $c) => $q->where('country', $c))
+            ->when($countryIso, fn ($q, $iso) => $q->where('country_iso', strtoupper($iso)))
             ->orderBy('final_cost')
             ->get()
             ->map(fn (EsimPackage $p) => [
                 'id' => $p->id,
+                'country' => $p->country,
+                'country_iso' => $p->country_iso,
                 'package' => $p->data_amount,
                 'validity' => $p->validityLabel(),
                 'provider_cost' => (float) $p->provider_cost,

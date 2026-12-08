@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Models\Flight;
-use App\Models\Hotel;
-use App\Models\FeaturedPackage;
 use App\Models\Customer;
 use App\Models\Booking;
 use App\Models\HotelBooking;
@@ -40,15 +37,25 @@ class AppServiceProvider extends ServiceProvider
             $model::observe(CustomerStatsObserver::class);
         }
 
-       Relation::enforceMorphMap([
-    // Sanctum authentication
-    'user'     => \App\Models\User::class,
-    'customer' => \App\Models\Customer::class,
-
-    // Travel entities
-    'flight'   => Flight::class,
-    'hotel'    => Hotel::class,
-    'package'  => FeaturedPackage::class,
-]);
+        /**
+         * خريطة الأنواع البوليمورفية.
+         *
+         * تستخدم في:
+         *  - promotables (Promotion ↔ Trip/HotelProfile/FeaturedPackage/EsimPackage)
+         *  - favorites (Customer ↔ Trip/HotelProfile/VisaCountry)
+         *  - support_tickets.related (HotelBooking/FlightBooking/Booking/VisaRequest/EsimOrder)
+         *  - customer_notifications.notifiable
+         *
+         * ملاحظة: العلاقات القديمة تستخدم أسماء كلاسات كاملة في favoritable_type
+         * ولذلك نترك `enforceMorphMap` معطّل تجنباً لكسر البيانات الحالية،
+         * ونكتفي بتسجيل الخريطة للعلاقات الجديدة فقط (promotables).
+         */
+        Relation::morphMap([
+            // Travel entities (used by promotables pivot)
+            'trip'    => \App\Models\Trip::class,
+            'hotel'   => \App\Models\HotelProfile::class,
+            'package' => \App\Models\FeaturedPackage::class,
+            'esim'    => \App\Models\EsimPackage::class,
+        ]);
     }
 }

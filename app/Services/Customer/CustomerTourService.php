@@ -122,15 +122,22 @@ class CustomerTourService
         return Trip::query()
             ->published()
             ->whereNotNull('destination')
-            ->select('destination')
-            ->selectRaw('COUNT(*) as trips_count, MIN(adult_price) as price_from')
-            ->groupBy('destination')
+            ->select(
+                'destination',
+                'region',
+                DB::raw('COUNT(*) as trips_count'),
+                DB::raw('MIN(adult_price) as price_from'),
+                DB::raw('MIN(id) as sample_id')
+            )
+            ->groupBy('destination', 'region')
             ->orderByDesc('trips_count')
             ->get()
             ->map(fn ($row) => [
-                'name' => $row->destination,
-                'trips_count' => (int) $row->trips_count,
-                'price_from' => (float) $row->price_from,
+                'id'           => (int) $row->sample_id,
+                'name'         => $row->destination,
+                'region'       => $row->region,
+                'trips_count'  => (int) $row->trips_count,
+                'price_from'   => (float) $row->price_from,
             ])
             ->all();
     }
@@ -400,8 +407,11 @@ class CustomerTourService
             'id' => $t->id,
             'name' => $t->name,
             'destination' => $t->destination,
+            'region' => $t->region,
             'type' => $t->type?->value,
             'duration' => $t->duration,
+            'meeting_time' => $t->meeting_time,
+            'free_cancellation_hours' => (int) $t->free_cancellation_hours,
             'adult_price' => (float) $t->adult_price,
             'child_price' => (float) $t->child_price,
             'max_group_size' => (int) $t->max_group_size,
@@ -434,8 +444,11 @@ class CustomerTourService
             'id' => $t->id,
             'name' => $t->name,
             'destination' => $t->destination,
+            'region' => $t->region,
             'type' => $t->type?->value,
             'duration' => $t->duration,
+            'meeting_time' => $t->meeting_time,
+            'free_cancellation_hours' => (int) $t->free_cancellation_hours,
             'description' => $t->description,
             'adult_price' => (float) $t->adult_price,
             'child_price' => (float) $t->child_price,

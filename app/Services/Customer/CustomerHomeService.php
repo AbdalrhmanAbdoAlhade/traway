@@ -52,6 +52,9 @@ class CustomerHomeService
     /**
      * عروض مميزة (is_featured=1) ونشطة الآن — تظهر في السلايدر العلوي.
      * حد أقصى 5.
+     *
+     * يجيب الكيانات المرتبطة (trips/hotels/packages/esims) عشان الـ App
+     * يقدر يفتح الكيان الصح لما العميل يضغط على الـ banner.
      */
     public function banners(): array
     {
@@ -66,6 +69,7 @@ class CustomerHomeService
                 $today = today();
                 $q->whereNull('ends_at')->orWhere('ends_at', '>=', $today);
             })
+            ->with(['trips:id,name,destination', 'hotels:id,name,city', 'packages:id,name,destination', 'esims:id,country,data_amount'])
             ->latest('updated_at')
             ->take(5)
             ->get()
@@ -92,6 +96,7 @@ class CustomerHomeService
                 $today = today();
                 $q->whereNull('ends_at')->orWhere('ends_at', '>=', $today);
             })
+            ->with(['trips:id,name,destination', 'hotels:id,name,city', 'packages:id,name,destination', 'esims:id,country,data_amount'])
             ->latest('updated_at')
             ->take(10)
             ->get()
@@ -134,16 +139,18 @@ class CustomerHomeService
      */
     public function destinations(): array
     {
-        // 1) وجهات من trips المنشورة
+        // 1) وجهات من trips المنشورة (مع region + sample trip_id)
         $tripsByDestination = Trip::query()
             ->published()
             ->whereNotNull('destination')
             ->select(
                 'destination',
+                'region',
                 DB::raw('COUNT(*) as trips_count'),
-                DB::raw('MIN(adult_price) as price_from')
+                DB::raw('MIN(adult_price) as price_from'),
+                DB::raw('MIN(id) as sample_id')
             )
-            ->groupBy('destination')
+            ->groupBy('destination', 'region')
             ->orderByDesc('trips_count')
             ->take(12)
             ->get()
@@ -161,7 +168,7 @@ class CustomerHomeService
         $destinations = collect();
 
         foreach ($tripsByDestination as $dest => $row) {
-            $tripId = \App\Models\Trip::query()
+            $tripId = $row->sample_id ?: \App\Models\Trip::query()
                 ->where('destination', $dest)
                 ->where('status', TripStatus::Published->value)
                 ->value('id');
@@ -174,7 +181,9 @@ class CustomerHomeService
                 : null;
 
             $destinations->push([
+                'id'          => (int) $tripId,
                 'name'        => $dest,
+                'region'      => $row->region,
                 'slug'        => str()->slug($dest),
                 'trips_count' => (int) $row->trips_count,
                 'price_from'  => (float) $row->price_from,
@@ -194,7 +203,9 @@ class CustomerHomeService
                 ->first();
 
             $destinations->push([
+                'id'          => $pkg?->id,
                 'name'        => $dest,
+                'region'      => null,
                 'slug'        => str()->slug($dest),
                 'trips_count' => 0,
                 'price_from'  => $pkg ? (float) $pkg->price : 0,
@@ -279,6 +290,20 @@ class CustomerHomeService
 
     private function formatPromotion(Promotion $p, bool $isBanner): array
     {
+        $trips    = $p->relationLoaded('trips')    ? $p->trips    : collect();
+        $hotels   = $p->relationLoaded('hotels')   ? $p->hotels   : collect();
+        $packages = $p->relationLoaded('packages') ? $p->packages : collect();
+        $esims    = $p->relationLoaded('esims')    ? $p->esims    : collect();
+
+        // قائمة موحّدة: [{type, id, name}] — عشان الـ App يفتح الكيان الصح
+        $promotables = collect()
+            ->merge($trips->map(fn ($t)    => ['type' => 'trip',    'id' => $t->id, 'name' => $t->name, 'destination' => $t->destination]))
+            ->merge($hotels->map(fn ($h)   => ['type' => 'hotel',   'id' => $h->id, 'name' => $h->name, 'city' => $h->city]))
+            ->merge($packages->map(fn ($k) => ['type' => 'package', 'id' => $k->id, 'name' => $k->name, 'destination' => $k->destination]))
+            ->merge($esims->map(fn ($e)    => ['type' => 'esim',    'id' => $e->id, 'name' => $e->country . ' — ' . $e->data_amount]))
+            ->values()
+            ->all();
+
         return [
             'id'               => $p->id,
             'title'            => $p->title,
@@ -291,6 +316,8 @@ class CustomerHomeService
             'starts_at'        => $p->starts_at?->toIso8601String(),
             'ends_at'          => $p->ends_at?->toIso8601String(),
             'is_live'          => $p->isLive(),
+            // الكيانات المرتبطة (للتنقل مباشرة من البانر للكيان)
+            'promotables'      => $promotables,
         ];
     }
 

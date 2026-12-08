@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\EmployeeRoleType;
+use App\Models\User;
+
 /**
  * Catalog of modules & actions used across Admin + Partner dashboards.
  * Matches the Roles & Permissions UI screens.
@@ -81,13 +84,66 @@ final class Permissions
      */
     public const ACTIONS = ['view', 'add', 'edit', 'delete', 'approve', 'export'];
 
+    /**
+     * Returns the modules matrix allowed for a given context key.
+     *
+     * يدعم:
+     *  - 'admin' أو 'admin_staff'  → ADMIN_MODULES
+     *  - 'tourism' أو 'tourism_company'  → TOURISM_MODULES
+     *  - 'hotel'                    → HOTEL_MODULES
+     *  - 'partner' أو 'partner_staff'  → يُحدد من نوع الشريك (tourism أو hotel)
+     *    في هذه الحالة استخدم modulesForUser() بدلاً منه.
+     */
     public static function modulesForContext(?string $context = 'admin'): array
     {
         return match ($context) {
-            'tourism', 'tourism_company' => self::TOURISM_MODULES,
-            'hotel' => self::HOTEL_MODULES,
-            default => self::ADMIN_MODULES,
+            'admin', 'admin_staff'              => self::ADMIN_MODULES,
+            'tourism', 'tourism_company'        => self::TOURISM_MODULES,
+            'hotel'                             => self::HOTEL_MODULES,
+            'partner', 'partner_staff'          => self::ADMIN_MODULES, // fallback لو مفيش نوع شريك
+            default                             => self::ADMIN_MODULES,
         };
+    }
+
+    /**
+     * يرجع المصفوفة المناسبة بناءً على نوع الدور + نوع الشريك.
+     *
+     * @param  EmployeeRoleType  $type  نوع الدور
+     * @param  string|null  $partnerType  'tourism_company' أو 'hotel' (لو الشريك)
+     */
+    public static function modulesForRoleType(EmployeeRoleType $type, ?string $partnerType = null): array
+    {
+        if ($type->isAdminSide()) {
+            return self::ADMIN_MODULES;
+        }
+
+        // partner / partner_staff — يحددها نوع الشريك
+        return match ($partnerType) {
+            'tourism_company', 'tourism' => self::TOURISM_MODULES,
+            'hotel'                       => self::HOTEL_MODULES,
+            default                       => self::ADMIN_MODULES,
+        };
+    }
+
+    /**
+     * يرجع المصفوفة المناسبة لمستخدم محدد (يستخدم role + partner->type).
+     */
+    public static function modulesForUser(User $user): array
+    {
+        if ($user->isAdmin() || $user->isAdminStaff()) {
+            return self::ADMIN_MODULES;
+        }
+
+        if ($user->partner_id && $user->partner) {
+            return self::modulesForRoleType(
+                $user->isOwner()
+                    ? EmployeeRoleType::Partner
+                    : EmployeeRoleType::PartnerStaff,
+                $user->partner->type->value,
+            );
+        }
+
+        return self::ADMIN_MODULES;
     }
 
     public static function isValidMatrix(array $matrix): bool
