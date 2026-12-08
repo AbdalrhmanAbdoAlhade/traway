@@ -109,6 +109,14 @@ public function esimOrders(): HasMany
         return $this->hasMany(SupportTicket::class);
     }
 
+    /**
+     * المستندات المحفوظة للعميل (صورة جواز، صورة شخصية، ...).
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(CustomerDocument::class);
+    }
+
     // ===== Helpers =====
 
     public function isActive(): bool

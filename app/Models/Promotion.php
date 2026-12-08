@@ -34,39 +34,25 @@ class Promotion extends Model
     }
 
     /**
-     * All entities associated with this promotion.
+     * الرحلات المرتبطة بالعرض (type = trip).
      */
-    public function promotables()
-    {
-        return $this->morphToMany(
-            Model::class,
-            'promotable',
-            'promotables',
-            'promotion_id',
-            'promotable_id'
-        );
-    }
-
-    /**
-     * Flights associated with this promotion.
-     */
-    public function flights(): BelongsToMany
+    public function trips(): BelongsToMany
     {
         return $this->belongsToMany(
-            Flight::class,
+            Trip::class,
             'promotables',
             'promotion_id',
             'promotable_id'
-        )->wherePivot('promotable_type', 'flight');
+        )->wherePivot('promotable_type', 'trip');
     }
 
     /**
-     * Hotels associated with this promotion.
+     * الفنادق المرتبطة بالعرض (type = hotel).
      */
     public function hotels(): BelongsToMany
     {
         return $this->belongsToMany(
-            Hotel::class,
+            HotelProfile::class,
             'promotables',
             'promotion_id',
             'promotable_id'
@@ -74,7 +60,7 @@ class Promotion extends Model
     }
 
     /**
-     * Featured packages associated with this promotion.
+     * الباقات المميزة المرتبطة بالعرض (type = package).
      */
     public function packages(): BelongsToMany
     {
@@ -84,6 +70,19 @@ class Promotion extends Model
             'promotion_id',
             'promotable_id'
         )->wherePivot('promotable_type', 'package');
+    }
+
+    /**
+     * باقات eSIM المرتبطة بالعرض (type = esim).
+     */
+    public function esims(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            EsimPackage::class,
+            'promotables',
+            'promotion_id',
+            'promotable_id'
+        )->wherePivot('promotable_type', 'esim');
     }
 
     /**

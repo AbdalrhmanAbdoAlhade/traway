@@ -15,7 +15,9 @@ class Trip extends Model
     use HasFactory, SoftDeletes;
 
       protected $fillable = [
-        'partner_id', 'name', 'type', 'destination', 'duration', 'description',
+        'partner_id', 'name', 'type', 'destination', 'region', 'duration',
+        'meeting_time', 'free_cancellation_hours',
+        'description',
         'adult_price', 'child_price', 'max_group_size', 'commission_rate',
         'inclusions', 'status', 'rejection_reason', 'published_at',
     ];
@@ -29,6 +31,7 @@ class Trip extends Model
             'child_price' => 'decimal:2',
             'commission_rate' => 'decimal:2',
             'inclusions' => 'array',
+            'free_cancellation_hours' => 'integer',
             'published_at' => 'datetime',
         ];
     }
@@ -61,6 +64,19 @@ class Trip extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * العروض المرتبطة بهذه الرحلة (polymorphic many-to-many عبر promotables).
+     */
+    public function promotions(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            Promotion::class,
+            'promotables',
+            'promotable_id',
+            'promotion_id'
+        )->wherePivot('promotable_type', 'trip');
     }
 
     public function totalSeats(): int

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EsimPackage extends Model
@@ -27,6 +28,19 @@ class EsimPackage extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(EsimOrder::class);
+    }
+
+    /**
+     * العروض المرتبطة بهذه باقة eSIM (polymorphic many-to-many عبر promotables).
+     */
+    public function promotions(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Promotion::class,
+            'promotables',
+            'promotable_id',
+            'promotion_id'
+        )->wherePivot('promotable_type', 'esim');
     }
 
     public function profit(): float

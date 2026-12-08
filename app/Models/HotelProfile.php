@@ -57,6 +57,19 @@ class HotelProfile extends Model
         return $this->hasMany(RoomType::class, 'partner_id', 'partner_id');
     }
 
+    /**
+     * العروض المرتبطة بهذا الفندق (polymorphic many-to-many عبر promotables).
+     */
+    public function promotions(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            Promotion::class,
+            'promotables',
+            'promotable_id',
+            'promotion_id'
+        )->wherePivot('promotable_type', 'hotel');
+    }
+
     public function amenityLabels(): array
     {
         return collect($this->amenities ?? [])

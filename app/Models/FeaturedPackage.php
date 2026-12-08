@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeaturedPackage extends Model
@@ -31,4 +32,18 @@ class FeaturedPackage extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    /**
+     * العروض المرتبطة بهذه الباقة المميزة (polymorphic many-to-many عبر promotables).
+     */
+    public function promotions(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Promotion::class,
+            'promotables',
+            'promotable_id',
+            'promotion_id'
+        )->wherePivot('promotable_type', 'package');
+    }
 }
+
