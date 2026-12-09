@@ -46,6 +46,8 @@ use App\Http\Controllers\Api\V1\Hotel\RoomRateController;
 use App\Http\Controllers\Api\V1\Hotel\RoomTypeController;
 use App\Http\Controllers\Api\V1\PartnerRequestController;
 use App\Http\Controllers\Api\V1\PasswordController;
+use App\Http\Controllers\Api\V1\Company\CompanyVisaOfferingController;
+use App\Http\Controllers\Api\V1\Customer\CustomerNextTripController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -74,7 +76,7 @@ Route::prefix('v1')->group(function () {
 
      
     Route::get('home', [CustomerHomeController::class, 'index'])->name('home');
-
+Route::get('home/next-trip', CustomerNextTripController::class)->name('home.next-trip');
     // Public customer auth routes
     Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('register', [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
@@ -246,6 +248,7 @@ Route::prefix('v1')->group(function () {
             Route::get('requests/{id}',             [CustomerVisaController::class, 'showRequest'])->name('requests.show');
             Route::post('requests/{id}/documents',  [CustomerVisaController::class, 'uploadDocument'])->name('requests.upload');
             Route::post('requests/{id}/submit',     [CustomerVisaController::class, 'submitRequest'])->name('requests.submit');
+          Route::post('requests/{id}/cancel', [CustomerVisaController::class, 'cancelRequest'])->name('requests.cancel');
           Route::delete('requests/{id}/documents/{documentId}', [CustomerVisaController::class, 'deleteDocument'])->name('requests.documents.destroy');
         });
 
@@ -352,7 +355,14 @@ Route::prefix('v1')->group(function () {
                 Route::get('visa-catalog/countries/{country}/types', [CompanyVisaCatalogController::class, 'types']);
                 Route::get('visa-catalog/types/{type}', [CompanyVisaCatalogController::class, 'showType']);
             });
-
+// عروض التأشيرات للشركة (السعر والمستندات الخاصة بكل شركة)
+Route::middleware('permission:visas,view')->group(function () {
+    Route::get('visa-offerings', [CompanyVisaOfferingController::class, 'index']);
+    Route::get('visa-offerings/{offering}', [CompanyVisaOfferingController::class, 'show']);
+});
+Route::post('visa-offerings', [CompanyVisaOfferingController::class, 'store'])->middleware('permission:visas,add');
+Route::put('visa-offerings/{offering}', [CompanyVisaOfferingController::class, 'update'])->middleware('permission:visas,edit');
+Route::delete('visa-offerings/{offering}', [CompanyVisaOfferingController::class, 'destroy'])->middleware('permission:visas,edit');
             // إعدادات الشركة
             Route::get('company-profile', [CompanyProfileController::class, 'show'])->middleware('permission:settings,view');
             Route::post('company-profile', [CompanyProfileController::class, 'update'])->middleware('permission:settings,edit');
