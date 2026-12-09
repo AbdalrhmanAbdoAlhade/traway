@@ -262,7 +262,7 @@ class CustomerTourService
             ]);
 
             return $booking->fresh([
-                'trip:id,name,destination,adult_price,child_price',
+                'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours,adult_price,child_price',
                 'departure:id,date,time,location',
             ]);
         }, 3);
@@ -281,7 +281,7 @@ class CustomerTourService
     ): LengthAwarePaginator {
         return $customer->bookings()
             ->with([
-                'trip:id,name,destination,adult_price,child_price,type',
+                'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours,adult_price,child_price,type',
 
                 'trip.images' => fn ($q) => $q
                     ->orderBy('sort_order')
@@ -299,27 +299,27 @@ class CustomerTourService
             ->through(fn (Booking $booking) => $this->formatBooking($booking));
     }
 
-    /**
-     * Show a customer's booking.
-     */
-    public function showBooking(Customer $customer, int $id): Booking
-    {
-        $booking = $customer->bookings()
-            ->with([
-                'trip:id,name,destination,adult_price,child_price,type,duration,description,inclusions',
-                'trip.images',
-                'trip.itineraries' => fn ($q) => $q->orderBy('day'),
-                'departure:id,date,time,location,seats_total,seats_booked',
-                'partner:id,name,city,phone',
-            ])
-            ->find($id);
+   /**
+ * Show a customer's booking.
+ */
+public function showBooking(Customer $customer, int $id): Booking
+{
+    $booking = $customer->bookings()
+        ->with([
+            'trip:id,name,destination,region,adult_price,child_price,type,duration,meeting_time,free_cancellation_hours,description,inclusions',
+            'trip.images',
+            'trip.itineraries' => fn ($q) => $q->orderBy('day'),
+            'departure:id,date,time,location,seats_total,seats_booked',
+            'partner:id,name,city',
+        ])
+        ->find($id);
 
-        if (! $booking) {
-            throw new ModelNotFoundException(__('messages.booking_not_found'));
-        }
-
-        return $booking;
+    if (! $booking) {
+        throw new ModelNotFoundException(__('messages.booking_not_found'));
     }
+
+    return $booking;
+}
 
 
       /**
@@ -415,12 +415,96 @@ if (now()->greaterThan($cancellationDeadline)) {
               ]);
 
               return $booking->fresh([
-                  'trip:id,name,destination',
+                  'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours',
                   'departure:id,date,time',
               ]);
           }, 3);
       }
+/**
+ * أقرب رحلة قادمة للعميل: حجز معلّق أو مؤكد وميعاد المغادرة (تاريخ + وقت) لم يفت.
+ * يرجع null لو مفيش.
+ */
+public function nextTrip(Customer $customer): ?array
+{
+    $departureColumn = fn (string $column) => TripDeparture::query()
+        ->select($column)
+        ->whereColumn('trip_departures.id', 'bookings.departure_id');
 
+    $booking = $customer->bookings()
+        ->with([
+            'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours',
+            'trip.images',
+            'departure:id,date,time,location',
+            'partner:id,name,city',
+        ])
+        ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
+        ->whereHas('departure', fn ($q) => $q->whereDate('date', '>=', today()))
+        ->orderBy($departureColumn('date'))
+        ->orderBy($departureColumn('time'))
+        ->limit(20)
+        ->get()
+        ->first(function (Booking $b) {
+            if (! $b->trip || ! $b->departure?->date || ! $b->departure->time) {
+                return false;
+            }
+
+            return \Illuminate\Support\Carbon::parse(
+                $b->departure->date->format('Y-m-d') . ' ' . $b->departure->time
+            )->greaterThanOrEqualTo(now());
+        });
+
+    if (! $booking) {
+        return null;
+    }
+
+    $trip = $booking->trip;
+    $departure = $booking->departure;
+
+    $departureAt = \Illuminate\Support\Carbon::parse(
+        $departure->date->format('Y-m-d') . ' ' . $departure->time
+    );
+
+    $freeHours = (int) $trip->free_cancellation_hours;
+    $freeUntil = $freeHours > 0 ? $departureAt->copy()->subHours($freeHours) : null;
+    $cover = $trip->images->first();
+
+    return [
+        'type' => 'tour',
+        'id' => $booking->id,
+        'reference' => $booking->reference,
+        'status' => $booking->status->value,
+        'adults' => (int) $booking->adults,
+        'children' => (int) $booking->children,
+        'total_amount' => (float) $booking->total_amount,
+        'trip' => [
+            'id' => $trip->id,
+            'name' => $trip->name,
+            'destination' => $trip->destination,
+            'region' => $trip->region,
+            'duration' => $trip->duration,
+            'meeting_time' => $trip->meeting_time,
+            'cover_image' => $cover?->path
+                ? \App\Support\MediaUrl::public($cover->path)
+                : null,
+        ],
+        'departure' => [
+            'id' => $departure->id,
+            'date' => $departure->date->format('Y-m-d'),
+            'time' => $departure->time,
+            'location' => $departure->location,
+            'starts_at' => $departureAt->toIso8601String(),
+        ],
+        'partner' => $booking->partner ? [
+            'id' => $booking->partner->id,
+            'name' => $booking->partner->name,
+            'city' => $booking->partner->city,
+        ] : null,
+        'days_left' => max(0, (int) now()->startOfDay()->diffInDays($departureAt->copy()->startOfDay())),
+        'free_cancellation_hours' => $freeHours,
+        'free_cancellation_until' => $freeUntil?->toIso8601String(),
+        'can_cancel_free' => $freeUntil !== null && now()->lessThanOrEqualTo($freeUntil),
+    ];
+}
 
     // =====================================================
     // 4. Formatting Helpers
@@ -588,46 +672,68 @@ if (now()->greaterThan($cancellationDeadline)) {
             ->all();
     }
 
-    public function formatBooking(Booking $b): array
-    {
-        return [
-            'id' => $b->id,
-            'reference' => $b->reference,
-'qr_code' => [
-    'payload' => $b->ensureQrToken(),
-],
-            'trip' => $b->trip ? [
-                'id' => $b->trip->id,
-                'name' => $b->trip->name,
-                'destination' => $b->trip->destination,
-                'cover_image' => $b->trip->relationLoaded('images')
-                    && $b->trip->images->isNotEmpty()
-                        ? \App\Support\MediaUrl::public(
-                            $b->trip->images->first()->path
-                        )
-                        : null,
-            ] : null,
+   public function formatBooking(Booking $b): array
+{
+    $freeHours = $b->trip ? (int) $b->trip->free_cancellation_hours : 0;
+    $freeUntil = null;
 
-            'departure' => $b->departure ? [
-                'id' => $b->departure->id,
-                'date' => $b->departure->date?->toIso8601String(),
-                'time' => $b->departure->time,
-                'location' => $b->departure->location,
-            ] : null,
-
-            'partner' => $b->partner ? [
-                'id' => $b->partner->id,
-                'name' => $b->partner->name,
-                'city' => $b->partner->city,
-            ] : null,
-
-            'adults' => (int) $b->adults,
-            'children' => (int) $b->children,
-            'total_amount' => (float) $b->total_amount,
-            'status' => $b->status->value,
-            'status_label' => $b->status->label(),
-            'notes' => $b->notes,
-            'created_at' => $b->created_at?->toIso8601String(),
-        ];
+    if ($freeHours > 0 && $b->departure?->date && $b->departure->time) {
+        $freeUntil = \Illuminate\Support\Carbon::parse(
+            $b->departure->date->format('Y-m-d') . ' ' . $b->departure->time
+        )->subHours($freeHours);
     }
+
+    $cancellable = in_array($b->status, [
+        BookingStatus::Pending,
+        BookingStatus::Confirmed,
+    ], true);
+
+    return [
+        'id' => $b->id,
+        'reference' => $b->reference,
+        'qr_code' => [
+            'payload' => $b->ensureQrToken(),
+        ],
+        'trip' => $b->trip ? [
+            'id' => $b->trip->id,
+            'name' => $b->trip->name,
+            'destination' => $b->trip->destination,
+            'region' => $b->trip->region,
+            'duration' => $b->trip->duration,
+            'meeting_time' => $b->trip->meeting_time,
+            'free_cancellation_hours' => $freeHours,
+            'cover_image' => $b->trip->relationLoaded('images')
+                && $b->trip->images->isNotEmpty()
+                    ? \App\Support\MediaUrl::public(
+                        $b->trip->images->first()->path
+                    )
+                    : null,
+        ] : null,
+
+        'departure' => $b->departure ? [
+            'id' => $b->departure->id,
+            'date' => $b->departure->date?->toIso8601String(),
+            'time' => $b->departure->time,
+            'location' => $b->departure->location,
+        ] : null,
+
+        'partner' => $b->partner ? [
+            'id' => $b->partner->id,
+            'name' => $b->partner->name,
+            'city' => $b->partner->city,
+        ] : null,
+
+        'adults' => (int) $b->adults,
+        'children' => (int) $b->children,
+        'total_amount' => (float) $b->total_amount,
+        'status' => $b->status->value,
+        'status_label' => $b->status->label(),
+        'free_cancellation_until' => $freeUntil?->toIso8601String(),
+        'can_cancel_free' => $cancellable
+            && $freeUntil !== null
+            && now()->lessThanOrEqualTo($freeUntil),
+        'notes' => $b->notes,
+        'created_at' => $b->created_at?->toIso8601String(),
+    ];
+}
 }

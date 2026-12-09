@@ -4,23 +4,21 @@ namespace App\Services;
 
 use App\Enums\VisaDocumentStatus;
 use App\Enums\VisaRequestStatus;
+use App\Enums\VisaType as VisaTypeEnum;
+use App\Models\Customer;
 use App\Models\User;
 use App\Models\VisaDocument;
+use App\Models\VisaOffering;
+use App\Models\VisaOfferingDocument;
 use App\Models\VisaRequest;
-use App\Models\VisaType;
-use App\Models\Customer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * النسخة المصححة من VisaRequestService.php
- * يستبدل app/Services/VisaRequestService.php بالكامل.
- *
- * الإصلاح الرئيسي في create():
- *  - لو الشركة اختارت visa_type_id من الكتالوج، نربط الطلب بالنوع
- *    ونحسب amount من سعر النوع + commission_amount من عمولة الشريك.
- *  - نحفظ client_email و client_phone (كانوا بيتفقوا).
+ * طلبات التأشيرات من جهة الشركة.
+ * السعر والمستندات المطلوبة بيتحددوا من عرض الشركة (visa_offerings)،
+ * ولو الطلب يدوي (من غير نوع من الكتالوج) بنستخدم المستندات الثابتة.
  */
 class VisaRequestService
 {
@@ -46,46 +44,55 @@ class VisaRequestService
     public function create(User $user, array $data): VisaRequest
     {
         return DB::transaction(function () use ($user, $data) {
-            $catalogType = null;
+            $offering = $this->resolveOffering($user, $data);
+            $type = $offering?->type;
+
             $amount = null;
             $commissionAmount = null;
 
-            // لو اختار نوع من الكتالوج → اربطه واحسب المبلغ
-            if (! empty($data['visa_type_id'])) {
-                $catalogType = VisaType::with('country')->find($data['visa_type_id']);
+            if ($offering) {
+                $amount = (float) $offering->price;
+                $commissionAmount = round($amount * (float) $user->partner->commission_rate / 100, 2);
 
-                if ($catalogType && $catalogType->is_active) {
-                    $amount = (float) $catalogType->price;
-                    $commissionAmount = round($amount * (float) $user->partner->commission_rate / 100, 2);
-
-                    // لو country_code مش matched مع الكتالوج، خده من الكتالوج
-                    $data['country_code'] = $catalogType->country?->code ?? $data['country_code'];
-                }
+                $data['country_code'] = $type->country->code;
+                $data['visa_type'] = $data['visa_type']
+                    ?? (VisaTypeEnum::tryFrom((string) $type->code)?->value ?? 'tourist');
             }
 
-          $request = VisaRequest::create([
-    'reference' => VisaRequest::generateReference(),
-    'partner_id' => $user->partner_id,
-    'customer_id' => ! empty($data['client_email'])
-        ? Customer::where('email', $data['client_email'])->value('id')
-        : null,
-    'client_name' => $data['client_name'],
-    'client_email' => $data['client_email'] ?? null,
-    'client_phone' => $data['client_phone'] ?? null,
-    'country_code' => $data['country_code'],
-    'visa_type_id' => $catalogType?->id,
-    'visa_type' => $data['visa_type'],
-    'validity_days' => $data['validity_days'] ?? $catalogType?->stay_days,
-    'amount' => $amount,
-    'commission_amount' => $commissionAmount,
-    'status' => VisaRequestStatus::New,
-]);
+            $request = VisaRequest::create([
+                'reference' => VisaRequest::generateReference(),
+                'partner_id' => $user->partner_id,
+                'customer_id' => ! empty($data['client_email'])
+                    ? Customer::where('email', $data['client_email'])->value('id')
+                    : null,
+                'client_name' => $data['client_name'],
+                'client_email' => $data['client_email'] ?? null,
+                'client_phone' => $data['client_phone'] ?? null,
+                'country_code' => $data['country_code'],
+                'visa_type_id' => $offering?->visa_type_id,
+                'visa_offering_id' => $offering?->id,
+                'visa_type' => $data['visa_type'],
+                'validity_days' => $data['validity_days'] ?? $type?->stay_days,
+                'amount' => $amount,
+                'commission_amount' => $commissionAmount,
+                'status' => VisaRequestStatus::New,
+            ]);
 
-            // تهيئة المستندات المطلوبة
-            foreach (VisaRequest::DOCUMENT_TYPES as $type => $meta) {
+            // تهيئة المستندات المطلوبة: من عرض الشركة، أو الثابتة للطلب اليدوي
+            $documents = $offering
+                ? $offering->documents->map(fn ($d) => [
+                    'type' => $d->code ?: $d->name,
+                    'optional' => ! $d->is_required,
+                ])
+                : collect(VisaRequest::DOCUMENT_TYPES)->map(fn ($meta, $key) => [
+                    'type' => $key,
+                    'optional' => $meta['optional'],
+                ])->values();
+
+            foreach ($documents as $doc) {
                 $request->documents()->create([
-                    'type' => $type,
-                    'is_optional' => $meta['optional'],
+                    'type' => $doc['type'],
+                    'is_optional' => $doc['optional'],
                     'status' => VisaDocumentStatus::NotUploaded,
                 ]);
             }
@@ -100,7 +107,7 @@ class VisaRequestService
     {
         $this->ensureSamePartner($user, $request);
 
-        if (! isset(VisaRequest::DOCUMENT_TYPES[$type])) {
+        if (! in_array($type, $this->allowedDocumentTypes($request), true)) {
             throw ValidationException::withMessages(['type' => __('messages.invalid_document_type')]);
         }
 
@@ -142,31 +149,79 @@ class VisaRequestService
         return $document->refresh();
     }
 
-   
-public function submit(User $user, VisaRequest $request): VisaRequest
-{
-    $this->ensureSamePartner($user, $request);
+    public function submit(User $user, VisaRequest $request): VisaRequest
+    {
+        $this->ensureSamePartner($user, $request);
 
-    // الطلب الذي سبق إرساله يظل ناجحًا عند إعادة نفس الطلب.
-    // لا نعيد تغيير الحالة أو تاريخ التقديم.
-    if ($request->status === VisaRequestStatus::Submitted) {
+        // الطلب الذي سبق إرساله يظل ناجحًا عند إعادة نفس الطلب.
+        // لا نعيد تغيير الحالة أو تاريخ التقديم.
+        if ($request->status === VisaRequestStatus::Submitted) {
+            return $request->fresh();
+        }
+
+        if ($request->status !== VisaRequestStatus::ReadyForSubmission) {
+            throw ValidationException::withMessages([
+                'status' => [__('messages.visa_not_ready')],
+            ]);
+        }
+
+        $request->update([
+            'status' => VisaRequestStatus::Submitted,
+            'submitted_at' => now(),
+        ]);
+
         return $request->fresh();
     }
 
-    if ($request->status !== VisaRequestStatus::ReadyForSubmission) {
-        throw ValidationException::withMessages([
-            'status' => [__('messages.visa_not_ready')],
-        ]);
+    /**
+     * عرض الشركة المطلوب للطلب:
+     *  - visa_offering_id: عرض الشركة نفسها
+     *  - visa_type_id فقط: عرض الشركة لنفس النوع
+     *  - غير كده: طلب يدوي (null)
+     */
+    private function resolveOffering(User $user, array $data): ?VisaOffering
+    {
+        if (empty($data['visa_offering_id']) && empty($data['visa_type_id'])) {
+            return null;
+        }
+
+        $offering = VisaOffering::query()
+            ->with(['type.country', 'documents'])
+            ->where('partner_id', $user->partner_id)
+            ->where('is_active', true)
+            ->whereHas('type', fn ($q) => $q->where('is_active', true))
+            ->when(
+                $data['visa_offering_id'] ?? null,
+                fn ($q, $id) => $q->whereKey($id),
+                fn ($q) => $q->where('visa_type_id', $data['visa_type_id'])
+            )
+            ->first();
+
+        if (! $offering) {
+            throw ValidationException::withMessages([
+                'visa_offering_id' => [__('messages.visa_offering_required')],
+            ]);
+        }
+
+        return $offering;
     }
 
-    $request->update([
-        'status' => VisaRequestStatus::Submitted,
-        'submitted_at' => now(),
-    ]);
+    /** أنواع المستندات المسموح رفعها لطلب: مستندات العرض (أو الثابتة) + اللي موجود فعلاً على الطلب */
+    private function allowedDocumentTypes(VisaRequest $request): array
+    {
+        $base = $request->visa_offering_id
+            ? VisaOfferingDocument::query()
+                ->where('visa_offering_id', $request->visa_offering_id)
+                ->get()
+                ->map(fn ($d) => $d->code ?: $d->name)
+                ->all()
+            : array_keys(VisaRequest::DOCUMENT_TYPES);
 
-    return $request->fresh();
-}
-
+        return array_values(array_unique(array_merge(
+            $base,
+            $request->documents()->pluck('type')->all()
+        )));
+    }
 
     private function recalculateStatus(VisaRequest $request): void
     {

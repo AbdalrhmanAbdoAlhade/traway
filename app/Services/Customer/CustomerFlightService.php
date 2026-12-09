@@ -49,7 +49,7 @@ class CustomerFlightService
     public function showBooking(Customer $customer, int $id): FlightBooking
     {
         $booking = $customer->flightBookings()
-            ->with(['partner:id,name,city,phone'])
+            ->with(['partner:id,name,city'])
             ->find($id);
 
         if (! $booking) {
