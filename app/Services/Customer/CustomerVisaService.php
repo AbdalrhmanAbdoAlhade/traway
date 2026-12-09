@@ -152,10 +152,27 @@ public function createRequest(Customer $customer, array $data): VisaRequest
 
     /**
      * رفع مستند لطلب قائم.
-     * - يجب أن يكون نوع المستند ضمن قائمة المستندات المطلوبة للنوع.
+     *
+     * العميل يقدر يبعت إما:
+     *  - $fileContent + $originalName + $sizeBytes (ملف جديد مرفوع)، أو
+     *  - $customerDocumentId (ID لمستند محفوظ مسبقاً في مكتبة العميل)
+     *
+     * في حالة customer_document_id:
+     *  - بنقرأ الملف من disk `local` (private)
+     *  - بنسخه لـ disk `public` تحت visa/{request_id}/
+     *  - بنحفظ المسار الجديد في file_path + بنربط بـ customer_document_id
+     *
+     * نوع المستند لازم يكون ضمن قائمة المستندات المطلوبة للنوع.
      */
-        public function uploadDocument(Customer $customer, int $requestId, string $type, string $fileContent, string $originalName, int $sizeBytes): VisaDocument
-    {
+    public function uploadDocument(
+        Customer $customer,
+        int $requestId,
+        string $type,
+        ?string $fileContent,
+        ?string $originalName,
+        ?int $sizeBytes,
+        ?int $customerDocumentId = null,
+    ): VisaDocument {
         $request = $this->showRequest($customer, $requestId);
 
         if (! in_array($request->status, [VisaRequestStatus::New, VisaRequestStatus::Incomplete])) {
@@ -178,6 +195,40 @@ public function createRequest(Customer $customer, array $data): VisaRequest
 
         $key = $this->documentKey($requiredDoc);
 
+        // تحديد محتوى الملف + الاسم + الحجم + ربط بمستند العميل (إن وُجد)
+        $linkedCustomerDocId = null;
+
+        if ($customerDocumentId) {
+            // حمّل المستند المحفوظ وتأكد إنه ملك للعميل ده
+            $customerDoc = \App\Models\CustomerDocument::query()
+                ->where('id', $customerDocumentId)
+                ->where('customer_id', $customer->id)
+                ->first();
+
+            if (! $customerDoc) {
+                throw ValidationException::withMessages([
+                    'customer_document_id' => [__('messages.customer_document_not_found')],
+                ]);
+            }
+
+            // اقرأ الملف من disk `local` (private)
+            if (! Storage::disk('local')->exists($customerDoc->file_path)) {
+                throw ValidationException::withMessages([
+                    'customer_document_id' => [__('messages.customer_document_file_missing')],
+                ]);
+            }
+
+            $fileContent = Storage::disk('local')->get($customerDoc->file_path);
+            $originalName = $originalName ?? $customerDoc->title ?? basename($customerDoc->file_path);
+            $sizeBytes = $sizeBytes ?? $customerDoc->size_bytes ?? strlen($fileContent);
+            $linkedCustomerDocId = $customerDoc->id;
+        } elseif ($fileContent === null) {
+            // مفيش file ولا customer_document_id — مفروض الـ controller يمنع ده، بس نتأكد
+            throw ValidationException::withMessages([
+                'file' => [__('messages.visa_document_required')],
+            ]);
+        }
+
         $ext = pathinfo($originalName, PATHINFO_EXTENSION) ?: 'pdf';
         $path = "visa/{$request->id}/" . \Illuminate\Support\Str::slug($key, '_') . '-' . uniqid() . ".{$ext}";
         Storage::disk('public')->put($path, $fileContent);
@@ -192,13 +243,14 @@ public function createRequest(Customer $customer, array $data): VisaRequest
         }
 
         return VisaDocument::create([
-            'visa_request_id' => $request->id,
-            'type'            => $key,
-            'file_path'       => $path,
-            'original_name'   => $originalName,
-            'size_bytes'      => $sizeBytes,
-            'is_optional'     => ! $requiredDoc->is_required,
-            'status'          => VisaDocumentStatus::PendingReview->value,
+            'visa_request_id'       => $request->id,
+            'customer_document_id'  => $linkedCustomerDocId,
+            'type'                  => $key,
+            'file_path'             => $path,
+            'original_name'         => $originalName,
+            'size_bytes'            => $sizeBytes,
+            'is_optional'           => ! $requiredDoc->is_required,
+            'status'                => VisaDocumentStatus::PendingReview->value,
         ])->fresh();
     }
     /** حذف مستند مرفوع (قبل التقديم فقط) */
@@ -400,17 +452,18 @@ public function createRequest(Customer $customer, array $data): VisaRequest
             ])->values()->all(),
             'documents'             => $r->relationLoaded('documents')
                 ? $r->documents->map(fn (VisaDocument $d) => [
-                    'id'              => $d->id,
-                    'type'            => $d->type,
-                    'label'           => $d->label(),
-                    'file_url'        => $d->file_path ? \App\Support\MediaUrl::public($d->file_path) : null,
-                    'original_name'   => $d->original_name,
-                    'size_bytes'      => (int) $d->size_bytes,
-                    'is_optional'     => (bool) $d->is_optional,
-                    'status'          => $d->status->value,
-                    'status_label'    => $d->status->label(),
-                    'rejection_reason'=> $d->rejection_reason,
-                    'reviewed_at'     => $d->reviewed_at?->toIso8601String(),
+                    'id'                    => $d->id,
+                    'type'                  => $d->type,
+                    'label'                 => $d->label(),
+                    'customer_document_id'  => $d->customer_document_id,
+                    'file_url'              => $d->file_path ? \App\Support\MediaUrl::public($d->file_path) : null,
+                    'original_name'         => $d->original_name,
+                    'size_bytes'            => (int) $d->size_bytes,
+                    'is_optional'           => (bool) $d->is_optional,
+                    'status'                => $d->status->value,
+                    'status_label'          => $d->status->label(),
+                    'rejection_reason'      => $d->rejection_reason,
+                    'reviewed_at'           => $d->reviewed_at?->toIso8601String(),
                 ])->values()->all()
                 : [],
             'progress'              => [

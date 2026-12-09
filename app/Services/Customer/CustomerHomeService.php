@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Booking;
 
 /**
  * خدمة الصفحة الرئيسية للعميل (Home endpoint).
@@ -44,6 +45,7 @@ class CustomerHomeService
             'promo_codes'       => $this->promoCodes(),
             'quick_stats'       => $customer ? $this->quickStats($customer) : null,
             'favorites_ids'     => $customer ? $this->favoritesIds($customer) : null,
+          'upcoming_trip' => $customer ? $this->upcomingTrip($customer) : null,
         ];
     }
 
@@ -274,6 +276,73 @@ class CustomerHomeService
             ->pluck('favoritable_id')
             ->all();
     }
+  
+  private function upcomingTrip(Customer $customer): ?array
+{
+    $booking = $customer->bookings()
+        ->with([
+            'trip.images' => fn ($q) => $q
+                ->orderBy('sort_order')
+                ->limit(1),
+            'departure:id,date,time,location',
+            'partner:id,name,city',
+        ])
+        ->join(
+            'trip_departures as upcoming_departures',
+            'bookings.departure_id',
+            '=',
+            'upcoming_departures.id'
+        )
+        ->whereIn('bookings.status', ['pending', 'confirmed'])
+     ->where(function ($q) {
+    $q->whereDate('upcoming_departures.date', '>', today())
+        ->orWhere(function ($q) {
+            $q->whereDate('upcoming_departures.date', today())
+                ->where('upcoming_departures.time', '>=', now()->format('H:i'));
+        });
+})
+        ->orderBy('upcoming_departures.date')
+        ->orderBy('upcoming_departures.time')
+        ->select('bookings.*')
+        ->first();
+
+    if (! $booking || ! $booking->departure || ! $booking->trip) {
+        return null;
+    }
+
+    $trip = $booking->trip;
+    $departure = $booking->departure;
+
+    return [
+        'booking_id' => $booking->id,
+        'reference' => $booking->reference,
+        'status' => $booking->status->value,
+        'trip' => [
+            'id' => $trip->id,
+            'name' => $trip->name,
+            'destination' => $trip->destination,
+            'cover_image' => $trip->images->first()
+                ? \App\Support\MediaUrl::public($trip->images->first()->path)
+                : null,
+        ],
+        'departure' => [
+            'id' => $departure->id,
+            'date' => $departure->date?->format('Y-m-d'),
+            'time' => $departure->time,
+            'location' => $departure->location,
+            'starts_at' => $departure->date
+                ? $departure->date->copy()
+                    ->setTimeFromTimeString($departure->time)
+                    ->toIso8601String()
+                : null,
+        ],
+        'partner' => $booking->partner ? [
+            'id' => $booking->partner->id,
+            'name' => $booking->partner->name,
+            'city' => $booking->partner->city,
+        ] : null,
+    ];
+}
 
     // ===== Helpers =====
 

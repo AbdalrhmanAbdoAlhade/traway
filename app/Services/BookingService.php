@@ -92,25 +92,83 @@ class BookingService
         return $booking->fresh();
     }
 
-    public function cancel(User $user, Booking $booking): Booking
-    {
-        $this->ensureSamePartner($user, $booking);
 
-        return DB::transaction(function () use ($user, $booking) {
-            $booking->update(['status' => BookingStatus::Cancelled]);
+public function cancel(User $user, Booking $booking): Booking
+{
+    return DB::transaction(function () use ($user, $booking) {
 
-            if ($booking->departure) {
-                $seats = $booking->adults + $booking->children;
-                $booking->departure->decrement('seats_booked', $seats);
-                $booking->departure->update(['status' => 'available']);
-            }
+        $lockedBooking = Booking::query()
+            ->whereKey($booking->id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-            $this->activityLogger->log($user, 'bookings', 'cancelled', "ألغى حجز «{$booking->reference}»", $booking);
+        $this->ensureSamePartner($user, $lockedBooking);
 
-            return $booking->fresh();
-        });
+        if (! in_array($lockedBooking->status, [
+            BookingStatus::Pending,
+            BookingStatus::Confirmed,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'status' => [__('messages.booking_cancel_not_allowed')],
+            ]);
+        }
+
+        $departure = null;
+
+        if ($lockedBooking->departure_id) {
+            $departure = TripDeparture::query()
+                ->whereKey($lockedBooking->departure_id)
+                ->lockForUpdate()
+                ->first();
+        }
+
+        $lockedBooking->update([
+            'status' => BookingStatus::Cancelled,
+        ]);
+
+        if ($departure) {
+            $seats = (int) $lockedBooking->adults
+                + (int) $lockedBooking->children;
+
+            $newBookedSeats = max(
+                0,
+                (int) $departure->seats_booked - $seats
+            );
+
+            $departure->update([
+                'seats_booked' => $newBookedSeats,
+                'status' => $newBookedSeats >= (int) $departure->seats_total
+                    ? 'full'
+                    : 'available',
+            ]);
+        }
+
+        $this->activityLogger->log(
+            $user,
+            'bookings',
+            'cancelled',
+            "ألغى حجز «{$lockedBooking->reference}»",
+            $lockedBooking
+        );
+
+        return $lockedBooking->fresh(['trip', 'departure']);
+    }, 3);
+}
+
+public function verifyQr(User $user, string $token): Booking
+{
+    $booking = Booking::query()
+        ->where('partner_id', $user->partner_id)
+        ->where('qr_token_hash', hash('sha256', $token))
+        ->with(['trip', 'departure'])
+        ->first();
+
+    if (! $booking) {
+        abort(404, 'QR code غير صالح أو لا يخص هذه الشركة.');
     }
 
+    return $booking;
+}
     private function ensureSamePartner(User $user, Booking $booking): void
     {
         if ($booking->partner_id !== $user->partner_id) {

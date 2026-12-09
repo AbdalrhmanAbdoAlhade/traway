@@ -142,18 +142,31 @@ class VisaRequestService
         return $document->refresh();
     }
 
-    public function submit(User $user, VisaRequest $request): VisaRequest
-    {
-        $this->ensureSamePartner($user, $request);
+   
+public function submit(User $user, VisaRequest $request): VisaRequest
+{
+    $this->ensureSamePartner($user, $request);
 
-        if ($request->status !== VisaRequestStatus::ReadyForSubmission) {
-            throw ValidationException::withMessages(['status' => __('messages.visa_not_ready')]);
-        }
-
-        $request->update(['status' => VisaRequestStatus::Submitted, 'submitted_at' => now()]);
-
+    // الطلب الذي سبق إرساله يظل ناجحًا عند إعادة نفس الطلب.
+    // لا نعيد تغيير الحالة أو تاريخ التقديم.
+    if ($request->status === VisaRequestStatus::Submitted) {
         return $request->fresh();
     }
+
+    if ($request->status !== VisaRequestStatus::ReadyForSubmission) {
+        throw ValidationException::withMessages([
+            'status' => [__('messages.visa_not_ready')],
+        ]);
+    }
+
+    $request->update([
+        'status' => VisaRequestStatus::Submitted,
+        'submitted_at' => now(),
+    ]);
+
+    return $request->fresh();
+}
+
 
     private function recalculateStatus(VisaRequest $request): void
     {

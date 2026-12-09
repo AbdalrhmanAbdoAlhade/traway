@@ -461,6 +461,9 @@ class CustomerHotelService
         return [
             'id'             => $b->id,
             'reference'      => $b->reference,
+          'qr_code' => [
+    'payload' => $b->ensureQrToken(),
+],
             'hotel'          => $b->partner ? [
                 'id'   => $b->partner->id,
                 'name' => $b->partner->name,

@@ -321,69 +321,106 @@ class CustomerTourService
         return $booking;
     }
 
-    /**
-     * Cancel a pending booking and release reserved seats.
-     */
-    public function cancelBooking(
-        Customer $customer,
-        int $id,
-        ?string $reason = null
-    ): Booking {
-        return DB::transaction(function () use ($customer, $id, $reason) {
 
-            // Lock booking to prevent duplicate cancellation
-            $booking = $customer->bookings()
-                ->where('id', $id)
-                ->lockForUpdate()
-                ->first();
+      /**
+       * Cancel a pending or confirmed booking within the free-cancellation window.
+       */
+      public function cancelBooking(
+          Customer $customer,
+          int $id,
+          ?string $reason = null
+      ): Booking {
+          return DB::transaction(function () use ($customer, $id, $reason) {
 
-            if (! $booking) {
-                throw new ModelNotFoundException(__('messages.booking_not_found'));
-            }
+              $booking = $customer->bookings()
+                  ->where('id', $id)
+                  ->lockForUpdate()
+                  ->first();
 
-            if ($booking->status !== BookingStatus::Pending) {
-                throw ValidationException::withMessages([
-                    'booking' => [__('messages.booking_cancel_not_allowed')],
-                ]);
-            }
+              if (! $booking) {
+                  throw new ModelNotFoundException(__('messages.booking_not_found'));
+              }
 
-            // Lock departure
-            $departure = TripDeparture::query()
-                ->where('id', $booking->departure_id)
-                ->lockForUpdate()
-                ->first();
+              if (! in_array($booking->status, [
+                  BookingStatus::Pending,
+                  BookingStatus::Confirmed,
+              ], true)) {
+                  throw ValidationException::withMessages([
+                      'booking' => [__('messages.booking_cancel_not_allowed')],
+                  ]);
+              }
 
-            // Update booking status
-            $booking->update([
-                'status' => BookingStatus::Cancelled->value,
-                'notes' => $reason
-                    ? trim(($booking->notes ?? '') . "\n[إلغاء العميل]: " . $reason)
-                    : $booking->notes,
-            ]);
+              $departure = TripDeparture::query()
+                  ->where('id', $booking->departure_id)
+                  ->lockForUpdate()
+                  ->first();
 
-            // Release seats safely
-            if ($departure) {
-                $seats = (int) $booking->adults + (int) $booking->children;
+              if (! $departure) {
+                  throw ValidationException::withMessages([
+                      'booking' => [__('messages.booking_cancel_not_allowed')],
+                  ]);
+              }
 
-                $newBookedSeats = max(
-                    0,
-                    (int) $departure->seats_booked - $seats
-                );
+              $trip = Trip::query()->find($booking->trip_id);
 
-                $departure->update([
-                    'seats_booked' => $newBookedSeats,
-                    'status' => $newBookedSeats >= (int) $departure->seats_total
-                        ? 'full'
-                        : 'available',
-                ]);
-            }
+              if (! $trip) {
+                  throw ValidationException::withMessages([
+                      'booking' => [__('messages.booking_cancel_not_allowed')],
+                  ]);
+              }
 
-            return $booking->fresh([
-                'trip:id,name,destination',
-                'departure:id,date',
-            ]);
-        }, 3);
-    }
+             
+         
+$freeCancellationHours = (int) $trip->free_cancellation_hours;
+
+// صفر يعني عدم السماح بالإلغاء المجاني نهائيًا.
+if ($freeCancellationHours <= 0) {
+    throw ValidationException::withMessages([
+        'booking' => [__('messages.booking_cancel_not_allowed')],
+    ]);
+}
+
+$departureAt = \Illuminate\Support\Carbon::parse(
+    $departure->date->format('Y-m-d') . ' ' . $departure->time
+);
+
+$cancellationDeadline = $departureAt->copy()
+    ->subHours($freeCancellationHours);
+
+if (now()->greaterThan($cancellationDeadline)) {
+    throw ValidationException::withMessages([
+        'booking' => [__('messages.booking_cancel_not_allowed')],
+    ]);
+}
+
+              $booking->update([
+                  'status' => BookingStatus::Cancelled->value,
+                  'notes' => $reason
+                      ? trim(($booking->notes ?? '') . "\n[إلغاء العميل]: " . $reason)
+                      : $booking->notes,
+              ]);
+
+              $seats = (int) $booking->adults + (int) $booking->children;
+
+              $newBookedSeats = max(
+                  0,
+                  (int) $departure->seats_booked - $seats
+              );
+
+              $departure->update([
+                  'seats_booked' => $newBookedSeats,
+                  'status' => $newBookedSeats >= (int) $departure->seats_total
+                      ? 'full'
+                      : 'available',
+              ]);
+
+              return $booking->fresh([
+                  'trip:id,name,destination',
+                  'departure:id,date,time',
+              ]);
+          }, 3);
+      }
+
 
     // =====================================================
     // 4. Formatting Helpers
@@ -556,7 +593,9 @@ class CustomerTourService
         return [
             'id' => $b->id,
             'reference' => $b->reference,
-
+'qr_code' => [
+    'payload' => $b->ensureQrToken(),
+],
             'trip' => $b->trip ? [
                 'id' => $b->trip->id,
                 'name' => $b->trip->name,

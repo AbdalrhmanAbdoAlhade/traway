@@ -236,6 +236,20 @@ class HotelBookingService
             return $lockedBooking->fresh(['roomType', 'room']);
         });
     }
+  public function verifyQr(User $user, string $token): HotelBooking
+{
+    $booking = HotelBooking::query()
+        ->where('partner_id', $user->partner_id)
+        ->where('qr_token_hash', hash('sha256', $token))
+        ->with(['roomType', 'room'])
+        ->first();
+
+    if (! $booking) {
+        abort(404, 'QR code غير صالح أو لا يخص هذا الفندق.');
+    }
+
+    return $booking;
+}
 
     private function lockBookingForPartner(User $user, HotelBooking $booking): HotelBooking
     {
