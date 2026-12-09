@@ -30,30 +30,64 @@ class CustomerHotelController extends Controller
         ]);
     }
 
-    /** تفاصيل فندق + أنواع الغرف (عام) */
-    public function show(int $id): JsonResponse
-    {
-        return response()->json([
-            'data' => $this->service->show($id),
-        ]);
-    }
+  
+/** تفاصيل فندق + أنواع الغرف (عام) */
+public function show(string $id): JsonResponse
+{
+    return response()->json([
+        'data' => $this->service->show((int) $id),
+    ]);
+}
 
-    /** التحقق من توفر الغرف في فترة (عام) */
-    public function availability(Request $request, int $id): JsonResponse
-    {
-        $request->validate([
-            'check_in'  => ['required', 'date', 'after_or_equal:today'],
-            'check_out' => ['required', 'date', 'after:check_in'],
-        ]);
+/** التحقق من توفر الغرف في فترة (عام) */
+public function availability(Request $request, string $id): JsonResponse
+{
+    $request->validate([
+        'check_in'  => ['required', 'date', 'after_or_equal:today'],
+        'check_out' => ['required', 'date', 'after:check_in'],
+    ]);
 
-        return response()->json([
-            'data' => $this->service->checkAvailability(
-                $id,
-                $request->input('check_in'),
-                $request->input('check_out')
-            ),
-        ]);
-    }
+    return response()->json([
+        'data' => $this->service->checkAvailability(
+            (int) $id,
+            $request->input('check_in'),
+            $request->input('check_out')
+        ),
+    ]);
+}
+
+/** تفاصيل حجزي (محمي) */
+public function showBooking(Request $request, string $id): JsonResponse
+{
+    $booking = $this->service->showBooking(
+        $request->user('customer'),
+        (int) $id
+    );
+
+    return response()->json([
+        'data' => $this->service->formatBooking($booking),
+    ]);
+}
+
+/** إلغاء حجزي (محمي) */
+public function cancelBooking(Request $request, string $id): JsonResponse
+{
+    $request->validate([
+        'reason' => ['nullable', 'string', 'max:500'],
+    ]);
+
+    $booking = $this->service->cancelBooking(
+        $request->user('customer'),
+        (int) $id,
+        $request->input('reason')
+    );
+
+    return response()->json([
+        'message' => __('messages.booking_cancelled_ok'),
+        'data' => $this->service->formatBooking($booking),
+    ]);
+}
+
 
     /** إنشاء حجز فندق (محمي) */
     public function storeBooking(StoreHotelBookingRequest $request): JsonResponse
@@ -79,32 +113,4 @@ class CustomerHotelController extends Controller
         ]);
     }
 
-    /** تفاصيل حجزي (محمي) */
-    public function showBooking(Request $request, int $id): JsonResponse
-    {
-        $booking = $this->service->showBooking($request->user('customer'), $id);
-
-        return response()->json([
-            'data' => $this->service->formatBooking($booking),
-        ]);
-    }
-
-    /** إلغاء حجزي (محمي) */
-    public function cancelBooking(Request $request, int $id): JsonResponse
-    {
-        $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $booking = $this->service->cancelBooking(
-            $request->user('customer'),
-            $id,
-            $request->input('reason')
-        );
-
-        return response()->json([
-            'message' => __('messages.booking_cancelled_ok'),
-            'data'    => $this->service->formatBooking($booking),
-        ]);
-    }
 }

@@ -37,6 +37,22 @@ class HotelBookingController extends Controller
 
         return new HotelBookingResource($hotelBooking->load(['roomType', 'room']));
     }
+  public function verifyQr(Request $request): JsonResponse
+{
+    $data = $request->validate([
+        'token' => ['required', 'string', 'size:64'],
+    ]);
+
+    $booking = $this->bookingService->verifyQr(
+        $request->user(),
+        $data['token']
+    );
+
+    return response()->json([
+        'message' => 'تم التحقق من رمز الحجز.',
+        'data' => new HotelBookingResource($booking),
+    ]);
+}
 
     public function confirm(Request $request, HotelBooking $hotelBooking): JsonResponse
     {

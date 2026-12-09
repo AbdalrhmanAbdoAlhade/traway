@@ -32,6 +32,9 @@ class TripResource extends JsonResource
             'total_seats' => $this->when(isset($this->id), fn () => $this->totalSeats()),
             'occupancy' => $this->when(isset($this->id), fn () => $this->occupancyPercent()),
                       'rejection_reason' => $this->rejection_reason,
+          'region' => $this->region,
+'meeting_time' => $this->meeting_time,
+'free_cancellation_hours' => (int) $this->free_cancellation_hours,
         ];
     }
 }

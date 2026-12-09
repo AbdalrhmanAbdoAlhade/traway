@@ -59,35 +59,54 @@ class CustomerVisaController extends Controller
     }
 
     /** رفع مستند لطلب */
-        /** رفع مستند لطلب (type = كود المستند من required_documents) */
+    /**
+     * رفع مستند لطلب تأشيرة.
+     *
+     * العميل يقدر يبعت إحدى الطريقتين:
+     *  - file: ملف جديد (PDF/JPG/PNG/WebP, max 5MB)
+     *  - customer_document_id: ID لمستند محفوظ مسبقاً في مكتبة العميل
+     *
+     * لازم تبعت واحدة منهم على الأقل. لو بعتت الاثنين معاً، file بتاخد الأولوية.
+     */
     public function uploadDocument(Request $request, int $id): JsonResponse
     {
         $request->validate([
-            'type' => ['required', 'string', 'max:40'],
-            'file' => ['required', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,webp'],
+            'type'                  => ['required', 'string', 'max:40'],
+            'file'                  => ['nullable', 'file', 'max:5120', 'mimes:pdf,jpg,jpeg,png,webp'],
+            'customer_document_id'  => ['nullable', 'integer', 'exists:customer_documents,id'],
         ]);
 
+        // لازم على الأقل واحدة من file أو customer_document_id
+        if (! $request->hasFile('file') && ! $request->filled('customer_document_id')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'file' => [__('messages.visa_document_required')],
+            ]);
+        }
+
         $file = $request->file('file');
-        $content = file_get_contents($file->getRealPath());
 
         $document = $this->service->uploadDocument(
             $request->user('customer'),
             $id,
             $request->input('type'),
-            $content,
-            $file->getClientOriginalName(),
-            (int) $file->getSize()
+            $file ? file_get_contents($file->getRealPath()) : null,
+            $file?->getClientOriginalName(),
+            $file ? (int) $file->getSize() : null,
+            $request->filled('customer_document_id')
+                ? (int) $request->input('customer_document_id')
+                : null,
         );
 
         return response()->json([
             'message' => __('messages.document_uploaded'),
             'data'    => [
-                'id'            => $document->id,
-                'type'          => $document->type,
-                'file_url'      => \App\Support\MediaUrl::public($document->file_path),
-                'original_name' => $document->original_name,
-                'size_bytes'    => (int) $document->size_bytes,
-                'status'        => $document->status->value,
+                'id'                    => $document->id,
+                'type'                  => $document->type,
+                'customer_document_id'  => $document->customer_document_id,
+                'file_url'              => \App\Support\MediaUrl::public($document->file_path),
+                'original_name'         => $document->original_name,
+                'size_bytes'            => (int) $document->size_bytes,
+                'status'                => $document->status->value,
             ],
         ], 201);
     }
