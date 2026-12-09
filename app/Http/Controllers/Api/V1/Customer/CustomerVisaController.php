@@ -131,11 +131,22 @@ class CustomerVisaController extends Controller
         ]);
     }
 
+        /** إلغاء طلب تأشيرة */
+    public function cancelRequest(Request $request, int $id): JsonResponse
+    {
+        $visaRequest = $this->service->cancelRequest($request->user('customer'), $id);
+
+        return response()->json([
+            'message' => __('messages.visa_request_cancelled'),
+            'data'    => $this->service->formatRequestListItem($visaRequest),
+        ]);
+    }
+  
     /** قائمة طلباتي */
     public function myRequests(Request $request): JsonResponse
     {
         $request->validate([
-            'status'   => ['nullable', 'in:new,incomplete,ready_for_submission,submitted,approved,rejected'],
+            'status'   => ['nullable', 'in:new,incomplete,ready_for_submission,submitted,approved,rejected,cancelled'],
             'country'  => ['nullable', 'string', 'size:2'],
             'per_page' => ['nullable', 'integer', 'min:5', 'max:50'],
         ]);
