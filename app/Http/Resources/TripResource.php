@@ -7,15 +7,31 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class TripResource extends JsonResource
 {
+    use LocalizesResource;
+
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+
+            // للعادي: اسم باللغة الحالية (string)
+            // للأدمن: array {ar, en}
+            'name'             => $this->localized('name'),
+            'name_i18n'        => $this->whenAdmin($this->bilingualRaw('name')),
+
             'type' => ['value' => $this->type->value, 'label' => $this->type->label()],
-            'destination' => $this->destination,
+
+            'destination'      => $this->localized('destination'),
+            'destination_i18n' => $this->whenAdmin($this->bilingualRaw('destination')),
+
             'duration' => $this->duration,
-            'description' => $this->description,
+
+            'description'      => $this->localized('description'),
+            'description_i18n' => $this->whenAdmin($this->bilingualRaw('description')),
+
+            'meeting_time'      => $this->localized('meeting_time'),
+            'meeting_time_i18n' => $this->whenAdmin($this->bilingualRaw('meeting_time')),
+
             'adult_price' => (float) $this->adult_price,
             'child_price' => $this->child_price !== null ? (float) $this->child_price : null,
             'max_group_size' => $this->max_group_size,
@@ -28,13 +44,9 @@ class TripResource extends JsonResource
             'images' => TripImageResource::collection($this->whenLoaded('images')),
             'departures' => TripDepartureResource::collection($this->whenLoaded('departures')),
             'itineraries' => TripItineraryResource::collection($this->whenLoaded('itineraries')),
-            'booked_seats' => $this->when(isset($this->id), fn () => $this->bookedSeats()),
-            'total_seats' => $this->when(isset($this->id), fn () => $this->totalSeats()),
-            'occupancy' => $this->when(isset($this->id), fn () => $this->occupancyPercent()),
-                      'rejection_reason' => $this->rejection_reason,
-          'region' => $this->region,
-'meeting_time' => $this->meeting_time,
-'free_cancellation_hours' => (int) $this->free_cancellation_hours,
+            'rejection_reason' => $this->rejection_reason,
+            'region' => $this->region,
+            'free_cancellation_hours' => (int) $this->free_cancellation_hours,
         ];
     }
 }
