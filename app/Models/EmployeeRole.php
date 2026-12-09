@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Enums\EmployeeRoleType;
+use App\Support\HasBilingualAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EmployeeRole extends Model
 {
+    use HasBilingualAttributes;
+
     protected $fillable = [
         'partner_id',
         'type',
@@ -17,6 +20,11 @@ class EmployeeRole extends Model
         'is_system',
         'created_by',
     ];
+
+    /**
+     * الحقول اللي ثنائية اللغة — الـ trait هيعرفها من هنا.
+     */
+    protected array $bilingual = ['name'];
 
     protected function casts(): array
     {
@@ -29,7 +37,8 @@ class EmployeeRole extends Model
     }
 
     /**
-     * Return role name according to current application locale.
+     * Accessor: اسم الدور باللغة الحالية.
+     * (للأدمن الـ Resource هيستخدم bilingualRaw() مش ده)
      */
     public function getNameAttribute($value): string
     {
@@ -48,17 +57,11 @@ class EmployeeRole extends Model
     }
 
     /**
-     * Get original bilingual role name.
+     * Accessor: الاسم الثنائي اللغة كامل (للتوافق مع الكود القديم).
      */
     public function getLocalizedNameAttribute(): array
     {
-        $name = $this->getRawOriginal('name');
-
-        if (is_string($name)) {
-            $name = json_decode($name, true);
-        }
-
-        return is_array($name) ? $name : [];
+        return $this->bilingualRaw('name');
     }
 
     public function partner(): BelongsTo
