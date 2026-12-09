@@ -189,17 +189,40 @@ Route::prefix('v1')->group(function () {
             Route::post('bookings/{id}/cancel',    [CustomerTourController::class, 'cancelBooking'])->name('bookings.cancel');
         });
 
+       
         // ===== Hotels (الفنادق) =====
-        Route::get('hotels',                [CustomerHotelController::class, 'index'])->name('hotels.index');
-        Route::get('hotels/{id}',           [CustomerHotelController::class, 'show'])->name('hotels.show');
-        Route::get('hotels/{id}/availability', [CustomerHotelController::class, 'availability']);
 
-        Route::middleware(['auth:customer', 'customer.active'])->prefix('hotels')->name('hotels.')->group(function () {
-            Route::post('bookings',                [CustomerHotelController::class, 'storeBooking'])->name('bookings.store');
-            Route::get('bookings',                 [CustomerHotelController::class, 'myBookings'])->name('bookings.index');
-            Route::get('bookings/{id}',            [CustomerHotelController::class, 'showBooking'])->name('bookings.show');
-            Route::post('bookings/{id}/cancel',    [CustomerHotelController::class, 'cancelBooking'])->name('bookings.cancel');
-        });
+        // المسارات المحمية والثابتة أولاً
+        Route::middleware(['auth:customer', 'customer.active'])
+            ->prefix('hotels')
+            ->name('hotels.')
+            ->group(function () {
+                Route::post('bookings', [CustomerHotelController::class, 'storeBooking'])
+                    ->name('bookings.store');
+
+                Route::get('bookings', [CustomerHotelController::class, 'myBookings'])
+                    ->name('bookings.index');
+
+                Route::get('bookings/{id}', [CustomerHotelController::class, 'showBooking'])
+                    ->whereNumber('id')
+                    ->name('bookings.show');
+
+                Route::post('bookings/{id}/cancel', [CustomerHotelController::class, 'cancelBooking'])
+                    ->whereNumber('id')
+                    ->name('bookings.cancel');
+            });
+
+        // المسارات العامة بعد المسارات الثابتة
+        Route::get('hotels', [CustomerHotelController::class, 'index'])
+            ->name('hotels.index');
+
+        Route::get('hotels/{id}', [CustomerHotelController::class, 'show'])
+            ->whereNumber('id')
+            ->name('hotels.show');
+
+        Route::get('hotels/{id}/availability', [CustomerHotelController::class, 'availability'])
+            ->whereNumber('id');
+
 
         // ===== Flights (حجوزات الطيران) =====
         // العميل يستعرض حجوزاته فقط (الطيران يُحجز عبر الشركة)
@@ -263,6 +286,7 @@ Route::prefix('v1')->group(function () {
             Route::post('room-types/{roomType}/rates/bulk', [RoomRateController::class, 'bulk'])->middleware('permission:rooms,edit');
 
             Route::middleware('permission:hotel_bookings,view')->group(function () {
+              Route::post('bookings/verify-qr', [HotelBookingController::class, 'verifyQr']);
                 Route::get('bookings', [HotelBookingController::class, 'index']);
                 Route::get('bookings/{hotelBooking}', [HotelBookingController::class, 'show']);
             });
@@ -304,6 +328,7 @@ Route::prefix('v1')->group(function () {
 
             // الحجوزات
             Route::middleware('permission:bookings,view')->group(function () {
+                  Route::post('bookings/verify-qr', [BookingController::class, 'verifyQr']);
                 Route::get('bookings', [BookingController::class, 'index']);
                 Route::get('bookings/{booking}', [BookingController::class, 'show']);
             });
