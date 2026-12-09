@@ -14,16 +14,16 @@ class StoreVisaRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'visa_type_id' => ['required', 'integer', 'exists:visa_types,id'],
-            'traveler_id'  => ['nullable', 'integer', 'exists:customer_travelers,id'],
+            'visa_offering_id' => ['required', 'integer', 'exists:visa_offerings,id'],
+            'traveler_id'      => ['nullable', 'integer', 'exists:customer_travelers,id'],
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'visa_type_id' => __('attributes.visa_type'),
-            'traveler_id'  => __('attributes.traveler'),
+            'visa_offering_id' => __('attributes.visa_offering'),
+            'traveler_id'      => __('attributes.traveler'),
         ];
     }
 }
