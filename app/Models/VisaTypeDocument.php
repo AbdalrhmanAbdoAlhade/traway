@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VisaTypeDocument extends Model
 {
-    protected $fillable = ['visa_type_id', 'name', 'format', 'is_required', 'sort_order'];
+    protected $fillable = ['visa_type_id', 'name', 'code', 'format', 'is_required', 'sort_order'];
 
     protected function casts(): array
     {

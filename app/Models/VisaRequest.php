@@ -32,21 +32,22 @@ class VisaRequest extends Model
     ];
 
     protected $fillable = [
-        'reference',
-        'partner_id',
-        'customer_id',
-        'client_name',
-        'client_email',
-        'client_phone',
-        'country_code',
-        'visa_type_id',
-        'visa_type',
-        'validity_days',
-        'amount',
-        'commission_amount',
-        'status',
-        'submitted_at',
-    ];
+    'reference',
+    'partner_id',
+    'customer_id',
+    'client_name',
+    'client_email',
+    'client_phone',
+    'country_code',
+    'visa_type_id',
+    'visa_offering_id',
+    'visa_type',
+    'validity_days',
+    'amount',
+    'commission_amount',
+    'status',
+    'submitted_at',
+];
 
     protected function casts(): array
     {
@@ -72,7 +73,10 @@ class VisaRequest extends Model
     {
         return $this->belongsTo(VisaType::class, 'visa_type_id');
     }
-
+public function offering(): BelongsTo
+{
+    return $this->belongsTo(VisaOffering::class, 'visa_offering_id');
+}
     public function catalogType(): BelongsTo
     {
         return $this->type();

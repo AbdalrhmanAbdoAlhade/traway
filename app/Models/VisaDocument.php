@@ -37,9 +37,22 @@ class VisaDocument extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+  
+public function label(): string
+{
+    $offeringId = $this->request?->visa_offering_id;
 
-    public function label(): string
-    {
-        return VisaRequest::DOCUMENT_TYPES[$this->type]['label'] ?? $this->type;
+    if ($offeringId) {
+        $name = VisaOfferingDocument::query()
+            ->where('visa_offering_id', $offeringId)
+            ->where(fn ($q) => $q->where('code', $this->type)->orWhere('name', $this->type))
+            ->value('name');
+
+        if ($name) {
+            return $name;
+        }
     }
+
+    return VisaRequest::DOCUMENT_TYPES[$this->type]['label'] ?? $this->type;
+}
 }

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class VisaType extends Model
 {
     protected $fillable = [
-        'visa_country_id', 'name', 'price', 'stay_days',
+        'visa_country_id', 'name', 'code', 'price', 'stay_days',
         'processing_days_min', 'processing_days_max', 'entries', 'is_active', 'sort_order',
     ];
 
@@ -26,6 +26,11 @@ class VisaType extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(VisaTypeDocument::class)->orderBy('sort_order');
+    }
+
+    public function offerings(): HasMany
+    {
+        return $this->hasMany(VisaOffering::class);
     }
 
     public function requests(): HasMany

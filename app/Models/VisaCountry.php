@@ -9,12 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class VisaCountry extends Model
 {
     protected $fillable = [
-    'code',
-    'name',
-    'is_active',
-    'responsible_partner_id',
-    'image_path',
-];
+        'code',
+        'name',
+        'region',
+        'is_active',
+        'responsible_partner_id',
+        'image_path',
+    ];
 
     protected function casts(): array
     {
