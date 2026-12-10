@@ -329,35 +329,99 @@ class CustomerHotelService
         });
     }
 
-    public function myBookings(Customer $customer, array $filters): LengthAwarePaginator
-    {
-        return $customer->hotelBookings()
-            ->with([
-                'roomType:id,name,base_price,image_path',
-                'partner:id,name,city',
-            ])
-            ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-            ->latest()
-            ->paginate($filters['per_page'] ?? 15)
-            ->through(fn (HotelBooking $b) => $this->formatBooking($b));
+   public function myBookings(Customer $customer, array $filters): LengthAwarePaginator
+{
+    return $customer->hotelBookings()
+        ->with([
+            'roomType:id,name,base_price,image_path',
+            'partner:id,name,city',
+            'hotel.images' => fn ($q) => $q->orderByDesc('is_cover')->orderBy('sort_order'),
+        ])
+        ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+        ->latest()
+        ->paginate($filters['per_page'] ?? 15)
+        ->through(fn (HotelBooking $b) => $this->formatBooking($b));
+}
+
+public function showBooking(Customer $customer, int $id): HotelBooking
+{
+    $booking = $customer->hotelBookings()
+        ->with([
+            'roomType:id,name,bed_type,area_sqm,max_adults,max_children,breakfast_included,image_path',
+            'partner:id,name,city',
+            'hotel.images' => fn ($q) => $q->orderByDesc('is_cover')->orderBy('sort_order'),
+        ])
+        ->find($id);
+
+    if (! $booking) {
+        throw new ModelNotFoundException(__('messages.booking_not_found'));
     }
 
-    public function showBooking(Customer $customer, int $id): HotelBooking
-    {
-        $booking = $customer->hotelBookings()
-            ->with([
-                'roomType:id,name,bed_type,area_sqm,max_adults,max_children,breakfast_included,image_path',
-                'partner:id,name,city',
-            ])
-            ->find($id);
+    return $booking;
+}
 
-        if (! $booking) {
-            throw new ModelNotFoundException(__('messages.booking_not_found'));
-        }
+public function formatBooking(HotelBooking $b): array
+{
+    return [
+        'id'             => $b->id,
+        'reference'      => $b->reference,
+        'qr_code'        => [
+            'payload' => $b->ensureQrToken(),
+        ],
+        'hotel'          => $this->formatBookingHotel($b),
+        'room_type'      => $b->roomType ? [
+            'id'         => $b->roomType->id,
+            'name'       => $b->roomType->name,
+            'base_price' => (float) $b->roomType->base_price,
+            'image'      => $b->roomType->image_path ? \App\Support\MediaUrl::public($b->roomType->image_path) : null,
+        ] : null,
+        'guest_name'     => $b->guest_name,
+        'adults'         => (int) $b->adults,
+        'children'       => (int) $b->children,
+        'check_in'       => $b->check_in?->toIso8601String(),
+        'check_out'      => $b->check_out?->toIso8601String(),
+        'nights'         => (int) $b->nights,
+        'arrival_time'   => $b->arrival_time,
+        'total_amount'   => (float) $b->total_amount,
+        'status'         => $b->status->value,
+        'status_label'   => $b->status->label(),
+        'notes'          => $b->notes,
+        'created_at'     => $b->created_at?->toIso8601String(),
+    ];
+}
 
-        return $booking;
+/**
+ * بيانات الفندق داخل الحجز: id ملف الفندق (نفس id في customer/hotels/{id})،
+ * الاسم والمدينة وصورة الغلاف. لو الشريك ملوش ملف فندق نرجع اسمه ومدينته و id = null.
+ */
+private function formatBookingHotel(HotelBooking $b): ?array
+{
+    $b->loadMissing([
+        'hotel.images' => fn ($q) => $q->orderByDesc('is_cover')->orderBy('sort_order'),
+    ]);
+
+    $hotel = $b->hotel;
+
+    if (! $hotel) {
+        return $b->partner ? [
+            'id'          => null,
+            'name'        => $b->partner->name,
+            'city'        => $b->partner->city,
+            'cover_image' => null,
+        ] : null;
     }
 
+    $cover = $hotel->images->firstWhere('is_cover', true) ?? $hotel->images->first();
+
+    return [
+        'id'          => $hotel->id,
+        'name'        => $hotel->name,
+        'city'        => $hotel->city,
+        'cover_image' => $cover?->path ? \App\Support\MediaUrl::public($cover->path) : null,
+    ];
+}
+
+    
     public function cancelBooking(Customer $customer, int $id, ?string $reason = null): HotelBooking
     {
         return DB::transaction(function () use ($customer, $id, $reason) {
@@ -456,37 +520,5 @@ class CustomerHotelService
         ];
     }
 
-    public function formatBooking(HotelBooking $b): array
-    {
-        return [
-            'id'             => $b->id,
-            'reference'      => $b->reference,
-          'qr_code' => [
-    'payload' => $b->ensureQrToken(),
-],
-            'hotel'          => $b->partner ? [
-                'id'   => $b->partner->id,
-                'name' => $b->partner->name,
-                'city' => $b->partner->city,
-            ] : null,
-            'room_type'      => $b->roomType ? [
-                'id'         => $b->roomType->id,
-                'name'       => $b->roomType->name,
-                'base_price' => (float) $b->roomType->base_price,
-                'image'      => $b->roomType->image_path ? \App\Support\MediaUrl::public($b->roomType->image_path) : null,
-            ] : null,
-            'guest_name'     => $b->guest_name,
-            'adults'         => (int) $b->adults,
-            'children'       => (int) $b->children,
-            'check_in'       => $b->check_in?->toIso8601String(),
-            'check_out'      => $b->check_out?->toIso8601String(),
-            'nights'         => (int) $b->nights,
-            'arrival_time'   => $b->arrival_time,
-            'total_amount'   => (float) $b->total_amount,
-            'status'         => $b->status->value,
-            'status_label'   => $b->status->label(),
-            'notes'          => $b->notes,
-            'created_at'     => $b->created_at?->toIso8601String(),
-        ];
-    }
+   
 }

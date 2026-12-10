@@ -262,7 +262,7 @@ class CustomerTourService
             ]);
 
             return $booking->fresh([
-                'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours,adult_price,child_price',
+                'trip:id,name_ar,name_en,destination_ar,destination_en,region,duration,meeting_time_ar,meeting_time_en,free_cancellation_hours,adult_price,child_price',
                 'departure:id,date,time,location',
             ]);
         }, 3);
@@ -281,7 +281,7 @@ class CustomerTourService
     ): LengthAwarePaginator {
         return $customer->bookings()
             ->with([
-                'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours,adult_price,child_price,type',
+                'trip:id,name_ar,name_en,destination_ar,destination_en,region,duration,meeting_time_ar,meeting_time_en,free_cancellation_hours,adult_price,child_price,type',
 
                 'trip.images' => fn ($q) => $q
                     ->orderBy('sort_order')
@@ -306,7 +306,7 @@ public function showBooking(Customer $customer, int $id): Booking
 {
     $booking = $customer->bookings()
         ->with([
-            'trip:id,name,destination,region,adult_price,child_price,type,duration,meeting_time,free_cancellation_hours,description,inclusions',
+            'trip:id,name_ar,name_en,destination_ar,destination_en,region,adult_price,child_price,type,duration,meeting_time_ar,meeting_time_en,free_cancellation_hours,description,inclusions',
             'trip.images',
             'trip.itineraries' => fn ($q) => $q->orderBy('day'),
             'departure:id,date,time,location,seats_total,seats_booked',
@@ -415,7 +415,7 @@ if (now()->greaterThan($cancellationDeadline)) {
               ]);
 
               return $booking->fresh([
-                  'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours',
+                  'trip:id,name_ar,name_en,destination_ar,destination_en,region,duration,meeting_time_ar,meeting_time_en,free_cancellation_hours',
                   'departure:id,date,time',
               ]);
           }, 3);
@@ -432,7 +432,7 @@ public function nextTrip(Customer $customer): ?array
 
     $booking = $customer->bookings()
         ->with([
-            'trip:id,name,destination,region,duration,meeting_time,free_cancellation_hours',
+            'trip:id,name_ar,name_en,destination_ar,destination_en,region,duration,meeting_time_ar,meeting_time_en,free_cancellation_hours',
             'trip.images',
             'departure:id,date,time,location',
             'partner:id,name,city',

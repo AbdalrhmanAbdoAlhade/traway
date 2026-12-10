@@ -21,11 +21,50 @@ class TripService
             ->where('partner_id', $user->partner_id)
             ->with(['images' => fn ($q) => $q->where('is_cover', true), 'departures'])
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where('name|destination', 'like', "%{$s}%"))
+          ->when($filters['q'] ?? null, function ($query, $search) {
+    $query->where(function ($q) use ($search) {
+        $q->where('name_ar', 'like', "%{$search}%")
+            ->orWhere('name_en', 'like', "%{$search}%")
+            ->orWhere('destination_ar', 'like', "%{$search}%")
+            ->orWhere('destination_en', 'like', "%{$search}%");
+    });
+})
             ->latest()
             ->paginate($filters['per_page'] ?? 15);
     }
 
+  		private function normalizeBilingualData(array $data): array
+{
+    $fields = [
+        'name',
+        'destination',
+        'description',
+        'meeting_time',
+    ];
+
+    foreach ($fields as $field) {
+        $arKey = "{$field}_ar";
+        $enKey = "{$field}_en";
+
+        $hasLegacy = array_key_exists($field, $data);
+        $hasArabic = array_key_exists($arKey, $data);
+
+        if ($hasLegacy || $hasArabic) {
+            $arabic = $hasArabic
+                ? $data[$arKey]
+                : $data[$field];
+
+            // الأعمدة الثنائية
+            $data[$arKey] = $arabic;
+
+            // العمود القديم مطلوب للتوافق
+            $data[$field] = $arabic;
+        }
+    }
+
+    return $data;
+}
+  
     public function statusCounts(User $user): array
     {
         return Trip::query()
@@ -37,49 +76,76 @@ class TripService
     }
 
     public function create(User $user, array $data): Trip
-    {
-        $trip = DB::transaction(function () use ($user, $data) {
-            $trip = Trip::create([
-                'partner_id' => $user->partner_id,
-                ...collect($data)->except(['images', 'departures', 'itineraries'])->all(),
-                'status' => TripStatus::Draft,
-            ]);
+{
+    $data = $this->normalizeBilingualData($data);
 
-            $this->syncImages($trip, $data['images'] ?? []);
-            $this->syncDepartures($trip, $data['departures'] ?? []);
-            $this->syncItineraries($trip, $data['itineraries'] ?? []);
+    $trip = DB::transaction(function () use ($user, $data) {
+        $trip = Trip::create([
+            'partner_id' => $user->partner_id,
+            ...collect($data)->except([
+                'images',
+                'departures',
+                'itineraries',
+            ])->all(),
+            'status' => TripStatus::Draft,
+        ]);
 
-            return $trip;
-        });
+        $this->syncImages($trip, $data['images'] ?? []);
+        $this->syncDepartures($trip, $data['departures'] ?? []);
+        $this->syncItineraries($trip, $data['itineraries'] ?? []);
 
-        $this->activityLogger->log($user, 'trips', 'created', "أنشأ رحلة «{$trip->name}»", $trip);
+        return $trip;
+    });
 
-        return $trip->load(['images', 'departures', 'itineraries']);
-    }
+    $this->activityLogger->log(
+        $user,
+        'trips',
+        'created',
+        "أنشأ رحلة «{$trip->name}»",
+        $trip
+    );
+
+    return $trip->load(['images', 'departures', 'itineraries']);
+}
 
     public function update(User $user, Trip $trip, array $data): Trip
-    {
-        $this->ensureSamePartner($user, $trip);
+{
+    $this->ensureSamePartner($user, $trip);
 
-        DB::transaction(function () use ($trip, $data) {
-            $trip->update(collect($data)->except(['images', 'departures', 'itineraries'])->all());
+    $data = $this->normalizeBilingualData($data);
 
-            if (array_key_exists('images', $data)) {
-                $this->syncImages($trip, $data['images']);
-            }
-            if (array_key_exists('departures', $data)) {
-                $this->syncDepartures($trip, $data['departures']);
-            }
-            if (array_key_exists('itineraries', $data)) {
-                $this->syncItineraries($trip, $data['itineraries']);
-            }
-        });
+    DB::transaction(function () use ($trip, $data) {
+        $trip->update(
+            collect($data)->except([
+                'images',
+                'departures',
+                'itineraries',
+            ])->all()
+        );
 
-        $this->activityLogger->log($user, 'trips', 'updated', "حدّث رحلة «{$trip->name}»", $trip);
+        if (array_key_exists('images', $data)) {
+            $this->syncImages($trip, $data['images']);
+        }
 
-        return $trip->fresh(['images', 'departures', 'itineraries']);
-    }
+        if (array_key_exists('departures', $data)) {
+            $this->syncDepartures($trip, $data['departures']);
+        }
 
+        if (array_key_exists('itineraries', $data)) {
+            $this->syncItineraries($trip, $data['itineraries']);
+        }
+    });
+
+    $this->activityLogger->log(
+        $user,
+        'trips',
+        'updated',
+        "حدّث رحلة «{$trip->name}»",
+        $trip
+    );
+
+    return $trip->fresh(['images', 'departures', 'itineraries']);
+}
     /** draft -> pending_review -> published | archived | ended */
     public function changeStatus(User $user, Trip $trip, TripStatus $status): Trip
     {

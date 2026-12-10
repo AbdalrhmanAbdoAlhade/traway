@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\EmployeeRoleType;
 use App\Enums\EmployeeType;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
@@ -48,14 +47,14 @@ class EmployeeService
 
         $employee = DB::transaction(function () use ($creator, $data, $plainPassword) {
             $role = EmployeeRole::findOrFail($data['employee_role_id']);
-            $this->roleService->ensureOwnedBy($role, $creator);
+            $employeeType = $creator->isAdmin()
+                ? EmployeeType::AdminStaff
+                : EmployeeType::PartnerStaff;
 
-            // نتأكد إن نوع الدور يناسب نوع الموظف اللي هيتبنى
-            $this->roleService->ensureRoleTypeFits(
+            $this->roleService->ensureAssignableToEmployee(
                 $role,
-                $creator->isAdmin()
-                    ? EmployeeRoleType::AdminStaff
-                    : EmployeeRoleType::PartnerStaff
+                $creator,
+                $employeeType
             );
 
             return User::create([
@@ -85,14 +84,10 @@ class EmployeeService
 
         if (isset($data['employee_role_id'])) {
             $role = EmployeeRole::findOrFail($data['employee_role_id']);
-            $this->roleService->ensureOwnedBy($role, $actor);
-
-            // نتأكد إن نوع الدور يناسب نوع الموظف الموجود
-            $this->roleService->ensureRoleTypeFits(
+            $this->roleService->ensureAssignableToEmployee(
                 $role,
-                $employee->employee_type === EmployeeType::AdminStaff
-                    ? EmployeeRoleType::AdminStaff
-                    : EmployeeRoleType::PartnerStaff
+                $actor,
+                $employee->employee_type
             );
         }
 

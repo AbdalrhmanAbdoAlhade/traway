@@ -16,10 +16,19 @@ class EmployeeRoleService
 {
     // ============ قراءة ============
 
-    public function listFor(User $user, ?EmployeeRoleType $type = null)
-    {
+    public function listFor(
+        User $user,
+        ?EmployeeRoleType $type = null,
+        bool $withEmployees = false
+    ) {
         $query = EmployeeRole::query()
             ->withCount('users')
+            ->when($withEmployees, fn ($q) => $q->with([
+                'users' => fn ($users) => $users
+                    ->select('id', 'employee_role_id', 'name')
+                    ->orderBy('id')
+                    ->limit(5),
+            ]))
             ->when(
                 $type,
                 fn ($q) => $q->where('type', $type->value)
@@ -148,10 +157,11 @@ class EmployeeRoleService
     protected function canManage(EmployeeRole $role, User $user): bool
     {
         if ($user->isAdmin() || $user->isAdminStaff()) {
-            return in_array($role->type, [
-                EmployeeRoleType::Admin,
-                EmployeeRoleType::AdminStaff,
-            ], true);
+            return $role->partner_id === null
+                && in_array($role->type, [
+                    EmployeeRoleType::Admin,
+                    EmployeeRoleType::AdminStaff,
+                ], true);
         }
 
         if ($user->isOwner()) {
@@ -275,6 +285,36 @@ class EmployeeRoleService
                 'employee_role_id' => ['نوع الدور لا يناسب هذا الموظف.'],
             ]);
         }
+    }
+
+    /**
+     * التحقق من إمكانية إسناد الدور للموظف حسب نطاق الموظف وصلاحية المنفذ.
+     */
+    public function ensureAssignableToEmployee(
+        EmployeeRole $role,
+        User $actor,
+        EmployeeType $employeeType
+    ): void {
+        $this->ensureOwnedBy($role, $actor);
+
+        // أدمن المنصة يستطيع إسناد أي دور عام من أدوار المنصة لموظف المنصة.
+        if ($actor->isAdmin() && $employeeType === EmployeeType::AdminStaff) {
+            if (
+                $role->partner_id !== null
+                || ! $role->type->isAdminSide()
+            ) {
+                abort(403, __('messages.forbidden'));
+            }
+
+            return;
+        }
+
+        // موظفو الشركاء يظلون مقيدين بدور partner_staff.
+        $expected = $employeeType === EmployeeType::AdminStaff
+            ? EmployeeRoleType::AdminStaff
+            : EmployeeRoleType::PartnerStaff;
+
+        $this->ensureRoleTypeFits($role, $expected);
     }
 
     /**

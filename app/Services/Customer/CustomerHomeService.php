@@ -145,8 +145,9 @@ class CustomerHomeService
         $tripsByDestination = Trip::query()
             ->published()
             ->whereNotNull('destination')
+            ->whereRaw("TRIM(destination) != ''")
             ->select(
-                'destination',
+                DB::raw('destination as destination_raw'),
                 'region',
                 DB::raw('COUNT(*) as trips_count'),
                 DB::raw('MIN(adult_price) as price_from'),
@@ -156,7 +157,7 @@ class CustomerHomeService
             ->orderByDesc('trips_count')
             ->take(12)
             ->get()
-            ->keyBy('destination');
+            ->keyBy('destination_raw');
 
         // 2) وجهات من featured_packages (للإثراء)
         $pkgDestinations = FeaturedPackage::query()
@@ -184,7 +185,7 @@ class CustomerHomeService
 
             $destinations->push([
                 'id'          => (int) $tripId,
-                'name'        => $dest,
+                'name'        => trim((string) $dest),
                 'region'      => $row->region,
                 'slug'        => str()->slug($dest),
                 'trips_count' => (int) $row->trips_count,
