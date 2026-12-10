@@ -14,7 +14,11 @@ class UpdateEmployeeRoleRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user?->isAdmin() || $user?->isOwner();
+        return $user !== null && (
+            $user->isAdmin()
+            || $user->isOwner()
+            || ($user->isAdminStaff() && $user->hasPermission('roles', 'edit'))
+        );
     }
 
         public function rules(): array
@@ -76,14 +80,4 @@ class UpdateEmployeeRoleRequest extends FormRequest
         ];
     }
 
-    protected function prepareForValidation(): void
-    {
-        if (is_array($this->permissions)) {
-            $this->merge([
-                'permissions' => Permissions::normalize(
-                    $this->permissions
-                ),
-            ]);
-        }
-    }
 }
