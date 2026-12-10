@@ -27,6 +27,10 @@ class EmployeeRoleResource extends JsonResource
             'is_system'      => $this->is_system,
             'partner_id'     => $this->partner_id,
             'members_count'  => $this->whenCounted('users'),
+            'employees'      => $this->whenLoaded(
+                'users',
+                fn () => $this->users->pluck('name')->values()
+            ),
             'created_by'     => $this->created_by,
             'created_at'     => $this->created_at?->toIso8601String(),
         ];

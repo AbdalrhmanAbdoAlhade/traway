@@ -28,7 +28,11 @@ class EmployeeRoleController extends Controller
 
         return response()->json([
             'data' => EmployeeRoleResource::collection(
-                $this->roleService->listFor($request->user(), $filters['type'] ?? null)
+                $this->roleService->listFor(
+                    $request->user(),
+                    $filters['type'] ?? null,
+                    true
+                )
             ),
         ]);
     }
