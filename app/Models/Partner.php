@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use App\Support\HasTranslatableColumns;
 
 use App\Enums\PartnerType;
 use Illuminate\Database\Eloquent\Model;
@@ -11,16 +12,21 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Partner extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasTranslatableColumns;
 
    protected $fillable = [
     'type',
-    'name',
+    'name_ar', 'name_en',
     'cover_image_path',
-    'city',
+    'city_ar', 'city_en',
     'status',
     'commission_rate',
 ];
+
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
+        'city' => ['ar' => 'city_ar', 'en' => 'city_en'],
+    ];
 
     protected function casts(): array
     {

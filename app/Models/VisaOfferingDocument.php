@@ -1,13 +1,28 @@
 <?php
 
 namespace App\Models;
+use App\Support\HasTranslatableColumns;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VisaOfferingDocument extends Model
 {
-    protected $fillable = ['visa_offering_id', 'name', 'code', 'format', 'is_required', 'sort_order'];
+     use HasFactory, HasTranslatableColumns;  // ← أضف HasTranslatableColumns
+
+    protected $fillable = [
+        'visa_offering_id',
+        'name_ar', 'name_en',     // ← بدل 'name'
+        'code',
+        'format',
+        'is_required',
+        'sort_order',
+    ];
+
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
+    ];
 
     protected function casts(): array
     {

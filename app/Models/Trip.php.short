@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TripStatus;
+use App\Enums\TripType;
+use App\Support\HasTranslatableColumns;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Trip extends Model
+{
+    use HasFactory, SoftDeletes, HasTranslatableColumns;
+
+    protected $fillable = [
+        'partner_id',
+        'name_ar', 'name_en',
+        'type',
+        'destination_ar', 'destination_en',
+        'region',
+        'duration',
+        'meeting_time_ar', 'meeting_time_en',
+        'free_cancellation_hours',
+        'description_ar', 'description_en',
+        'adult_price',
+        'child_price',
+        'max_group_size',
+        'commission_rate',
+        'inclusions',
+        'rating',
+        'reviews_count',
+        'guide_languages',
+        'is_featured',
+        'status',
+        'rejection_reason',
+        'published_at',
+    ];
+
+    protected array $bilingualMaps = [
+        'name'         => ['ar' => 'name_ar',         'en' => 'name_en'],
+        'destination'  => ['ar' => 'destination_ar',  'en' => 'destination_en'],
+        'description'  => ['ar' => 'description_ar',  'en' => 'description_en'],
+        'meeting_time' => ['ar' => 'meeting_time_ar', 'en' => 'meeting_time_en'],
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'type' => TripType::class,
+            'adult_price' => 'decimal:2',
+            'child_price' => 'decimal:2',
+            'commission_rate' => 'decimal:2',
+            'inclusions' => 'array',
+            'guide_languages' => 'array',
+            'rating' => 'decimal:2',
+            'is_featured' => 'boolean',
+            'status' => TripStatus::class,
+            'published_at' => 'datetime',
+            'max_group_size' => 'integer',
+            'free_cancellation_hours' => 'integer',
+        ];
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    public function departures(): HasMany
+    {
+        return $this->hasMany(TripDeparture::class);
+    }
+
+    public function images(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'mediable');
+    }
+
+    public function itineraries(): HasMany
+    {
+        return $this->hasMany(TripItinerary::class)->orderBy('day_number');
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+}

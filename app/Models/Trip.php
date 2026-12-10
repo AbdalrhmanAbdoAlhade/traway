@@ -1,47 +1,61 @@
-
 <?php
 
 namespace App\Models;
 
 use App\Enums\TripStatus;
-use App\Enums\TripType;
 use App\Support\HasTranslatableColumns;
+use App\Enums\TripType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
+
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Trip extends Model
 {
     use HasFactory, SoftDeletes, HasTranslatableColumns;
 
-    protected $fillable = [
-        'partner_id',
-        'name_ar', 'name_en',                           // ← بدل name
-        'type',
-        'destination_ar', 'destination_en',              // ← بدل destination
-        'region',
-        'duration',
-        'meeting_time_ar', 'meeting_time_en',            // ← بدل meeting_time
-        'free_cancellation_hours',
-        'description_ar', 'description_en',              // ← بدل description
-        'adult_price',
-        'child_price',
-        'max_group_size',
-        'commission_rate',
-        'inclusions',
-        'rating',
-        'reviews_count',
-        'guide_languages',
-        'is_featured',
-        'status',
-        'rejection_reason',
-        'published_at',
-    ];
+  protected $fillable = [
+    'partner_id',
 
+    'name',
+    'name_ar',
+    'name_en',
+
+    'type',
+
+    'destination',
+    'destination_ar',
+    'destination_en',
+
+    'region',
+    'duration',
+
+    'meeting_time',
+    'meeting_time_ar',
+    'meeting_time_en',
+
+    'free_cancellation_hours',
+
+    'description',
+    'description_ar',
+    'description_en',
+
+    'adult_price',
+    'child_price',
+    'max_group_size',
+    'commission_rate',
+    'inclusions',
+    'rating',
+    'reviews_count',
+    'guide_languages',
+    'is_featured',
+    'status',
+    'rejection_reason',
+    'published_at',
+];
     /**
      * خريطة الترجمة:
      *   'logical_name' => ['ar' => 'column_ar', 'en' => 'column_en']
@@ -91,14 +105,16 @@ class Trip extends Model
         return $this->hasMany(TripDeparture::class);
     }
 
-    public function images(): MorphMany
+    public function images(): HasMany
     {
-        return $this->morphMany(Media::class, 'mediable');
+        return $this->hasMany(TripImage::class);
     }
 
     public function itineraries(): HasMany
     {
-        return $this->hasMany(TripItinerary::class)->orderBy('day_number');
+        return $this->hasMany(TripItinerary::class)
+            ->orderBy('day')
+            ->orderBy('sort_order');
     }
 
     public function bookings(): HasMany

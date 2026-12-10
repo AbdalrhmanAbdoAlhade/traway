@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use App\Support\HasTranslatableColumns;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,10 +25,18 @@ class HotelProfile extends Model
         'wheelchair_accessible' => 'مناسب لذوي الهمم',
     ];
 
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
+        'city' => ['ar' => 'city_ar', 'en' => 'city_en'],
+        'address' => ['ar' => 'address_ar', 'en' => 'address_en'],
+        'description' => ['ar' => 'description_ar', 'en' => 'description_en'],
+        'cancellation_policy' => ['ar' => 'cancellation_policy_ar', 'en' => 'cancellation_policy_en'],
+    ];
+
     protected $fillable = [
-        'partner_id', 'name', 'star_rating', 'city', 'address',
+        'partner_id', 'name_ar', 'name_en', 'star_rating', 'city_ar', 'city_en', 'address_ar', 'address_en',
         'latitude', 'longitude', 'check_in_time', 'check_out_time',
-        'reception_phone', 'description', 'cancellation_policy',
+        'reception_phone', 'description_ar', 'description_en', 'cancellation_policy_ar', 'cancellation_policy_en',
         'amenities', 'is_published', 'published_at',
     ];
 

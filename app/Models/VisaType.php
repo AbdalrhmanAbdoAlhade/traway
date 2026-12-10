@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use App\Support\HasTranslatableColumns;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,8 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class VisaType extends Model
 {
     protected $fillable = [
-        'visa_country_id', 'name', 'code', 'price', 'stay_days',
+        'visa_country_id', 'name_ar', 'name_en', 'code', 'price', 'stay_days',
         'processing_days_min', 'processing_days_max', 'entries', 'is_active', 'sort_order',
+    ];
+
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
     ];
 
     protected function casts(): array

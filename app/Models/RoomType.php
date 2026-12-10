@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use App\Support\HasTranslatableColumns;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,9 +14,14 @@ class RoomType extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'partner_id', 'name', 'bed_type', 'area_sqm', 'max_adults',
+        'partner_id', 'name_ar', 'name_en', 'bed_type_ar', 'bed_type_en', 'area_sqm', 'max_adults',
         'max_children', 'total_rooms', 'base_price', 'breakfast_included',
         'image_path', 'is_published',
+    ];
+
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
+        'bed_type' => ['ar' => 'bed_type_ar', 'en' => 'bed_type_en'],
     ];
 
     protected function casts(): array

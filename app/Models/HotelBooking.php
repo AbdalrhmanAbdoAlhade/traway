@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class HotelBooking extends Model
@@ -47,6 +48,12 @@ class HotelBooking extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class);
+    }
+
+    /** ملف الفندق (HotelProfile) الخاص بنفس الشريك */
+    public function hotel(): HasOne
+    {
+        return $this->hasOne(HotelProfile::class, 'partner_id', 'partner_id');
     }
 
     public function roomType(): BelongsTo
