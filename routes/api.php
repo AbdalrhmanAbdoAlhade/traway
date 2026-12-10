@@ -76,7 +76,9 @@ Route::prefix('v1')->group(function () {
 
      
     Route::get('home', [CustomerHomeController::class, 'index'])->name('home');
-Route::get('home/next-trip', CustomerNextTripController::class)->name('home.next-trip');
+Route::get('home/next-trip', CustomerNextTripController::class)
+    ->middleware(['auth:customer', 'customer.active'])
+    ->name('home.next-trip');
     // Public customer auth routes
     Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('register', [CustomerAuthController::class, 'register'])->middleware('throttle:5,1');
