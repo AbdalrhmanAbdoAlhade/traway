@@ -21,27 +21,29 @@ class UpdateEmployeeRoleRequest extends FormRequest
         );
     }
 
-        public function rules(): array
-    {
-        return [
-            'type' => ['prohibited'],
-            'name' => ['sometimes', 'required', 'array'],
-            'name.ar' => ['required_with:name', 'string', 'max:100'],
-            'name.en' => ['required_with:name', 'string', 'max:100'],
-            'permissions' => [
-                'sometimes',
-                'required',
-                'array',
-                function ($attribute, $value, $fail) {
-                    if (! Permissions::isValidMatrix($value)) {
-                        $fail(__('validation.custom.permissions.invalid'));
-                    }
-                },
-            ],
-            'permissions.*' => ['array'],
-            'permissions.*.*' => ['string', Rule::in(Permissions::ACTIONS)],
-        ];
-    }
+      public function rules(): array
+{
+    return [
+        // الفرونت بيبعته مع الـ PUT. بنقبله ونتجاهله: الـ Service بتعمل unset له
+        // لأن تغيير نوع دور فيه موظفين ممكن يبوّظ الإسناد.
+        'type' => ['sometimes', 'nullable', Rule::enum(EmployeeRoleType::class)],
+        'name' => ['sometimes', 'required', 'array'],
+        'name.ar' => ['required_with:name', 'string', 'max:100'],
+        'name.en' => ['required_with:name', 'string', 'max:100'],
+        'permissions' => [
+            'sometimes',
+            'required',
+            'array',
+            function ($attribute, $value, $fail) {
+                if (! Permissions::isValidMatrix($value)) {
+                    $fail(__('validation.custom.permissions.invalid'));
+                }
+            },
+        ],
+        'permissions.*' => ['array'],
+        'permissions.*.*' => ['string', Rule::in(Permissions::ACTIONS)],
+    ];
+}
 
     public function messages(): array
     {
