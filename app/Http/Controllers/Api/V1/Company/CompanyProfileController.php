@@ -18,7 +18,9 @@ class CompanyProfileController extends Controller
 
     public function show(Request $request): JsonResponse
     {
-        return new CompanyProfileResource($this->profileService->for($request->user())->load('documents', 'partner'));
+        return (new CompanyProfileResource(
+            $this->profileService->for($request->user())->load('documents', 'partner')
+        ))->response();
     }
 
     public function update(UpdateCompanyProfileRequest $request): JsonResponse

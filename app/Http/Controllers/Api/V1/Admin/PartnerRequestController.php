@@ -16,23 +16,26 @@ class PartnerRequestController extends Controller
     {
     }
 
-    public function index(Request $request): JsonResponse
-    {
-        $requests = PartnerRequest::query()
-            ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
-            ->when($request->query('type'), fn ($q, $type) => $q->where('type', $type))
-            ->latest()
-            ->paginate($request->integer('per_page', 15));
+    
+public function index(Request $request): JsonResponse
+{
+    $requests = PartnerRequest::query()
+        ->where('status', $request->query('status', 'pending'))
+        ->when($request->query('type'), fn ($q, $type) => $q->where('type', $type))
+        ->latest()
+        ->paginate($request->integer('per_page', 15));
 
-        return PartnerRequestResource::collection($requests)->response();
-    }
+    return PartnerRequestResource::collection($requests)->response();
+}
 
-    public function show(PartnerRequest $partnerRequest): JsonResponse
-    {
-        return response()->json([
-            'data' => new PartnerRequestResource($partnerRequest->load('documents')),
-        ]);
-    }
+   public function show(PartnerRequest $partnerRequest): JsonResponse
+{
+    return response()->json([
+        'data' => new PartnerRequestResource(
+            $partnerRequest->load(['documents', 'partner'])
+        ),
+    ]);
+}
 
     public function approve(Request $request, PartnerRequest $partnerRequest): JsonResponse
     {

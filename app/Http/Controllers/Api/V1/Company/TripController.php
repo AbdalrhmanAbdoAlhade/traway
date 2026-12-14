@@ -39,7 +39,7 @@ class TripController extends Controller
     {
         abort_unless($trip->partner_id === $request->user()->partner_id, 404);
 
-        return new TripResource($trip->load(['images', 'departures', 'itineraries']));
+        return (new TripResource($trip->load(['images', 'departures', 'itineraries'])))->response();
     }
 
     public function update(UpdateTripRequest $request, Trip $trip): JsonResponse

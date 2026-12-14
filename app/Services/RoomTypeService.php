@@ -18,7 +18,12 @@ class RoomTypeService
     {
         return RoomType::query()
             ->where('partner_id', $user->partner_id)
-            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where(function ($sub) use ($s) {
+                $sub->where('name_ar', 'like', "%{$s}%")
+                    ->orWhere('name_en', 'like', "%{$s}%")
+                    ->orWhere('bed_type_ar', 'like', "%{$s}%")
+                    ->orWhere('bed_type_en', 'like', "%{$s}%");
+            }))
             ->when(isset($filters['published']), fn ($q) => $q->where('is_published', (bool) $filters['published']))
             ->orderBy('base_price')
             ->paginate($filters['per_page'] ?? 12);

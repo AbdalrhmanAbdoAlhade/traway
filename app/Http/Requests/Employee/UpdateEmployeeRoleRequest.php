@@ -5,6 +5,8 @@ namespace App\Http\Requests\Employee;
 use App\Support\Permissions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Enums\EmployeeRoleType;
+
 
 class UpdateEmployeeRoleRequest extends FormRequest
 {
@@ -12,49 +14,32 @@ class UpdateEmployeeRoleRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user?->isAdmin() || $user?->isOwner();
+        return $user !== null && (
+            $user->isAdmin()
+            || $user->isOwner()
+            || ($user->isAdminStaff() && $user->hasPermission('roles', 'edit'))
+        );
     }
 
-    public function rules(): array
+        public function rules(): array
     {
         return [
-            'name' => [
-                'sometimes',
-                'required',
-                'array',
-            ],
-
-            'name.ar' => [
-                'required_with:name',
-                'string',
-                'max:100',
-            ],
-
-            'name.en' => [
-                'required_with:name',
-                'string',
-                'max:100',
-            ],
-
+            'type' => ['prohibited'],
+            'name' => ['sometimes', 'required', 'array'],
+            'name.ar' => ['required_with:name', 'string', 'max:100'],
+            'name.en' => ['required_with:name', 'string', 'max:100'],
             'permissions' => [
                 'sometimes',
                 'required',
                 'array',
                 function ($attribute, $value, $fail) {
-                    if (!Permissions::isValidMatrix($value)) {
+                    if (! Permissions::isValidMatrix($value)) {
                         $fail(__('validation.custom.permissions.invalid'));
                     }
                 },
             ],
-
-            'permissions.*' => [
-                'array',
-            ],
-
-            'permissions.*.*' => [
-                'string',
-                Rule::in(Permissions::ACTIONS),
-            ],
+            'permissions.*' => ['array'],
+            'permissions.*.*' => ['string', Rule::in(Permissions::ACTIONS)],
         ];
     }
 
@@ -95,14 +80,4 @@ class UpdateEmployeeRoleRequest extends FormRequest
         ];
     }
 
-    protected function prepareForValidation(): void
-    {
-        if (is_array($this->permissions)) {
-            $this->merge([
-                'permissions' => Permissions::normalize(
-                    $this->permissions
-                ),
-            ]);
-        }
-    }
 }

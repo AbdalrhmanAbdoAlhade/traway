@@ -1,0 +1,1625 @@
+{
+    "info": {
+        "name": "Traway API — Translation (AR/EN)",
+        "description": "Requests related to the bilingual content system. Select the language with the query parameter ?lang=ar|en or the Accept-Language header. The admin token returns *_i18n objects that contain both languages.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://127.0.0.1:8000/api/v1"
+        },
+        {
+            "key": "lang",
+            "value": "ar"
+        },
+        {
+            "key": "token",
+            "value": ""
+        },
+        {
+            "key": "customerToken",
+            "value": ""
+        },
+        {
+            "key": "tripId",
+            "value": "1"
+        },
+        {
+            "key": "roomTypeId",
+            "value": "1"
+        },
+        {
+            "key": "countryId",
+            "value": "1"
+        },
+        {
+            "key": "visaTypeId",
+            "value": "1"
+        },
+        {
+            "key": "offeringId",
+            "value": "1"
+        },
+        {
+            "key": "roleId",
+            "value": "1"
+        },
+        {
+            "key": "travelerId",
+            "value": "1"
+        },
+        {
+            "key": "partnerId",
+            "value": "1"
+        },
+        {
+            "key": "partnerRequestId",
+            "value": "1"
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Company/Admin login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"owner@example.com\",\n  \"password\": \"password\"\n}"
+                        },
+                        "url": "{{baseUrl}}/auth/login"
+                    }
+                },
+                {
+                    "name": "Customer login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"password\"\n}"
+                        },
+                        "url": "{{baseUrl}}/customer/auth/login"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Customer — Bilingual browsing",
+            "item": [
+                {
+                    "name": "Tours list (search both languages)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/tours?lang={{lang}}&q=Pyramids&per_page=12"
+                    }
+                },
+                {
+                    "name": "Tour details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/tours/{{tripId}}?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Hotels list (search AR/EN name, city, description)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/hotels?lang={{lang}}&q=Cairo&city=Cairo"
+                    }
+                },
+                {
+                    "name": "Hotel details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/hotels/1?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Visa countries",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/visa/countries?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Visa types by country",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/visa/countries/{{countryId}}/types?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Visa type details + offering documents",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/visa/types/{{visaTypeId}}?lang={{lang}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Company — Trips",
+            "item": [
+                {
+                    "name": "List trips (q searches name_ar/name_en/destination_ar/destination_en)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/company/trips?lang={{lang}}&q=رحلة&status=published"
+                    }
+                },
+                {
+                    "name": "Create trip (bilingual fields)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "name",
+                                    "value": "رحلة الأهرامات",
+                                    "type": "text",
+                                    "description": "Legacy field: stored as Arabic and kept for compatibility."
+                                },
+                                {
+                                    "key": "name_ar",
+                                    "value": "رحلة الأهرامات",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "name_en",
+                                    "value": "Pyramids Tour",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "type",
+                                    "value": "daily_tour",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "destination",
+                                    "value": "الجيزة",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "destination_ar",
+                                    "value": "الجيزة",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "destination_en",
+                                    "value": "Giza",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description",
+                                    "value": "زيارة الأهرامات وأبو الهول",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description_ar",
+                                    "value": "زيارة الأهرامات وأبو الهول",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description_en",
+                                    "value": "Visit the Pyramids and the Sphinx",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "meeting_time",
+                                    "value": "8 صباحًا",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "meeting_time_ar",
+                                    "value": "8 صباحًا",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "meeting_time_en",
+                                    "value": "8:00 AM",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "duration",
+                                    "value": "8 ساعات",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "adult_price",
+                                    "value": "100",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "child_price",
+                                    "value": "50",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "max_group_size",
+                                    "value": "20",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "images[]",
+                                    "type": "file",
+                                    "src": "/path/to/cover.jpg"
+                                },
+                                {
+                                    "key": "departures[0][date]",
+                                    "value": "2027-01-15",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "departures[0][time]",
+                                    "value": "09:00",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "departures[0][location]",
+                                    "value": "ميدان التحرير",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "departures[0][seats_total]",
+                                    "value": "20",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/company/trips"
+                    }
+                },
+                {
+                    "name": "Update trip — English only (name_en)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name_en\": \"Pyramids Tour Deluxe\",\n    \"description_en\": \"Updated English description\"\n}"
+                        },
+                        "url": "{{baseUrl}}/company/trips/{{tripId}}"
+                    }
+                },
+                {
+                    "name": "Trip details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/company/trips/{{tripId}}?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Update trip — Arabic only (name_ar)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name_ar\": \"رحلة الأهرامات المطورة\",\n    \"description_ar\": \"وصف عربي محدّث\"\n}"
+                        },
+                        "url": "{{baseUrl}}/company/trips/{{tripId}}"
+                    }
+                },
+                {
+                    "name": "Update trip — legacy name only (compatibility)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"اسم قديم للتوافق\",\n    \"destination\": \"الجيزة\"\n}"
+                        },
+                        "url": "{{baseUrl}}/company/trips/{{tripId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Hotel — Profile and room types",
+            "item": [
+                {
+                    "name": "Hotel profile (localized)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/hotel/profile?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Update hotel profile (bilingual)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "name_ar",
+                                    "value": "فندق النيل",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "name_en",
+                                    "value": "Nile Hotel",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "city_ar",
+                                    "value": "القاهرة",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "city_en",
+                                    "value": "Cairo",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "address_ar",
+                                    "value": "شارع النيل، الجيزة",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "address_en",
+                                    "value": "Nile Street, Giza",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description_ar",
+                                    "value": "فندق بإطلالة على النيل",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description_en",
+                                    "value": "Hotel with a Nile view",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "cancellation_policy_ar",
+                                    "value": "إلغاء مجاني قبل 48 ساعة",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "cancellation_policy_en",
+                                    "value": "Free cancellation up to 48 hours",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "star_rating",
+                                    "value": "5",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/hotel/profile"
+                    }
+                },
+                {
+                    "name": "List room types (bilingual search)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/hotel/room-types?lang={{lang}}&q=Suite"
+                    }
+                },
+                {
+                    "name": "Create room type (bilingual)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "name_ar",
+                                    "value": "جناح ديلوكس",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "name_en",
+                                    "value": "Deluxe Suite",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "bed_type_ar",
+                                    "value": "سرير كينج",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "bed_type_en",
+                                    "value": "King bed",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "area_sqm",
+                                    "value": "45",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "max_adults",
+                                    "value": "2",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "max_children",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "total_rooms",
+                                    "value": "10",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "base_price",
+                                    "value": "250",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "breakfast_included",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "image",
+                                    "type": "file",
+                                    "src": "/path/to/room.jpg"
+                                }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/hotel/room-types"
+                    }
+                },
+                {
+                    "name": "Update room type (partial bilingual)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "name_ar",
+                                    "value": "جناح ديلوكس مطوّر",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "name_en",
+                                    "value": "Deluxe Suite Plus",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "bed_type_ar",
+                                    "value": "سرير كينج كبير",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "bed_type_en",
+                                    "value": "Large king bed",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/hotel/room-types/{{roomTypeId}}"
+                    }
+                },
+                {
+                    "name": "Update room type — English only (name_en)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name_en\": \"Deluxe Suite\",\n    \"bed_type_en\": \"King bed\"\n}"
+                        },
+                        "url": "{{baseUrl}}/hotel/room-types/{{roomTypeId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Company — Profile",
+            "item": [
+                {
+                    "name": "Company profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/company/company-profile?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Update company profile (about AR/EN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "about_ar",
+                                    "value": "شركة سياحة متخصصة في رحلات مصر",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "about_en",
+                                    "value": "A travel company specialised in Egypt tours",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "phone",
+                                    "value": "+201000000000",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "info@example.com",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/company/company-profile"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Admin — Partners",
+            "item": [
+                {
+                    "name": "List partners (bilingual search)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/admin/partners?tab=companies&q=النيل&lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Create partner (name/city AR/EN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"type\": \"tourism_company\",\n  \"name_ar\": \"شركة النيل للسياحة\",\n  \"name_en\": \"Nile Travel Company\",\n  \"city_ar\": \"القاهرة\",\n  \"city_en\": \"Cairo\",\n  \"commission_rate\": 10,\n  \"contact_name\": \"Ahmed Ali\",\n  \"email\": \"owner@example.com\",\n  \"phone\": \"+201000000000\"\n}"
+                        },
+                        "url": "{{baseUrl}}/admin/partners"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Admin — Visa catalog",
+            "item": [
+                {
+                    "name": "List countries (name_i18n)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/admin/visa-catalog/countries?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Create country (name AR/EN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"code\": \"AE\",\n  \"name_ar\": \"الإمارات العربية المتحدة\",\n  \"name_en\": \"United Arab Emirates\",\n  \"responsible_partner_id\": 1\n}"
+                        },
+                        "url": "{{baseUrl}}/admin/visa-catalog/countries"
+                    }
+                },
+                {
+                    "name": "Update country (partial bilingual)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name_ar\": \"الإمارات\",\n  \"name_en\": \"UAE\"\n}"
+                        },
+                        "url": "{{baseUrl}}/admin/visa-catalog/countries/{{countryId}}"
+                    }
+                },
+                {
+                    "name": "Create visa type (name AR/EN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name_ar\": \"تأشيرة سياحية 30 يوم\",\n  \"name_en\": \"30-day tourist visa\",\n  \"price\": 500,\n  \"stay_days\": 30,\n  \"processing_days_min\": 2,\n  \"processing_days_max\": 5,\n  \"entries\": \"single\",\n  \"is_active\": true\n}"
+                        },
+                        "url": "{{baseUrl}}/admin/visa-catalog/countries/{{countryId}}/types"
+                    }
+                },
+                {
+                    "name": "Update visa type (partial bilingual)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name_ar\": \"تأشيرة سياحية 60 يوم\",\n  \"name_en\": \"60-day tourist visa\",\n  \"price\": 700\n}"
+                        },
+                        "url": "{{baseUrl}}/admin/visa-catalog/types/{{visaTypeId}}"
+                    }
+                },
+                {
+                    "name": "Create required document (name AR/EN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name_ar\": \"صورة جواز السفر\",\n  \"name_en\": \"Passport copy\",\n  \"format\": \"PDF\",\n  \"is_required\": true\n}"
+                        },
+                        "url": "{{baseUrl}}/admin/visa-catalog/types/{{visaTypeId}}/documents"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Company — Visa offerings",
+            "item": [
+                {
+                    "name": "Create offering with bilingual documents",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"visa_type_id\": {{visaTypeId}},\n  \"price\": 550,\n  \"processing_days_min\": 2,\n  \"processing_days_max\": 4,\n  \"is_active\": true,\n  \"documents\": [\n    {\n      \"name_ar\": \"صورة جواز السفر\",\n      \"name_en\": \"Passport copy\",\n      \"code\": \"passport\",\n      \"format\": \"PDF\",\n      \"is_required\": true\n    },\n    {\n      \"name_ar\": \"صورة شخصية\",\n      \"name_en\": \"Personal photo\",\n      \"code\": \"photo\",\n      \"format\": \"JPG\",\n      \"is_required\": true\n    }\n  ]\n}"
+                        },
+                        "url": "{{baseUrl}}/company/visa-offerings"
+                    }
+                },
+                {
+                    "name": "Update offering with bilingual documents",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"price\": 600,\n  \"documents\": [\n    {\n      \"name_ar\": \"جواز السفر\",\n      \"name_en\": \"Passport\",\n      \"code\": \"passport\",\n      \"format\": \"PDF\",\n      \"is_required\": true\n    }\n  ]\n}"
+                        },
+                        "url": "{{baseUrl}}/company/visa-offerings/{{offeringId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Roles — JSON bilingual names",
+            "item": [
+                {
+                    "name": "List roles",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/partner/roles?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Create role (name.ar / name.en)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"type\": \"custom\",\n  \"name\": {\n    \"ar\": \"مدير الحجوزات\",\n    \"en\": \"Bookings manager\"\n  },\n  \"permissions\": {\n    \"bookings\": [\"view\", \"edit\"]\n  }\n}"
+                        },
+                        "url": "{{baseUrl}}/partner/roles"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Customer — Travelers",
+            "item": [
+                {
+                    "name": "Create traveler (name AR/EN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{customerToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"full_name\": \"Ahmed Ali\",\n  \"name_ar\": \"أحمد علي\",\n  \"name_en\": \"Ahmed Ali\",\n  \"id_type\": \"passport\",\n  \"id_number\": \"A12345678\",\n  \"nationality\": \"EG\",\n  \"gender\": \"male\",\n  \"relationship\": \"self\"\n}"
+                        },
+                        "url": "{{baseUrl}}/customer/travelers"
+                    }
+                },
+                {
+                    "name": "Update traveler — English only (name_en)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{customerToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name_en\": \"Ahmed Ali\"\n}"
+                        },
+                        "url": "{{baseUrl}}/customer/travelers/{{travelerId}}"
+                    }
+                },
+                {
+                    "name": "List travelers (bilingual search)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{customerToken}}"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/travelers?q=Ahmed&lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Update traveler — Arabic only (name_ar)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name_ar\": \"أحمد علي\"\n}"
+                        },
+                        "url": "{{baseUrl}}/customer/travelers/{{travelerId}}"
+                    }
+                },
+                {
+                    "name": "Update traveler — legacy full_name only (compatibility)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"full_name\": \"أحمد علي\"\n}"
+                        },
+                        "url": "{{baseUrl}}/customer/travelers/{{travelerId}}"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Language selection checks",
+            "item": [
+                {
+                    "name": "Trip details — explicit ?lang=ar",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "ar"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/tours/{{tripId}}?lang=ar"
+                    }
+                },
+                {
+                    "name": "Trip details — explicit ?lang=en",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "en"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/tours/{{tripId}}?lang=en"
+                    }
+                },
+                {
+                    "name": "Trip details — Accept-Language only (no lang param)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "ar-EG,ar;q=0.9,en;q=0.8"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/tours/{{tripId}}"
+                    }
+                },
+                {
+                    "name": "Visa countries — explicit ?lang=en",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "en"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customer/visa/countries?lang=en"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Partner registration — bilingual",
+            "item": [
+                {
+                    "name": "Register partner (Arabic and English fields)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "ar"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "type", "value": "tourism_company", "type": "text" },
+                                { "key": "business_name_ar", "value": "شركة النيل", "type": "text" },
+                                { "key": "business_name_en", "value": "Nile Company", "type": "text" },
+                                { "key": "city_ar", "value": "القاهرة", "type": "text" },
+                                { "key": "city_en", "value": "Cairo", "type": "text" },
+                                { "key": "contact_name", "value": "مالك الشركة", "type": "text" },
+                                { "key": "phone", "value": "01000000000", "type": "text" },
+                                { "key": "email", "value": "owner-ar@example.com", "type": "text" },
+                                { "key": "cover_image", "type": "file", "src": "cover.jpg" },
+                                { "key": "documents[commercial_register]", "type": "file", "src": "commercial-register.pdf" },
+                                { "key": "documents[tax_card]", "type": "file", "src": "tax-card.pdf" },
+                                { "key": "accept_terms", "value": "1", "type": "text" }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/partner-requests?lang=ar"
+                    }
+                },
+                {
+                    "name": "Register partner (English fields only)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "en"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "type", "value": "hotel", "type": "text" },
+                                { "key": "business_name_en", "value": "Nile Hotel", "type": "text" },
+                                { "key": "city_en", "value": "Cairo", "type": "text" },
+                                { "key": "contact_name", "value": "Hotel Owner", "type": "text" },
+                                { "key": "phone", "value": "01000000001", "type": "text" },
+                                { "key": "email", "value": "owner-en@example.com", "type": "text" },
+                                { "key": "cover_image", "type": "file", "src": "cover.jpg" },
+                                { "key": "documents[commercial_register]", "type": "file", "src": "commercial-register.pdf" },
+                                { "key": "documents[tax_card]", "type": "file", "src": "tax-card.pdf" },
+                                { "key": "documents[hotel_license]", "type": "file", "src": "hotel-license.pdf" },
+                                { "key": "accept_terms", "value": "1", "type": "text" }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/partner-requests?lang=en"
+                    }
+                },
+                {
+                    "name": "Register partner (legacy business_name and city)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "ar"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                { "key": "type", "value": "tourism_company", "type": "text" },
+                                { "key": "business_name", "value": "شركة قديمة", "type": "text" },
+                                { "key": "city", "value": "الإسكندرية", "type": "text" },
+                                { "key": "contact_name", "value": "مالك الشركة", "type": "text" },
+                                { "key": "phone", "value": "01000000002", "type": "text" },
+                                { "key": "email", "value": "owner-legacy@example.com", "type": "text" },
+                                { "key": "cover_image", "type": "file", "src": "cover.jpg" },
+                                { "key": "documents[commercial_register]", "type": "file", "src": "commercial-register.pdf" },
+                                { "key": "documents[tax_card]", "type": "file", "src": "tax-card.pdf" },
+                                { "key": "accept_terms", "value": "1", "type": "text" }
+                            ]
+                        },
+                        "url": "{{baseUrl}}/partner-requests?lang=ar"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Admin — Bilingual reads",
+            "item": [
+                {
+                    "name": "List trips (name_i18n, destination_i18n, description_i18n)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/admin/trips?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Trip details (name_i18n for both languages)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/admin/trips/{{tripId}}?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Partner details (name_i18n, city_i18n)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/admin/partners/{{partnerId}}?lang={{lang}}"
+                    }
+                },
+                {
+                    "name": "Approve partner request (partner keeps AR or EN name)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept-Language",
+                                "value": "{{lang}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        },
+                        "url": "{{baseUrl}}/admin/partner-requests/{{partnerRequestId}}/approve?lang={{lang}}"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -10,10 +10,12 @@ enum BookingStatus: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Pending => 'قيد الانتظار',
-            self::Confirmed => 'مؤكد',
-            self::Cancelled => 'ملغي',
+            self::Pending => $ar ? 'قيد الانتظار' : 'Pending',
+            self::Confirmed => $ar ? 'مؤكد' : 'Confirmed',
+            self::Cancelled => $ar ? 'ملغي' : 'Cancelled',
         };
     }
 }

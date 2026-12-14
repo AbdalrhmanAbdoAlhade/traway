@@ -12,12 +12,14 @@ enum HotelBookingStatus: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Pending => 'بانتظار التأكيد',
-            self::Confirmed => 'مؤكد',
-            self::CheckedIn => 'وصل',
-            self::CheckedOut => 'غادر',
-            self::Cancelled => 'ملغي',
+            self::Pending => $ar ? 'بانتظار التأكيد' : 'Pending confirmation',
+            self::Confirmed => $ar ? 'مؤكد' : 'Confirmed',
+            self::CheckedIn => $ar ? 'وصل' : 'Checked in',
+            self::CheckedOut => $ar ? 'غادر' : 'Checked out',
+            self::Cancelled => $ar ? 'ملغي' : 'Cancelled',
         };
     }
 

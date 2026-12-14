@@ -13,6 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class RoomRateService
 {
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {}
+
     /**
      * تقويم الأسعار — نفس خلايا الشاشة:
      * [date, weekday, price, status, available, occupied, is_full]
@@ -31,8 +35,12 @@ class RoomRateService
         // الإشغال لكل ليلة (confirmed + checked_in)
         $occupancy = HotelBooking::query()
             ->where('room_type_id', $roomType->id)
-            ->stayingOn($from->copy()->addDays($days - 1)->toDateString())
-            ->where('check_in', '<=', $to)
+            ->where('check_in', '<=', $to->toDateString())
+            ->where('check_out', '>', $from->toDateString())
+            ->whereIn('status', [
+                \App\Enums\HotelBookingStatus::Confirmed->value,
+                \App\Enums\HotelBookingStatus::CheckedIn->value,
+            ])
             ->get()
             ->reduce(function ($carry, $booking) use ($from, $days) {
                 for ($i = 0; $i < $days; $i++) {
@@ -76,19 +84,23 @@ class RoomRateService
      */
     public function bulkApply(User $user, RoomType $roomType, array $data): array
     {
-        $this->ensureSamePartner($user, $roomType);
-
         return DB::transaction(function () use ($user, $roomType, $data) {
+            $lockedRoomType = RoomType::query()
+                ->whereKey($roomType->id)
+                ->where('partner_id', $user->partner_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $action = $data['action'];
             $value = (float) ($data['value'] ?? 10);
 
             foreach ($data['dates'] as $date) {
                 $rate = RoomRate::query()->firstOrNew([
-                    'room_type_id' => $roomType->id,
+                    'room_type_id' => $lockedRoomType->id,
                     'date' => $date,
                 ]);
 
-                $currentPrice = (float) ($rate->price ?? $roomType->base_price);
+                $currentPrice = (float) ($rate->price ?? $lockedRoomType->base_price);
 
                 $rate->price = match ($action) {
                     'increase' => round($currentPrice + $value, 2),
@@ -108,8 +120,10 @@ class RoomRateService
             }
 
             $this->activityLogger->log(
-                $user, 'rooms', 'rates_updated',
-                "حدّث أسعار «{$roomType->name}» لعدد " . count($data['dates']) . ' يوم'
+                $user,
+                'rooms',
+                'rates_updated',
+                "حدّث أسعار «{$lockedRoomType->name}» لعدد " . count($data['dates']) . ' يوم'
             );
 
             return ['updated' => count($data['dates'])];

@@ -7,6 +7,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class CompanyProfileResource extends JsonResource
 {
+    use LocalizesResource;
+
     public function toArray(Request $request): array
     {
         return [
@@ -18,6 +20,7 @@ class CompanyProfileResource extends JsonResource
             'email' => $this->email,
             'address' => $this->address,
             'about' => $this->about,
+            'about_i18n' => $this->whenAdmin($this->bilingualRaw('about')),
             'bank' => [
                 'bank_name' => $this->bank_name,
                 'account_name' => $this->account_name,

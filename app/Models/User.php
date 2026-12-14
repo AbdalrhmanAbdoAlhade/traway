@@ -13,24 +13,27 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use App\Models\EmployeeRole;
+use App\Support\Permissions;
 
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
-        'name',
-        'email',
-        'phone',
-        'password',
-        'role',
-        'employee_type',
-        'partner_id',
-        'permissions',
-        'status',
-        'email_verified_at',
-        'last_login_at',
-    ];
+    'name',
+    'email',
+    'phone',
+    'password',
+    'role',
+    'employee_type',
+    'employee_role_id',
+    'partner_id',
+    'permissions',
+    'status',
+    'preferred_locale',
+    'email_verified_at',
+    'last_login_at',
+];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -87,15 +90,24 @@ class User extends Authenticatable
     return $this->belongsTo(EmployeeRole::class);
 }
 
-        // صلاحيات فعّالة: لو المصفوفة على المستخدم تكسب، ولو فاضية يرثها من الدور
-        public function effectivePermissions(): array
-        {
-            if ($this->permissions) {
-                return $this->permissions;
-            }
+       public function effectivePermissions(): array
+{
+    // الأدمن يحصل على جميع صلاحيات لوحة تحكم الإدارة
+    if ($this->isAdmin()) {
+        return array_fill_keys(
+            array_keys(Permissions::ADMIN_MODULES),
+            Permissions::ACTIONS
+        );
+    }
 
-            return $this->employeeRole?->permissions ?? [];
-        }
+    // صلاحيات المستخدم المباشرة لها الأولوية
+    if ($this->permissions) {
+        return $this->permissions;
+    }
+
+    // وإلا يرث صلاحيات الدور
+    return $this->employeeRole?->permissions ?? [];
+}
 
     public function hasPermission(string $module, string $action = 'view'): bool
     {

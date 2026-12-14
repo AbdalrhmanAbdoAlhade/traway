@@ -13,12 +13,10 @@ return new class extends Migration
             // null = دور تابع لإدارة Traway (أدوار النظام)
             $table->foreignId('partner_id')->nullable()->constrained('partners')->cascadeOnDelete();
             $table->json('name'); // {"ar":"محاسب","en":"Accountant"}
-            $table->json('permissions'); // {"bookings":["view","edit"],...}
+            $table->json('permissions');
             $table->boolean('is_system')->default(false);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
-
-            $table->unique(['partner_id', 'name']);
         });
     }
 

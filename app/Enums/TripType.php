@@ -11,11 +11,13 @@ enum TripType: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Adventure => 'مغامرة',
-            self::DailyTour => 'جولة يومية',
-            self::Cultural => 'ثقافية',
-            self::GroupProgram => 'برنامج جماعي',
+            self::Adventure => $ar ? 'مغامرة' : 'Adventure',
+            self::DailyTour => $ar ? 'جولة يومية' : 'Daily tour',
+            self::Cultural => $ar ? 'ثقافية' : 'Cultural',
+            self::GroupProgram => $ar ? 'برنامج جماعي' : 'Group program',
         };
     }
 }

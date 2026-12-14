@@ -30,7 +30,7 @@ class EmployeeController extends Controller
         $employee = $this->employeeService->create($request->user(), $request->validated());
 
         return response()->json([
-            'message' => 'تم إنشاء الموظف وإرسال دعوة التفعيل على بريده.',
+            'message' => __('messages.employee_created'),
             'data' => new UserResource($employee->load('employeeRole')),
         ], 201);
     }
@@ -70,7 +70,7 @@ class EmployeeController extends Controller
     {
         $this->employeeService->resendInvitation($request->user(), $employee);
 
-        return response()->json(['message' => 'تم إرسال دعوة جديدة.']);
+        return response()->json(['message' => __('messages.invitation_resent')]);
     }
 
     public function destroy(Request $request, User $employee): JsonResponse

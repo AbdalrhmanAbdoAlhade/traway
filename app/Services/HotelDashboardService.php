@@ -112,7 +112,7 @@ class HotelDashboardService
         return HotelBooking::query()
             ->where('partner_id', $user->partner_id)
             ->whereDate('check_in', now()->toDateString())
-            ->with(['roomType:id,name', 'room:id,number'])
+            ->with(['roomType:id,name,name_ar,name_en', 'room:id,number'])
             ->orderByRaw("FIELD(status, 'checked_in','confirmed','pending')")
             ->get()
             ->map(fn (HotelBooking $b) => [
