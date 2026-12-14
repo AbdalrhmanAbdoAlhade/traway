@@ -15,18 +15,32 @@ class RoomRateController extends Controller
     {
     }
 
-    public function calendar(Request $request, RoomType $roomType): JsonResponse
-    {
-        $from = $request->date('from', now()->toDateString());
-        $days = min((int) $request->input('days', 21), 60);
+   public function calendar(Request $request, RoomType $roomType): JsonResponse
+{
+    $validated = $request->validate([
+        'from' => ['nullable', 'date_format:Y-m-d'],
+        'days' => ['nullable', 'integer', 'min:1', 'max:60'],
+    ]);
 
-        return response()->json([
-            'data' => [
-                'room_type' => $roomType->only(['id', 'name', 'base_price', 'total_rooms']),
-                'days' => $this->rateService->calendar($request->user(), $roomType, $from, $days),
-            ],
-        ]);
-    }
+    $from = \Illuminate\Support\Carbon::createFromFormat(
+        '!Y-m-d',
+        $validated['from'] ?? now()->toDateString()
+    );
+
+    $days = (int) ($validated['days'] ?? 21);
+
+    return response()->json([
+        'data' => [
+            'room_type' => $roomType->only(['id', 'name', 'base_price', 'total_rooms']),
+            'days' => $this->rateService->calendar(
+                $request->user(),
+                $roomType,
+                $from,
+                $days
+            ),
+        ],
+    ]);
+}
 
     public function bulk(BulkRateRequest $request, RoomType $roomType): JsonResponse
     {
