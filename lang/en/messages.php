@@ -128,4 +128,122 @@ return [
     'esim_order_created'          => 'eSIM order created. Awaiting activation.',
     'esim_order_cancelled'        => 'eSIM order cancelled.',
     'esim_cancel_not_allowed'     => 'Cannot cancel this order in its current state.',
+
+    // Employees, Roles & Platform
+    'bank_updated'                => 'Bank account details updated.',
+    'commission_updated'          => 'Commission rate updated.',
+    'company_updated'             => 'Company details updated.',
+    'country_added'               => 'Country added.',
+    'margin_updated'              => 'Profit margin updated.',
+    'partner_activated'           => 'Partner activated.',
+    'partner_created'             => 'Partner added and invited to activate.',
+    'platform_settings_saved'     => 'Platform settings saved.',
+    'responsible_partner_changed' => 'Processing company changed.',
+
+    // Trips
+    'trip_created'                => 'Trip created successfully.',
+    'trip_updated'                => 'Trip updated.',
+    'trip_deleted'                => 'Trip deleted.',
+    'trip_status_updated'         => 'Trip status updated.',
+    'trip_reviewed'               => 'Trip reviewed.',
+    'invalid_status_transition'   => 'Cannot move to this status.',
+    'no_seats_available'          => 'Not enough seats available for this departure.',
+
+    // Bookings
+    'booking_created'             => 'Booking created.',
+    'booking_confirmed'           => 'Booking confirmed.',
+    'booking_cancelled_ok'        => 'Booking cancelled.',
+    'booking_cancelled'           => 'Cannot confirm a cancelled booking.',
+    'invalid_booking_status'      => 'This action cannot be performed on the current booking status.',
+    'invalid_date_range'          => 'Check-out date must be after the check-in date.',
+
+    // Visa
+    'visa_request_created'        => 'Visa request added.',
+    'visa_request_submitted'      => 'Request submitted.',
+    'visa_type_added'             => 'Visa type added.',
+    'visa_type_updated'           => 'Visa type updated.',
+    'visa_catalog_linked'         => 'Visa catalog linked to the company.',
+
+    // Documents
+    'document_uploaded'           => 'Document uploaded.',
+    'document_reviewed'           => 'Document reviewed.',
+    'document_already_reviewed'   => 'This document has already been reviewed.',
+    'invalid_document_type'       => 'Invalid document type.',
+    'document_added'              => 'Document added.',
+    'document_removed'            => 'Document removed.',
+    'documents_reordered'         => 'Order saved.',
+
+    // Hotels
+    'room_type_created'           => 'Room type added.',
+    'room_type_updated'           => 'Room type updated.',
+    'room_type_deleted'           => 'Room type deleted.',
+    'room_type_publish_toggled'   => 'Publish status changed.',
+    'rates_updated'               => 'Rates updated.',
+    'hotel_booking_confirmed'     => 'Booking confirmed.',
+    'hotel_booking_cancelled'     => 'Booking cancelled.',
+    'guest_checked_in'            => 'Guest checked in.',
+    'guest_checked_out'           => 'Guest checked out.',
+    'hotel_profile_updated'       => 'Hotel profile updated.',
+    'hotel_published'             => 'Hotel profile published.',
+
+    // Packages
+    'packages_synced'             => 'Packages synced with the provider.',
+    'package_saved'               => 'Package saved.',
+    'publish_toggled'             => 'Publish status changed.',
+    'esim_sold'                   => 'eSIM order created.',
+
+    // Customers
+    'customer_suspended'          => 'Customer suspended.',
+    'customer_activated'          => 'Customer activated.',
+    'customer_deleted'            => 'Customer account deleted upon request.',
+    'customer_deletion_rejected'  => 'Deletion request rejected and account reactivated.',
+
+    // Finance
+    'payout_created'              => 'New payout created.',
+    'payout_marked_paid'          => 'Payout marked as paid.',
+    'payout_cancelled'            => 'Payout cancelled.',
+
+    // Offers
+    'promotion_created'           => 'Offer created.',
+    'promotion_updated'           => 'Offer updated.',
+    'promotion_deleted'           => 'Offer deleted.',
+    'promo_code_created'          => 'Promo code created.',
+    'promo_code_updated'          => 'Promo code updated.',
+    'promo_code_deleted'          => 'Promo code deleted.',
+    'package_created'             => 'Featured package added.',
+    'package_updated'             => 'Featured package updated.',
+    'package_deleted'             => 'Featured package deleted.',
+
+    // Coupons
+    'coupon_invalid'              => 'The promo code is invalid or expired.',
+    'coupon_not_applicable'       => 'This promo code does not apply to this order.',
+    'coupon_first_booking_only'   => 'This promo code is valid for the first booking only.',
+    'coupon_already_used'         => 'You have already used this code.',
+    'esim_coupon_valid'           => 'Promo code is valid.',
+
+    // Documents (additional)
+    'document_deleted'            => 'Document deleted.',
+    'document_not_found'          => 'Document not found.',
+    'customer_document_not_found' => 'Document not found.',
+    'customer_document_file_missing' => 'Document file is missing.',
+    'visa_document_required'      => 'Document is required.',
+
+    // Travelers (additional)
+    'traveler_profile_incomplete' => 'Traveler profile is incomplete. Complete the missing details first.',
+
+    // Company Visa Offerings
+    'visa_offering_created'       => 'Visa offering added.',
+    'visa_offering_updated'       => 'Visa offering updated.',
+    'visa_offering_deleted'       => 'Visa offering deleted.',
+    'visa_offering_exists'        => 'You already have an offering for this visa type.',
+    'visa_offering_has_requests'  => 'Cannot delete this offering because it has requests. You can deactivate it instead.',
+    'visa_offering_not_found'     => 'Visa offering not found or not available.',
+    'visa_offering_required'      => 'Visa offering is required.',
+    'visa_type_deleted'           => 'Visa type deleted.',
+    'visa_type_has_requests'      => 'Cannot delete this visa type because it has requests.',
+    'visa_request_cancelled'      => 'Visa request cancelled.',
+    'visa_cancel_not_allowed'     => 'Cannot cancel the visa request in its current state.',
+
+    // Finance (additional)
+    'payout_not_found'            => 'Payout not found.',
 ];

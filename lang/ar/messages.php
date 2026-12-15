@@ -213,4 +213,37 @@ return [
 'esim_order_created'          => 'تم إنشاء طلب الشريحة. في انتظار التفعيل.',
 'esim_order_cancelled'        => 'تم إلغاء طلب الشريحة.',
 'esim_cancel_not_allowed'     => 'لا يمكن إلغاء هذا الطلب في حالته الحالية.',
+
+// Coupons (كودات الخصم)
+'coupon_invalid'              => 'كود الخصم غير صالح أو منتهي.',
+'coupon_not_applicable'       => 'كود الخصم لا ينطبق على هذا الطلب.',
+'coupon_first_booking_only'   => 'كود الخصم خاص بالحجز الأول فقط.',
+'coupon_already_used'         => 'لقد استخدمت هذا الكود من قبل.',
+'esim_coupon_valid'           => 'كود الخصم صالح.',
+
+// Documents (المستندات)
+'document_deleted'            => 'تم حذف المستند.',
+'document_not_found'          => 'المستند غير موجود.',
+'customer_document_not_found' => 'المستند غير موجود.',
+'customer_document_file_missing' => 'ملف المستند غير موجود.',
+'visa_document_required'      => 'المستند مطلوب.',
+
+// Travelers (المسافرون)
+'traveler_profile_incomplete' => 'بيانات المسافر غير مكتملة. أكمل البيانات الناقصة أولاً.',
+
+// Company Visa Offerings (عروض التأشيرات)
+'visa_offering_created'       => 'تمت إضافة عرض التأشيرة.',
+'visa_offering_updated'       => 'تم تحديث عرض التأشيرة.',
+'visa_offering_deleted'       => 'تم حذف عرض التأشيرة.',
+'visa_offering_exists'        => 'لديك عرض لهذا النوع من التأشيرات بالفعل.',
+'visa_offering_has_requests'  => 'لا يمكن حذف العرض لوجود طلبات مرتبطة به. يمكنك إيقافه بدلًا من ذلك.',
+'visa_offering_not_found'     => 'عرض التأشيرة غير موجود أو غير متاح.',
+'visa_offering_required'      => 'يجب اختيار عرض التأشيرة.',
+'visa_type_deleted'           => 'تم حذف نوع التأشيرة.',
+'visa_type_has_requests'      => 'لا يمكن حذف نوع التأشيرة لوجود طلبات مرتبطة به.',
+'visa_request_cancelled'      => 'تم إلغاء طلب التأشيرة.',
+'visa_cancel_not_allowed'     => 'لا يمكن إلغاء طلب التأشيرة في حالته الحالية.',
+
+// Finance (المالية)
+'payout_not_found'            => 'كشف التحويل غير موجود.',
 ];

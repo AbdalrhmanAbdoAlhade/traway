@@ -57,4 +57,6 @@ return [
     'check_out'             => 'تاريخ المغادرة',
     'visa_type'             => 'نوع التأشيرة',
     'esim_package'          => 'باقة الشريحة',
+    'visa_offering'         => 'عرض التأشيرة',
+    'coupon_code'           => 'كود الخصم',
 ];
