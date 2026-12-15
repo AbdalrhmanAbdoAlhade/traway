@@ -10,10 +10,12 @@ enum TravelerIdType: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::NationalId => 'بطاقة وطنية',
-            self::Passport   => 'جواز سفر',
-            self::Iqama      => 'إقامة',
+            self::NationalId => $ar ? 'بطاقة وطنية' : 'National ID',
+            self::Passport   => $ar ? 'جواز سفر' : 'Passport',
+            self::Iqama      => $ar ? 'إقامة' : 'Residence permit',
         };
     }
 

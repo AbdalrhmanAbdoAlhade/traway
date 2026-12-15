@@ -116,7 +116,7 @@ class AdminDashboardService
     {
         $items = [];
 
-        foreach (PartnerRequest::query()->where('status', 'pending')->with('partner:id,name')->latest()->get() as $req) {
+        foreach (PartnerRequest::query()->where('status', 'pending')->with('partner:id,name,name_ar,name_en')->latest()->get() as $req) {
             $items[] = [
                 'type' => 'partner_request',
                 'label' => 'طلب انضمام',
@@ -126,7 +126,7 @@ class AdminDashboardService
             ];
         }
 
-        foreach (Trip::query()->where('status', 'pending_review')->with('partner:id,name')->latest()->get() as $trip) {
+        foreach (Trip::query()->where('status', 'pending_review')->with('partner:id,name,name_ar,name_en')->latest()->get() as $trip) {
             $items[] = [
                 'type' => 'trip_review',
                 'label' => 'مراجعة رحلة',
@@ -155,19 +155,19 @@ class AdminDashboardService
     {
         $rows = [];
 
-        foreach (FlightBooking::query()->with('partner:id,name')->latest()->take($limit)->get() as $b) {
+        foreach (FlightBooking::query()->with('partner:id,name,name_ar,name_en')->latest()->take($limit)->get() as $b) {
             $rows[] = $this->row(ServiceType::Flight, $b->pnr, $b->client_name, $b->serviceLabel(), $b->partner?->name, (float) $b->amount, $b->status->value, $b->created_at);
         }
 
-        foreach (HotelBooking::query()->with(['partner:id,name', 'roomType:id,name'])->latest()->take($limit)->get() as $b) {
+        foreach (HotelBooking::query()->with(['partner:id,name,name_ar,name_en', 'roomType:id,name,name_ar,name_en'])->latest()->take($limit)->get() as $b) {
             $rows[] = $this->row(ServiceType::Hotel, $b->reference, $b->guest_name, "فندق · {$b->roomType?->name}", $b->partner?->name, (float) $b->total_amount, $b->status->value, $b->created_at);
         }
 
-        foreach (Booking::query()->with(['partner:id,name', 'trip:id,destination'])->latest()->take($limit)->get() as $b) {
+        foreach (Booking::query()->with(['partner:id,name,name_ar,name_en', 'trip:id,destination,destination_ar,destination_en'])->latest()->take($limit)->get() as $b) {
             $rows[] = $this->row(ServiceType::Trip, $b->reference, $b->client_name, "رحلة · {$b->trip?->destination}", $b->partner?->name, (float) $b->total_amount, $b->status->value, $b->created_at);
         }
 
-        foreach (VisaRequest::query()->with(['partner:id,name', 'type:id,name'])->latest()->take($limit)->get() as $b) {
+        foreach (VisaRequest::query()->with(['partner:id,name,name_ar,name_en', 'type:id,name,name_ar,name_en'])->latest()->take($limit)->get() as $b) {
             $rows[] = $this->row(ServiceType::Visa, $b->reference, $b->client_name, "تأشيرة · {$b->type?->name}", $b->partner?->name, (float) $b->amount, $b->status->value, $b->created_at);
         }
 

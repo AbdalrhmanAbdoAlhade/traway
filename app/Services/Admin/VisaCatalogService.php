@@ -22,7 +22,8 @@ class VisaCatalogService
             ->map(fn (VisaCountry $c) => [
                 'id' => $c->id,
                 'code' => $c->code,
-                'name' => $c->name,
+                'name' => $c->localized('name'),
+                'name_i18n' => $c->bilingualRaw('name'),
                 'is_active' => $c->is_active,
                 'types_count' => $c->types_count,
                 'responsible_partner' => $c->responsiblePartner?->name,
@@ -30,38 +31,45 @@ class VisaCatalogService
             ->all();
     }
 
-    public function typesFor(VisaCountry $country): array
-    {
-        return $country->types()->with('documents')->get()
-            ->map(fn (VisaType $t) => [
-                'id' => $t->id,
-                'name' => $t->name,
-                'price' => (float) $t->price,
-                'summary' => $t->summary(),
-                'is_active' => $t->is_active,
-                'documents' => $t->documents->map(fn ($d) => [
-                    'id' => $d->id, 'name' => $d->name, 'format' => $d->format,
-                    'is_required' => $d->is_required, 'sort_order' => $d->sort_order,
-                ]),
-            ])
-            ->all();
-    }
+   public function typesFor(VisaCountry $country): array
+{
+    return $country->types()
+        ->with('documents')
+        ->get()
+        ->map(fn (VisaType $t) => [
+            'id' => $t->id,
+            'name' => $t->localized('name'),
+            'name_i18n' => $t->bilingualRaw('name'),
+            'price' => (float) $t->price,
+            'summary' => $t->summary(),
+            'is_active' => $t->is_active,
+            'documents' => $t->documents->map(fn (VisaTypeDocument $d) => [
+                'id' => $d->id,
+                'name' => $d->localized('name'),
+                'name_i18n' => $d->bilingualRaw('name'),
+                'format' => $d->format,
+                'is_required' => $d->is_required,
+                'sort_order' => $d->sort_order,
+            ])->values()->all(),
+        ])
+        ->all();
+}
 
     public function addCountry(array $data): VisaCountry
     {
-        return VisaCountry::create($data);
+        return VisaCountry::create(VisaCountry::normalizeBilingualData($data));
     }
 
     public function addType(VisaCountry $country, array $data): VisaType
     {
         $data['sort_order'] = $country->types()->count();
 
-        return $country->types()->create($data);
+        return $country->types()->create(VisaType::normalizeBilingualData($data));
     }
 
     public function updateType(VisaType $type, array $data): VisaType
     {
-        $type->update($data);
+        $type->update(VisaType::normalizeBilingualData($data));
 
         return $type->fresh();
     }
@@ -77,15 +85,19 @@ class VisaCatalogService
     {
         $data['sort_order'] = $type->documents()->count();
 
-        return $type->documents()->create($data);
+        return $type->documents()->create(VisaTypeDocument::normalizeBilingualData($data));
     }
 
-    public function toggleDocument(VisaTypeDocument $document): VisaTypeDocument
-    {
-        $document->update(['is_required' => ! $document->is_required]);
+ public function toggleDocument(
+    VisaTypeDocument $document,
+    ?bool $isRequired = null
+): VisaTypeDocument {
+    $document->update([
+        'is_required' => $isRequired ?? ! $document->is_required,
+    ]);
 
-        return $document->fresh();
-    }
+    return $document->fresh();
+}
 
     /** إعادة الترتيب (drag handles في الشاشة) */
     public function reorderDocuments(VisaType $type, array $orderedIds): void

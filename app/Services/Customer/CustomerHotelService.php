@@ -36,17 +36,22 @@ class CustomerHotelService
         return HotelProfile::query()
             ->published()
             ->with([
-                'partner:id,name,city',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
                 'images' => fn ($q) => $q->orderBy('sort_order')->limit(1),
             ])
             ->when($filters['q'] ?? null, function ($q, $s) {
                 $q->where(function ($sub) use ($s) {
-                    $sub->where('name', 'like', "%{$s}%")
-                        ->orWhere('city', 'like', "%{$s}%")
-                        ->orWhere('description', 'like', "%{$s}%");
+                    $sub->where('name_ar', 'like', "%{$s}%")
+                        ->orWhere('name_en', 'like', "%{$s}%")
+                        ->orWhere('city_ar', 'like', "%{$s}%")
+                        ->orWhere('city_en', 'like', "%{$s}%")
+                        ->orWhere('description_ar', 'like', "%{$s}%")
+                        ->orWhere('description_en', 'like', "%{$s}%");
                 });
             })
-            ->when($filters['city'] ?? null, fn ($q, $c) => $q->where('city', $c))
+            ->when($filters['city'] ?? null, fn ($q, $c) => $q->where(function ($sub) use ($c) {
+                $sub->where('city_ar', $c)->orWhere('city_en', $c);
+            }))
             ->when($filters['stars'] ?? null, fn ($q, $s) => $q->where('star_rating', '>=', (int) $s))
             ->when($filters['amenity'] ?? null, function ($q, $a) {
                 $q->whereJsonContains('amenities', $a);
@@ -62,7 +67,7 @@ class CustomerHotelService
         $hotel = HotelProfile::query()
             ->published()
             ->with([
-                'partner:id,name,city',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
                 'images'    => fn ($q) => $q->orderBy('sort_order'),
                 'roomTypes' => fn ($q) => $q->where('is_published', true)->orderBy('base_price'),
             ])
@@ -323,8 +328,8 @@ class CustomerHotelService
 ]);
 
             return $booking->fresh([
-                'roomType:id,name,base_price,max_adults,max_children',
-                'partner:id,name,city',
+                'roomType:id,name,name_ar,name_en,bed_type,bed_type_ar,bed_type_en,base_price,max_adults,max_children',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
             ]);
         });
     }
@@ -333,8 +338,8 @@ class CustomerHotelService
 {
     return $customer->hotelBookings()
         ->with([
-            'roomType:id,name,base_price,image_path',
-            'partner:id,name,city',
+            'roomType:id,name,name_ar,name_en,base_price,image_path',
+            'partner:id,name,name_ar,name_en,city,city_ar,city_en',
             'hotel.images' => fn ($q) => $q->orderByDesc('is_cover')->orderBy('sort_order'),
         ])
         ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
@@ -347,8 +352,8 @@ public function showBooking(Customer $customer, int $id): HotelBooking
 {
     $booking = $customer->hotelBookings()
         ->with([
-            'roomType:id,name,bed_type,area_sqm,max_adults,max_children,breakfast_included,image_path',
-            'partner:id,name,city',
+            'roomType:id,name,name_ar,name_en,bed_type,bed_type_ar,bed_type_en,area_sqm,max_adults,max_children,breakfast_included,image_path',
+            'partner:id,name,name_ar,name_en,city,city_ar,city_en',
             'hotel.images' => fn ($q) => $q->orderByDesc('is_cover')->orderBy('sort_order'),
         ])
         ->find($id);
@@ -450,7 +455,7 @@ private function formatBookingHotel(HotelBooking $b): ?array
                     : $booking->notes,
             ]);
 
-            return $booking->fresh(['roomType:id,name', 'partner:id,name']);
+            return $booking->fresh(['roomType:id,name,name_ar,name_en', 'partner:id,name,name_ar,name_en']);
         });
     }
 

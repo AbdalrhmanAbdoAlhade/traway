@@ -15,15 +15,17 @@ enum TravelerRelationship: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Self     => 'نفس العميل',
-            self::Spouse   => 'الزوج/الزوجة',
-            self::Child    => 'طفل',
-            self::Parent   => 'والد/والدة',
-            self::Sibling  => 'أخ/أخت',
-            self::Relative => 'قريب',
-            self::Friend   => 'صديق',
-            self::Other    => 'أخرى',
+            self::Self     => $ar ? 'نفس العميل' : 'The customer',
+            self::Spouse   => $ar ? 'الزوج/الزوجة' : 'Spouse',
+            self::Child    => $ar ? 'طفل' : 'Child',
+            self::Parent   => $ar ? 'والد/والدة' : 'Parent',
+            self::Sibling  => $ar ? 'أخ/أخت' : 'Sibling',
+            self::Relative => $ar ? 'قريب' : 'Relative',
+            self::Friend   => $ar ? 'صديق' : 'Friend',
+            self::Other    => $ar ? 'أخرى' : 'Other',
         };
     }
 

@@ -34,14 +34,21 @@ class AdminPartnerService
 
         $partners = Partner::query()
             ->where('type', $type)
-            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
+            ->when($filters['q'] ?? null, fn ($q, $s) => $q->where(function ($sub) use ($s) {
+                $sub->where('name_ar', 'like', "%{$s}%")
+                    ->orWhere('name_en', 'like', "%{$s}%")
+                    ->orWhere('city_ar', 'like', "%{$s}%")
+                    ->orWhere('city_en', 'like', "%{$s}%");
+            }))
             ->with(['documents', 'users:id,partner_id'])
             ->paginate($filters['per_page'] ?? 15);
 
         $items = $partners->through(fn (Partner $p) => [
             'id' => $p->id,
             'name' => $p->name,
+            'name_i18n' => $p->bilingualRaw('name'),
             'city' => $p->city,
+            'city_i18n' => $p->bilingualRaw('city'),
             'type' => $p->type->value,
             'active_trips' => Trip::query()->where('partner_id', $p->id)->where('status', 'published')->count(),
             'visas_per_month' => VisaRequest::query()->where('partner_id', $p->id)->where('created_at', '>=', now()->startOfMonth())->count(),
@@ -66,24 +73,30 @@ class AdminPartnerService
     /** بانتظار الموافقة / مستند منتهي / موقوف / نشط */
     private function displayStatus(Partner $p): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         if (PartnerRequest::query()->where('partner_id', $p->id)->where('status', RequestStatus::Pending)->exists()) {
-            return 'بانتظار الموافقة';
+            return $ar ? 'بانتظار الموافقة' : 'Pending approval';
         }
 
         if ($p->hasExpiredDocuments()) {
-            return 'مستند منتهي';
+            return $ar ? 'مستند منتهي' : 'Expired document';
         }
 
-        return $p->isSuspended() ? 'موقوف' : 'نشط';
+        if ($p->isSuspended()) {
+            return $ar ? 'موقوف' : 'Suspended';
+        }
+
+        return $ar ? 'نشط' : 'Active';
     }
 
     private function action(Partner $p): string
     {
         if ($p->hasExpiredDocuments() || $p->isSuspended()) {
-            return 'مراجعة';
+            return app()->getLocale() === 'ar' ? 'مراجعة' : 'Review';
         }
 
-        return 'إدارة';
+        return app()->getLocale() === 'ar' ? 'إدارة' : 'Manage';
     }
 
     public function updateCommission(Partner $p, float $rate): Partner
@@ -115,7 +128,19 @@ class AdminPartnerService
 
     public static function documentLabel(?string $type): ?string
     {
-        return $type ? (self::DOCUMENT_LABELS[$type] ?? $type) : null;
+        if (! $type) {
+            return null;
+        }
+
+        $ar = app()->getLocale() === 'ar';
+        $english = [
+            'tourism_license'     => 'Tourism license',
+            'commercial_register' => 'Commercial register',
+            'tax_card'            => 'Tax card',
+            'hotel_license'       => 'Hotel license',
+        ];
+
+        return ($ar ? self::DOCUMENT_LABELS[$type] : ($english[$type] ?? null)) ?? $type;
     }
 
     /** تفاصيل شريك كاملة للأدمن */
@@ -188,7 +213,7 @@ class AdminPartnerService
 
         $visas = VisaRequest::query()
             ->where('partner_id', $partner->id)
-            ->with('type:id,name')
+            ->with('type:id,name,name_ar,name_en')
             ->latest()
             ->limit(20)
             ->get()
@@ -234,13 +259,17 @@ class AdminPartnerService
     /** إضافة شريك يدويًا من زر "إضافة شريك" */
     public function create(array $data): array
     {
-        $partner = Partner::create([
+        $partner = Partner::create(Partner::normalizeBilingualData([
             'type' => $data['type'],
-            'name' => $data['name'],
-            'city' => $data['city'] ?? null,
+            'name' => $data['name'] ?? $data['name_ar'] ?? null,
+            'name_ar' => $data['name_ar'] ?? null,
+            'name_en' => $data['name_en'] ?? null,
+            'city' => $data['city'] ?? $data['city_ar'] ?? null,
+            'city_ar' => $data['city_ar'] ?? null,
+            'city_en' => $data['city_en'] ?? null,
             'status' => 'active',
             'commission_rate' => $data['commission_rate'] ?? 10.00,
-        ]);
+        ]));
 
         $owner = User::create([
             'name' => $data['contact_name'],

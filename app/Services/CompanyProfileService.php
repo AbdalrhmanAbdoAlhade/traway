@@ -25,6 +25,8 @@ class CompanyProfileService
     {
         $profile = $this->for($user);
 
+        $data = CompanyProfile::normalizeBilingualData($data);
+
         DB::transaction(function () use ($profile, $data, $logo) {
             $profile->update($data);
 

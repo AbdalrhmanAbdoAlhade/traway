@@ -10,10 +10,12 @@ enum VisaType: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Tourist => 'سياحية',
-            self::Business => 'تجارية',
-            self::Electronic => 'إلكترونية',
+            self::Tourist => $ar ? 'سياحية' : 'Tourist',
+            self::Business => $ar ? 'تجارية' : 'Business',
+            self::Electronic => $ar ? 'إلكترونية' : 'Electronic',
         };
     }
 }

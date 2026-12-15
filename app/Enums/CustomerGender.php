@@ -10,10 +10,12 @@ enum CustomerGender: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Male   => 'ذكر',
-            self::Female => 'أنثى',
-            self::Other  => 'غير محدد',
+            self::Male   => $ar ? 'ذكر' : 'Male',
+            self::Female => $ar ? 'أنثى' : 'Female',
+            self::Other  => $ar ? 'غير محدد' : 'Not specified',
         };
     }
 

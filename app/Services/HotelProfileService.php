@@ -18,7 +18,14 @@ class HotelProfileService
     {
         return HotelProfile::query()->firstOrCreate(
             ['partner_id' => $user->partner_id],
-            ['name' => $user->partner?->name ?? 'فندق', 'city' => $user->partner?->city]
+            [
+                'name' => $user->partner?->name ?? 'فندق',
+                'name_ar' => $user->partner?->localized('name', 'ar') ?? $user->partner?->name ?? 'فندق',
+                'name_en' => $user->partner?->localized('name', 'en'),
+                'city' => $user->partner?->city,
+                'city_ar' => $user->partner?->localized('city', 'ar'),
+                'city_en' => $user->partner?->localized('city', 'en'),
+            ]
         );
     }
 
@@ -26,6 +33,7 @@ class HotelProfileService
     {
         $profile = $this->for($user);
 
+        $data = HotelProfile::normalizeBilingualData($data);
         $profile->update(collect($data)->except('images')->all());
 
         if (array_key_exists('images', $data)) {

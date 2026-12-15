@@ -3,6 +3,7 @@
 namespace App\Services\Company;
 
 use App\Models\VisaOffering;
+use App\Models\VisaOfferingDocument;
 use App\Models\VisaType;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class VisaOfferingService
 {
-    private const WITH = ['type.country:id,code,name', 'documents'];
+    private const WITH = ['type.country:id,code,name,name_ar,name_en', 'documents'];
 
     public function list(int $partnerId): array
     {
@@ -60,7 +61,9 @@ class VisaOfferingService
             // لو الشركة ما بعتتش مستندات ننسخ الافتراضية من النوع
             $documents = $data['documents']
                 ?? $type->documents->map(fn ($d) => [
-                    'name' => $d->name,
+                    'name' => $d->getRawOriginal('name'),
+                    'name_ar' => $d->getRawOriginal('name_ar'),
+                    'name_en' => $d->getRawOriginal('name_en'),
                     'code' => $d->code,
                     'format' => $d->format,
                     'is_required' => $d->is_required,
@@ -120,6 +123,7 @@ class VisaOfferingService
                 'id' => $d->id,
                 'code' => $d->code,
                 'name' => $d->name,
+                'name_i18n' => $d->bilingualRaw('name'),
                 'format' => $d->format,
                 'is_required' => (bool) $d->is_required,
                 'sort_order' => (int) $d->sort_order,
@@ -129,17 +133,23 @@ class VisaOfferingService
 
     /** استبدال مستندات العرض بالقائمة المبعوتة (الترتيب = ترتيب المصفوفة) */
     private function syncDocuments(VisaOffering $offering, array $documents): void
-    {
-        $offering->documents()->delete();
+{
+    $offering->documents()->delete();
 
-        foreach (array_values($documents) as $i => $doc) {
-            $offering->documents()->create([
-                'name' => $doc['name'],
-                'code' => $doc['code'] ?? null,
-                'format' => $doc['format'] ?? 'PDF',
-                'is_required' => $doc['is_required'] ?? true,
-                'sort_order' => $i,
-            ]);
-        }
+    foreach (array_values($documents) as $i => $doc) {
+        $payload = [
+            'name' => $doc['name'] ?? null,
+            'name_ar' => $doc['name_ar'] ?? null,
+            'name_en' => $doc['name_en'] ?? null,
+            'code' => $doc['code'] ?? null,
+            'format' => $doc['format'] ?? 'PDF',
+            'is_required' => $doc['is_required'] ?? true,
+            'sort_order' => $i,
+        ];
+
+        $payload = VisaOfferingDocument::normalizeBilingualData($payload);
+
+        $offering->documents()->create($payload);
     }
+}
 }

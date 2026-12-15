@@ -71,7 +71,7 @@ class CustomerHomeService
                 $today = today();
                 $q->whereNull('ends_at')->orWhere('ends_at', '>=', $today);
             })
-            ->with(['trips:id,name,destination', 'hotels:id,name,city', 'packages:id,name,destination', 'esims:id,country,data_amount'])
+            ->with(['trips:id,name,name_ar,name_en,destination,destination_ar,destination_en', 'hotels:id,name,name_ar,name_en,city,city_ar,city_en', 'packages:id,name,name_ar,name_en,destination,destination_ar,destination_en', 'esims:id,country,data_amount'])
             ->latest('updated_at')
             ->take(5)
             ->get()
@@ -98,7 +98,7 @@ class CustomerHomeService
                 $today = today();
                 $q->whereNull('ends_at')->orWhere('ends_at', '>=', $today);
             })
-            ->with(['trips:id,name,destination', 'hotels:id,name,city', 'packages:id,name,destination', 'esims:id,country,data_amount'])
+            ->with(['trips:id,name,name_ar,name_en,destination,destination_ar,destination_en', 'hotels:id,name,name_ar,name_en,city,city_ar,city_en', 'packages:id,name,name_ar,name_en,destination,destination_ar,destination_en', 'esims:id,country,data_amount'])
             ->latest('updated_at')
             ->take(10)
             ->get()
@@ -286,7 +286,7 @@ class CustomerHomeService
                 ->orderBy('sort_order')
                 ->limit(1),
             'departure:id,date,time,location',
-            'partner:id,name,city',
+            'partner:id,name,name_ar,name_en,city,city_ar,city_en',
         ])
         ->join(
             'trip_departures as upcoming_departures',

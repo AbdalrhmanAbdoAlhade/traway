@@ -33,7 +33,7 @@ class CustomerTourService
                     ->orderBy('sort_order')
                     ->limit(1),
 
-                'partner:id,name',
+                'partner:id,name,name_ar,name_en',
             ])
             ->withMin([
                 'departures as next_departure_date' => fn ($q) => $q
@@ -43,14 +43,20 @@ class CustomerTourService
             ], 'date')
             ->when($filters['q'] ?? null, function ($q, $search) {
                 $q->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhere('destination', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+                    $sub->where('name_ar', 'like', "%{$search}%")
+                        ->orWhere('name_en', 'like', "%{$search}%")
+                        ->orWhere('destination_ar', 'like', "%{$search}%")
+                        ->orWhere('destination_en', 'like', "%{$search}%")
+                        ->orWhere('description_ar', 'like', "%{$search}%")
+                        ->orWhere('description_en', 'like', "%{$search}%");
                 });
             })
             ->when(
                 $filters['destination'] ?? null,
-                fn ($q, $destination) => $q->where('destination', $destination)
+                fn ($q, $destination) => $q->where(function ($sub) use ($destination) {
+                    $sub->where('destination_ar', $destination)
+                        ->orWhere('destination_en', $destination);
+                })
             )
             ->when(
                 $filters['type'] ?? null,
@@ -92,7 +98,7 @@ class CustomerTourService
             ->published()
             ->with([
                 'images' => fn ($q) => $q->orderBy('sort_order'),
-                'partner:id,name,city',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
                 'itineraries' => fn ($q) => $q
                     ->orderBy('day')
                     ->orderBy('sort_order'),
@@ -121,20 +127,23 @@ class CustomerTourService
     {
         return Trip::query()
             ->published()
-            ->whereNotNull('destination')
+            ->where(function ($q) {
+                $q->whereNotNull('destination_ar')->orWhereNotNull('destination_en');
+            })
             ->select(
-                'destination',
+                'destination_ar',
+                'destination_en',
                 'region',
                 DB::raw('COUNT(*) as trips_count'),
                 DB::raw('MIN(adult_price) as price_from'),
                 DB::raw('MIN(id) as sample_id')
             )
-            ->groupBy('destination', 'region')
+            ->groupBy('destination_ar', 'destination_en', 'region')
             ->orderByDesc('trips_count')
             ->get()
             ->map(fn ($row) => [
                 'id'           => (int) $row->sample_id,
-                'name'         => $row->destination,
+                'name'         => Trip::localizedValue($row->destination_ar, $row->destination_en),
                 'region'       => $row->region,
                 'trips_count'  => (int) $row->trips_count,
                 'price_from'   => (float) $row->price_from,
@@ -288,7 +297,7 @@ class CustomerTourService
                     ->limit(1),
 
                 'departure:id,date,time,location',
-                'partner:id,name,city',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
             ])
             ->when(
                 $filters['status'] ?? null,
@@ -310,7 +319,7 @@ public function showBooking(Customer $customer, int $id): Booking
             'trip.images',
             'trip.itineraries' => fn ($q) => $q->orderBy('day'),
             'departure:id,date,time,location,seats_total,seats_booked',
-            'partner:id,name,city',
+            'partner:id,name,name_ar,name_en,city,city_ar,city_en',
         ])
         ->find($id);
 
@@ -435,7 +444,7 @@ public function nextTrip(Customer $customer): ?array
             'trip:id,name_ar,name_en,destination_ar,destination_en,region,duration,meeting_time_ar,meeting_time_en,free_cancellation_hours',
             'trip.images',
             'departure:id,date,time,location',
-            'partner:id,name,city',
+            'partner:id,name,name_ar,name_en,city,city_ar,city_en',
         ])
         ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
         ->whereHas('departure', fn ($q) => $q->whereDate('date', '>=', today()))

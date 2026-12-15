@@ -12,12 +12,14 @@ enum TripStatus: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Draft => 'مسودة',
-            self::PendingReview => 'بالمراجعة',
-            self::Published => 'منشورة',
-            self::Archived => 'متوقفة',
-            self::Ended => 'منتهية',
+            self::Draft => $ar ? 'مسودة' : 'Draft',
+            self::PendingReview => $ar ? 'بالمراجعة' : 'Pending review',
+            self::Published => $ar ? 'منشورة' : 'Published',
+            self::Archived => $ar ? 'متوقفة' : 'Archived',
+            self::Ended => $ar ? 'منتهية' : 'Ended',
         };
     }
 }

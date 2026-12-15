@@ -69,9 +69,12 @@ class AdminFinanceService
     public function payouts(array $filters): LengthAwarePaginator
     {
         return PartnerPayout::query()
-            ->with('partner:id,name,type')
+            ->with('partner:id,name,name_ar,name_en,type')
             ->when($filters['q'] ?? null, function ($q, $s) {
-                $q->whereHas('partner', fn ($sub) => $sub->where('name', 'like', "%{$s}%"))
+                $q->whereHas('partner', fn ($sub) => $sub->where(function ($p) use ($s) {
+                    $p->where('name_ar', 'like', "%{$s}%")
+                        ->orWhere('name_en', 'like', "%{$s}%");
+                }))
                     ->orWhere('reference', 'like', "%{$s}%");
             })
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))

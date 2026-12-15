@@ -33,37 +33,10 @@ class TripService
             ->paginate($filters['per_page'] ?? 15);
     }
 
-  		private function normalizeBilingualData(array $data): array
-{
-    $fields = [
-        'name',
-        'destination',
-        'description',
-        'meeting_time',
-    ];
-
-    foreach ($fields as $field) {
-        $arKey = "{$field}_ar";
-        $enKey = "{$field}_en";
-
-        $hasLegacy = array_key_exists($field, $data);
-        $hasArabic = array_key_exists($arKey, $data);
-
-        if ($hasLegacy || $hasArabic) {
-            $arabic = $hasArabic
-                ? $data[$arKey]
-                : $data[$field];
-
-            // الأعمدة الثنائية
-            $data[$arKey] = $arabic;
-
-            // العمود القديم مطلوب للتوافق
-            $data[$field] = $arabic;
-        }
+    private function normalizeBilingualData(array $data): array
+    {
+        return Trip::normalizeBilingualData($data);
     }
-
-    return $data;
-}
   
     public function statusCounts(User $user): array
     {

@@ -22,26 +22,28 @@ final class Permissions
     ];
 
     public const TOURISM_MODULES = [
-        'trips'             => 'الرحلات والبرامج',
-        'bookings'          => 'الحجوزات',
-        'visa_requests'     => 'طلبات التأشيرات',
-        'finance'           => 'التقارير المالية',
-        'content'           => 'المحتوى والعروض',
-        'employees'         => 'الفريق والصلاحيات',
-        'roles'             => 'الأدوار',
-        'settings'          => 'إعدادات الشركة',
-    ];
+    'dashboard'         => 'لوحة التحكم',
+    'trips'             => 'الرحلات والبرامج',
+    'bookings'          => 'الحجوزات',
+    'visa_requests'     => 'طلبات التأشيرات',
+    'finance'           => 'التقارير المالية',
+    'content'           => 'المحتوى والعروض',
+    'employees'         => 'الفريق والصلاحيات',
+    'roles'             => 'الأدوار',
+    'settings'          => 'إعدادات الشركة',
+];
 
-    public const HOTEL_MODULES = [
-        'rooms'             => 'الغرف والأسعار',
-        'bookings'          => 'الحجوزات',
-        'checkin'           => 'الاستقبال والوصول',
-        'finance'           => 'التقارير المالية',
-        'employees'         => 'الموظفون',
-        'roles'             => 'صلاحيات الأدوار',
-        'hotel_profile'     => 'ملف الفندق',
-        'reports'           => 'التقارير',
-    ];
+public const HOTEL_MODULES = [
+    'dashboard'         => 'لوحة التحكم',
+    'rooms'             => 'الغرف والأسعار',
+    'bookings'          => 'الحجوزات',
+    'checkin'           => 'الاستقبال والوصول',
+    'finance'           => 'التقارير المالية',
+    'employees'         => 'الموظفون',
+    'roles'             => 'صلاحيات الأدوار',
+    'hotel_profile'     => 'ملف الفندق',
+    'reports'           => 'التقارير',
+];
 
     /**
      * Union of every currently supported module.
@@ -63,6 +65,7 @@ final class Permissions
         'checkin'           => 'الاستقبال والوصول',
         'hotel_profile'     => 'ملف الفندق',
         'reports'           => 'التقارير',
+      'dashboard' => 'لوحة التحكم',
     ];
 
     public const ACTIONS = [

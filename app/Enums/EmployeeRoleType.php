@@ -11,11 +11,13 @@ enum EmployeeRoleType: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::Admin        => 'للأدمن فقط',
-            self::AdminStaff   => 'لموظف الأدمن',
-            self::Partner      => 'للشركة (صاحب الحساب)',
-            self::PartnerStaff => 'لموظف الفندق/الشركة',
+            self::Admin        => $ar ? 'للأدمن فقط' : 'Admin only',
+            self::AdminStaff   => $ar ? 'لموظف الأدمن' : 'Admin staff',
+            self::Partner      => $ar ? 'للشركة (صاحب الحساب)' : 'Partner (account owner)',
+            self::PartnerStaff => $ar ? 'لموظف الفندق/الشركة' : 'Partner staff',
         };
     }
 

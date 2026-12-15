@@ -25,7 +25,7 @@ class HotelBookingService
     {
         return HotelBooking::query()
             ->where('partner_id', $user->partner_id)
-            ->with(['roomType:id,name', 'room:id,number'])
+            ->with(['roomType:id,name,name_ar,name_en', 'room:id,number'])
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['source'] ?? null, fn ($q, $s) => $q->where('source', $s))
             ->when($filters['q'] ?? null, function ($q, $s) {

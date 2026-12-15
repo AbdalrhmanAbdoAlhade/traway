@@ -21,7 +21,7 @@ class BookingService
     {
         return Booking::query()
             ->where('partner_id', $user->partner_id)
-            ->with(['trip:id,name,destination', 'departure'])
+            ->with(['trip:id,name,name_ar,name_en,destination,destination_ar,destination_en', 'departure'])
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['trip_id'] ?? null, fn ($q, $id) => $q->where('trip_id', $id))
             ->when($filters['q'] ?? null, function ($q, $s) {

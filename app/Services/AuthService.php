@@ -20,7 +20,9 @@ class AuthService
             ]);
         }
 
-        $user = User::with('partner')->where('email', $data['email'])->first();
+       $user = User::with(['partner', 'employeeRole'])
+    ->where('email', $data['email'])
+    ->first();
 
         if (
             ! $user

@@ -11,11 +11,13 @@ enum VisaDocumentStatus: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::NotUploaded => 'لم يُرفع',
-            self::PendingReview => 'بانتظار المراجعة',
-            self::Approved => 'مقبول',
-            self::Rejected => 'مرفوض',
+            self::NotUploaded => $ar ? 'لم يُرفع' : 'Not uploaded',
+            self::PendingReview => $ar ? 'بانتظار المراجعة' : 'Pending review',
+            self::Approved => $ar ? 'مقبول' : 'Approved',
+            self::Rejected => $ar ? 'مرفوض' : 'Rejected',
         };
     }
 }

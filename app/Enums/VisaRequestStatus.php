@@ -14,14 +14,16 @@ enum VisaRequestStatus: string
 
     public function label(): string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($this) {
-            self::New => 'جديد',
-            self::Incomplete => 'مستندات ناقصة',
-            self::ReadyForSubmission => 'جاهز للتقديم',
-            self::Submitted => 'تم التقديم',
-            self::Approved => 'مقبول',
-            self::Rejected => 'مرفوض',
-            self::Cancelled => 'ملغي',
+            self::New => $ar ? 'جديد' : 'New',
+            self::Incomplete => $ar ? 'مستندات ناقصة' : 'Incomplete documents',
+            self::ReadyForSubmission => $ar ? 'جاهز للتقديم' : 'Ready for submission',
+            self::Submitted => $ar ? 'تم التقديم' : 'Submitted',
+            self::Approved => $ar ? 'مقبول' : 'Approved',
+            self::Rejected => $ar ? 'مرفوض' : 'Rejected',
+            self::Cancelled => $ar ? 'ملغي' : 'Cancelled',
         };
     }
 

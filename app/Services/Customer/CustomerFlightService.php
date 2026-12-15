@@ -30,7 +30,7 @@ class CustomerFlightService
     public function myBookings(Customer $customer, array $filters): LengthAwarePaginator
     {
         return $customer->flightBookings()
-            ->with(['partner:id,name,city'])
+            ->with(['partner:id,name,name_ar,name_en,city,city_ar,city_en'])
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['q'] ?? null, function ($q, $s) {
                 $q->where(function ($sub) use ($s) {
@@ -49,7 +49,7 @@ class CustomerFlightService
     public function showBooking(Customer $customer, int $id): FlightBooking
     {
         $booking = $customer->flightBookings()
-            ->with(['partner:id,name,city'])
+            ->with(['partner:id,name,name_ar,name_en,city,city_ar,city_en'])
             ->find($id);
 
         if (! $booking) {
@@ -78,7 +78,7 @@ class CustomerFlightService
             'status' => FlightBookingStatus::Cancelled->value,
         ]);
 
-        return $booking->fresh(['partner:id,name']);
+        return $booking->fresh(['partner:id,name,name_ar,name_en']);
     }
 
     // ===== Helpers =====

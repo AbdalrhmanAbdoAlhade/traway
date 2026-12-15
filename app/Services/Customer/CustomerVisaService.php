@@ -83,10 +83,10 @@ class CustomerVisaService
         $type = VisaType::query()
             ->where('is_active', true)
             ->with([
-                'country:id,code,name,region,image_path',
+                'country:id,code,name,name_ar,name_en,region,image_path',
                 'offerings' => fn ($q) => $q
                     ->where('is_active', true)
-                    ->with(['partner:id,name,city', 'documents'])
+                    ->with(['partner:id,name,name_ar,name_en,city,city_ar,city_en', 'documents'])
                     ->orderBy('price'),
             ])
             ->find($id);
@@ -188,16 +188,16 @@ class CustomerVisaService
         }
 
         // نوع المستند = كود المستند (مثل passport)، ونقبل الاسم كـ fallback
-        $requiredDoc = $this->requiredDocumentsFor($request)
-            ->first(fn ($d) => $d->code === $type || $d->name === $type);
+       $requiredDoc = $this->requiredDocumentsFor($request)
+    ->first(fn ($d) => $this->documentMatchesType($d, $type));
 
-        if (! $requiredDoc) {
-            throw ValidationException::withMessages([
-                'type' => [__('messages.invalid_document_type')],
-            ]);
-        }
+if (! $requiredDoc) {
+    throw ValidationException::withMessages([
+        'type' => [__('messages.invalid_document_type')],
+    ]);
+}
 
-        $key = $this->documentKey($requiredDoc);
+$key = $this->documentKey($requiredDoc);
 
         // تحديد محتوى الملف + الاسم + الحجم + ربط بمستند العميل (إن وُجد)
         $linkedCustomerDocId = null;
@@ -235,7 +235,9 @@ class CustomerVisaService
         Storage::disk('public')->put($path, $fileContent);
 
         // لو فيه مستند سابق من نفس النوع، احذفه
-        $existing = $request->documents()->where('type', $key)->first();
+        $existing = $request->documents()
+    ->whereIn('type', $this->documentAliases($requiredDoc))
+    ->first();
         if ($existing) {
             if ($existing->file_path && Storage::disk('public')->exists($existing->file_path)) {
                 Storage::disk('public')->delete($existing->file_path);
@@ -292,14 +294,16 @@ class CustomerVisaService
             ]);
         }
 
-        $requiredDocs = $this->requiredDocumentsFor($request)
-            ->where('is_required', true)
-            ->map(fn ($d) => $this->documentKey($d))
-            ->values()
-            ->all();
+  $requiredDocs = $this->requiredDocumentsFor($request)
+    ->where('is_required', true);
 
-        $uploadedTypes = $request->documents()->pluck('type')->all();
-        $missing = array_diff($requiredDocs, $uploadedTypes);
+$uploadedTypes = $request->documents()->pluck('type')->all();
+
+$missing = $requiredDocs
+    ->filter(fn ($d) => ! $this->documentIsUploaded($d, $uploadedTypes))
+    ->map(fn ($d) => $this->documentKey($d))
+    ->values()
+    ->all();
 
         if (! empty($missing)) {
             throw ValidationException::withMessages([
@@ -312,7 +316,7 @@ class CustomerVisaService
             'submitted_at' => now(),
         ]);
 
-        return $request->fresh(['type:id,name,price', 'documents']);
+        return $request->fresh(['type:id,name,name_ar,name_en,price', 'documents']);
     }
 
     /**
@@ -341,7 +345,7 @@ class CustomerVisaService
                 'status' => VisaRequestStatus::Cancelled->value,
             ]);
 
-            return $request->fresh(['type:id,name,price', 'documents']);
+            return $request->fresh(['type:id,name,name_ar,name_en,price', 'documents']);
         });
     }
 
@@ -350,9 +354,9 @@ class CustomerVisaService
     {
         return $customer->visaRequests()
             ->with([
-                'type:id,name,price,stay_days',
-                'type.country:id,code,name',
-                'partner:id,name,city',
+                'type:id,name,name_ar,name_en,price,stay_days',
+                'type.country:id,code,name,name_ar,name_en',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
             ])
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
             ->when($filters['country'] ?? null, fn ($q, $c) => $q->where('country_code', $c))
@@ -366,10 +370,10 @@ class CustomerVisaService
     {
         $request = $customer->visaRequests()
             ->with([
-                'type:id,name,price,stay_days,processing_days_min,processing_days_max,entries',
-                'type.country:id,code,name',
+                'type:id,name,name_ar,name_en,price,stay_days,processing_days_min,processing_days_max,entries',
+                'type.country:id,code,name,name_ar,name_en',
                 'documents',
-                'partner:id,name,city',
+                'partner:id,name,name_ar,name_en,city,city_ar,city_en',
             ])
             ->find($id);
 
@@ -401,18 +405,60 @@ class CustomerVisaService
             ->get();
     }
 
-    /** المعرّف الذي يرسله الفرونت في حقل type: الكود، وللقديم الاسم */
-    private function documentKey(VisaTypeDocument|VisaOfferingDocument $d): string
-    {
-        return $d->code ?: $d->name;
-    }
+    /**
+ * مفتاح ثابت للمستند لا يتأثر بلغة التطبيق.
+ */
+private function documentKey(VisaTypeDocument|VisaOfferingDocument $d): string
+{
+    return $d->code
+        ?: $d->getRawOriginal('name_ar')
+        ?: $d->getRawOriginal('name');
+}
 
+/**
+ * جميع القيم المقبولة للمستند، بما فيها أسماء البيانات القديمة.
+ */
+private function documentAliases(
+    VisaTypeDocument|VisaOfferingDocument $d
+): array {
+    return array_values(array_unique(array_filter([
+        $d->code,
+        $d->getRawOriginal('name'),
+        $d->getRawOriginal('name_ar'),
+        $d->getRawOriginal('name_en'),
+    ], fn ($value) => is_string($value) && $value !== '')));
+}
+
+/**
+ * مطابقة قيمة type القادمة من التطبيق.
+ */
+private function documentMatchesType(
+    VisaTypeDocument|VisaOfferingDocument $d,
+    string $type
+): bool {
+    return in_array($type, $this->documentAliases($d), true);
+}
+
+/**
+ * التأكد من أن المستند مرفوع سواء بالمفتاح الجديد أو بالاسم القديم.
+ */
+private function documentIsUploaded(
+    VisaTypeDocument|VisaOfferingDocument $d,
+    array $uploadedTypes
+): bool {
+    return count(array_intersect(
+        $this->documentAliases($d),
+        $uploadedTypes
+    )) > 0;
+}
     private function regionLabel(?string $region): ?string
     {
+        $ar = app()->getLocale() === 'ar';
+
         return match ($region) {
-            'gulf'     => 'الخليج',
-            'schengen' => 'شنغن',
-            'asia'     => 'آسيا',
+            'gulf'     => $ar ? 'الخليج' : 'Gulf',
+            'schengen' => $ar ? 'شنغن' : 'Schengen',
+            'asia'     => $ar ? 'آسيا' : 'Asia',
             default    => null,
         };
     }
@@ -427,7 +473,10 @@ class CustomerVisaService
             'price_from'           => $t->min_price !== null ? (float) $t->min_price : null,
             'stay_days'            => $t->stay_days ? (int) $t->stay_days : null,
             'validity_days'        => $t->stay_days ? (int) $t->stay_days : null,
-            'validity_label'       => $t->stay_days ? $t->stay_days . ' يوم' : null,
+            'validity_label'       => $t->stay_days
+                ? ($t->stay_days . ' ' . (app()->getLocale() === 'ar' ? 'يوم' : 'days'))
+                : null,
+            'name_i18n'            => $t->bilingualRaw('name'),
             'processing_days_min'  => $t->processing_days_min ? (int) $t->processing_days_min : null,
             'processing_days_max'  => $t->processing_days_max ? (int) $t->processing_days_max : null,
             'entries'              => $t->entries,
@@ -468,6 +517,7 @@ class CustomerVisaService
                 'id'          => $d->id,
                 'code'        => $this->documentKey($d),
                 'name'        => $d->name,
+                'name_i18n'   => $d->bilingualRaw('name'),
                 'format'      => $d->format,
                 'is_required' => (bool) $d->is_required,
                 'sort_order'  => (int) $d->sort_order,
@@ -494,51 +544,81 @@ class CustomerVisaService
         ];
     }
 
-    public function formatRequestDetail(VisaRequest $r): array
-    {
-        $requiredDocs = $this->requiredDocumentsFor($r);
-        $required = $requiredDocs->map(fn ($d) => $this->documentKey($d))->all();
-        $uploaded = $r->documents->pluck('type')->all();
+   
+public function formatRequestDetail(VisaRequest $r): array
+{
+    $requiredDocs = $this->requiredDocumentsFor($r);
 
-        return array_merge($this->formatRequestListItem($r), [
-            'client_name'           => $r->client_name,
-            'client_phone'          => $r->client_phone,
-            'validity_days'         => $r->validity_days ? (int) $r->validity_days : null,
-            'commission_amount'     => (float) $r->commission_amount,
-            'partner'               => $r->partner ? [
-                'id'    => $r->partner->id,
-                'name'  => $r->partner->name,
-                'city'  => $r->partner->city,
-                'phone' => null,
-            ] : null,
-            'required_documents'    => $requiredDocs->map(fn ($d) => [
-                'code'        => $this->documentKey($d),
-                'name'        => $d->name,
-                'is_required' => (bool) $d->is_required,
-                'uploaded'    => in_array($this->documentKey($d), $uploaded),
-            ])->values()->all(),
-            'documents'             => $r->relationLoaded('documents')
-                ? $r->documents->map(fn (VisaDocument $d) => [
-                    'id'                    => $d->id,
-                    'type'                  => $d->type,
-                    'label'                 => $d->label(),
-                    'customer_document_id'  => $d->customer_document_id,
-                    'file_url'              => $d->file_path ? \App\Support\MediaUrl::public($d->file_path) : null,
-                    'original_name'         => $d->original_name,
-                    'size_bytes'            => (int) $d->size_bytes,
-                    'is_optional'           => (bool) $d->is_optional,
-                    'status'                => $d->status->value,
-                    'status_label'          => $d->status->label(),
-                    'rejection_reason'      => $d->rejection_reason,
-                    'reviewed_at'           => $d->reviewed_at?->toIso8601String(),
-                ])->values()->all()
-                : [],
-            'progress'              => [
-                'uploaded'  => count($uploaded),
-                'required'  => count($required),
-                'percent'   => count($required) > 0 ? (int) round(count(array_intersect($uploaded, $required)) / count($required) * 100) : 0,
-                'missing'   => array_values(array_diff($required, $uploaded)),
-            ],
-        ]);
-    }
+    // المستندات الإلزامية فقط لحساب التقدم والنواقص
+    $requiredOnly = $requiredDocs
+        ->filter(fn ($d) => (bool) $d->is_required)
+        ->values();
+
+    $uploaded = $r->documents->pluck('type')->all();
+
+    $uploadedRequiredCount = $requiredOnly
+        ->filter(fn ($d) => $this->documentIsUploaded($d, $uploaded))
+        ->count();
+
+    $requiredCount = $requiredOnly->count();
+
+    return array_merge($this->formatRequestListItem($r), [
+        'client_name' => $r->client_name,
+        'client_phone' => $r->client_phone,
+        'validity_days' => $r->validity_days
+            ? (int) $r->validity_days
+            : null,
+        'commission_amount' => (float) $r->commission_amount,
+
+        'partner' => $r->partner ? [
+            'id' => $r->partner->id,
+            'name' => $r->partner->name,
+            'city' => $r->partner->city,
+            'phone' => null,
+        ] : null,
+
+        'required_documents' => $requiredDocs->map(fn ($d) => [
+            'code' => $this->documentKey($d),
+            'name' => $d->name,
+            'name_i18n' => $d->bilingualRaw('name'),
+            'is_required' => (bool) $d->is_required,
+            'uploaded' => $this->documentIsUploaded($d, $uploaded),
+        ])->values()->all(),
+
+        'documents' => $r->relationLoaded('documents')
+            ? $r->documents->map(fn (VisaDocument $d) => [
+                'id' => $d->id,
+                'type' => $d->type,
+                'label' => $d->label(),
+                'customer_document_id' => $d->customer_document_id,
+                'file_url' => $d->file_path
+                    ? \App\Support\MediaUrl::public($d->file_path)
+                    : null,
+                'original_name' => $d->original_name,
+                'size_bytes' => (int) $d->size_bytes,
+                'is_optional' => (bool) $d->is_optional,
+                'status' => $d->status->value,
+                'status_label' => $d->status->label(),
+                'rejection_reason' => $d->rejection_reason,
+                'reviewed_at' => $d->reviewed_at?->toIso8601String(),
+            ])->values()->all()
+            : [],
+
+        'progress' => [
+            'uploaded' => $uploadedRequiredCount,
+            'required' => $requiredCount,
+            'percent' => $requiredCount > 0
+                ? (int) round(
+                    $uploadedRequiredCount / $requiredCount * 100
+                )
+                : 0,
+            'missing' => $requiredOnly
+                ->filter(fn ($d) => ! $this->documentIsUploaded($d, $uploaded))
+                ->map(fn ($d) => $this->documentKey($d))
+                ->values()
+                ->all(),
+        ],
+    ]);
+}
+
 }

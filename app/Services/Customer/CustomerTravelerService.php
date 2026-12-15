@@ -57,6 +57,8 @@ class CustomerTravelerService
             $customer->travelers()->update(['is_primary' => false]);
         }
 
+        $data = $this->prepareBilingual($data, true);
+
         /** @var CustomerTraveler $traveler */
         $traveler = $customer->travelers()->create($data);
 
@@ -80,7 +82,7 @@ class CustomerTravelerService
                 ->update(['is_primary' => false]);
         }
 
-        $traveler->fill($data)->save();
+        $traveler->fill($this->prepareBilingual($data, false))->save();
 
         return $traveler->fresh();
     }
@@ -127,6 +129,26 @@ class CustomerTravelerService
 
     // ===== Helpers =====
 
+    /**
+     * مزامنة الحقل القديم full_name مع الاسم المترجم عند الإنشاء فقط.
+     * عند الإنشاء: full_name وحده يصبح الاسم العربي (العمود القديم كان عربيًا).
+     * عند التحديث: لا نلمس full_name ولا نكتب فوق name_ar أو name_en.
+     */
+    private function prepareBilingual(array $data, bool $isCreate): array
+    {
+        if (! $isCreate) {
+            return $data;
+        }
+
+        if (empty($data['full_name'])) {
+            $data['full_name'] = $data['name_ar'] ?? $data['name_en'] ?? null;
+        } elseif (empty($data['name_ar']) && empty($data['name_en'])) {
+            $data['name_ar'] = $data['full_name'];
+        }
+
+        return $data;
+    }
+
     private function guardUnique(Customer $customer, string $idType, string $idNumber, ?int $excludeId): void
     {
         $exists = $customer->travelers()
@@ -149,6 +171,7 @@ class CustomerTravelerService
             'full_name'                => $t->full_name,
             'name_ar'                  => $t->name_ar,
             'name_en'                  => $t->name_en,
+            'name_i18n'                => $t->bilingualRaw('name'),
             'display_name'             => $t->displayName(),
             'id_type'                  => $t->id_type->value,
             'id_type_label'            => $t->id_type->label(),

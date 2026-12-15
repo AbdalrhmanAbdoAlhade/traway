@@ -44,7 +44,7 @@ class AdminBookingService
 
         $collect(
             ServiceType::Flight,
-            FlightBooking::query()->with('partner:id,name')
+            FlightBooking::query()->with('partner:id,name,name_ar,name_en')
                 ->when($q, fn ($w, $s) => $search($w, ['client_name', 'pnr'], $s)),
             fn ($b) => [
                 'service' => 'flight', 'id' => $b->id, 'reference' => $b->pnr,
@@ -58,7 +58,7 @@ class AdminBookingService
 
         $collect(
             ServiceType::Hotel,
-            HotelBooking::query()->with(['partner:id,name', 'roomType:id,name'])
+            HotelBooking::query()->with(['partner:id,name,name_ar,name_en', 'roomType:id,name,name_ar,name_en'])
                 ->when($q, fn ($w, $s) => $search($w, ['guest_name', 'reference'], $s)),
             fn ($b) => [
                 'service' => 'hotel', 'id' => $b->id, 'reference' => $b->reference,
@@ -73,7 +73,7 @@ class AdminBookingService
 
         $collect(
             ServiceType::Trip,
-            Booking::query()->with(['partner:id,name', 'trip:id,name'])
+            Booking::query()->with(['partner:id,name,name_ar,name_en', 'trip:id,name,name_ar,name_en'])
                 ->when($q, fn ($w, $s) => $search($w, ['client_name', 'reference'], $s)),
             fn ($b) => [
                 'service' => 'trip', 'id' => $b->id, 'reference' => $b->reference,
@@ -87,7 +87,7 @@ class AdminBookingService
 
         $collect(
             ServiceType::Visa,
-            VisaRequest::query()->with(['type:id,name', 'partner:id,name'])
+            VisaRequest::query()->with(['type:id,name,name_ar,name_en', 'partner:id,name,name_ar,name_en'])
                 ->when($q, fn ($w, $s) => $search($w, ['client_name', 'reference'], $s)),
             fn ($b) => [
                 'service' => 'visa', 'id' => $b->id, 'reference' => $b->reference,
