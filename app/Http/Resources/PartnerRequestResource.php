@@ -9,6 +9,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class PartnerRequestResource extends JsonResource
 {
+    use LocalizesResource;
+
     public function toArray(Request $request): array
     {
         return [
@@ -31,6 +33,7 @@ class PartnerRequestResource extends JsonResource
             'partner' => $this->whenLoaded('partner', fn () => $this->partner ? [
                 'id' => $this->partner->id,
                 'name' => $this->partner->name,
+                'name_i18n' => $this->whenAdmin($this->partner->bilingualRaw('name')),
                 'cover_image' => MediaUrl::public($this->partner->cover_image_path),
             ] : null),
 

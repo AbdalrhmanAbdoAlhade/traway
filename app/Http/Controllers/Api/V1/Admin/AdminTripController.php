@@ -24,7 +24,7 @@ class AdminTripController extends Controller
 
         $trips = Trip::query()
             ->with([
-                'partner:id,name',
+                'partner:id,name,name_ar,name_en',
                 'images' => fn ($q) => $q->orderByDesc('is_cover')->orderBy('sort_order')->limit(1),
             ])
             ->withCount('departures')
@@ -32,8 +32,10 @@ class AdminTripController extends Controller
             ->when($filters['partner_id'] ?? null, fn ($q, $p) => $q->where('partner_id', $p))
             ->when($filters['q'] ?? null, function ($q, $s) {
                 $q->where(function ($w) use ($s) {
-                    $w->where('name', 'like', "%{$s}%")
-                        ->orWhere('destination', 'like', "%{$s}%");
+                    $w->where('name_ar', 'like', "%{$s}%")
+                        ->orWhere('name_en', 'like', "%{$s}%")
+                        ->orWhere('destination_ar', 'like', "%{$s}%")
+                        ->orWhere('destination_en', 'like', "%{$s}%");
                 });
             })
             ->orderByRaw("status = ? desc", [TripStatus::PendingReview->value])
@@ -50,7 +52,7 @@ class AdminTripController extends Controller
     /** تفاصيل رحلة كاملة قبل الموافقة */
     public function show(Trip $trip): JsonResponse
     {
-        $trip->load(['partner:id,name,city', 'images', 'departures', 'itineraries']);
+        $trip->load(['partner:id,name,name_ar,name_en,city,city_ar,city_en', 'images', 'departures', 'itineraries']);
 
         return response()->json(['data' => $this->formatDetail($trip)]);
     }

@@ -63,7 +63,7 @@ trait LocalizesResource
     protected function whenAdmin(mixed $value): mixed
     {
         if (! $this->isAdminRequest()) {
-            return $this->when(false);
+            return new \Illuminate\Http\Resources\MissingValue();
         }
 
         return $value;

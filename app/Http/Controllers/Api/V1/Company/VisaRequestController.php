@@ -16,12 +16,17 @@ class VisaRequestController extends Controller
     {
     }
 
-    public function index(Request $request): JsonResponse
-    {
-        return VisaRequestResource::collection(
-            $this->visaService->list($request->user(), $request->only(['status', 'country', 'q', 'per_page']))
-        )->additional(['supported_countries' => VisaRequest::SUPPORTED_COUNTRIES])->response();
-    }
+ public function index(Request $request): JsonResponse
+{
+    return VisaRequestResource::collection(
+        $this->visaService->list(
+            $request->user(),
+            $request->only(['status', 'country', 'q', 'per_page'])
+        )
+    )->additional([
+        'supported_countries' => VisaRequest::supportedCountriesLocalized(),
+    ])->response();
+}
 
     public function store(StoreVisaRequestRequest $request): JsonResponse
     {

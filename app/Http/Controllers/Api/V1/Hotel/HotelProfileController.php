@@ -9,16 +9,19 @@ use App\Services\HotelProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+
 class HotelProfileController extends Controller
 {
     public function __construct(private readonly HotelProfileService $profileService)
     {
     }
 
-    public function show(Request $request): JsonResponse
-    {
-        return new HotelProfileResource($this->profileService->for($request->user())->load('images'));
-    }
+   public function show(Request $request): HotelProfileResource
+{
+    return new HotelProfileResource(
+        $this->profileService->for($request->user())->load('images')
+    );
+}
 
     public function update(UpdateHotelProfileRequest $request): JsonResponse
     {

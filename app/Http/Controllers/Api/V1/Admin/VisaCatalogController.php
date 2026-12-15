@@ -28,7 +28,9 @@ class VisaCatalogController extends Controller
     {
         $data = $request->validate([
             'code' => ['required', 'string', 'size:2', 'unique:visa_countries,code'],
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required_without_all:name_ar,name_en', 'nullable', 'string', 'max:100'],
+            'name_ar' => ['required_without_all:name,name_en', 'nullable', 'string', 'max:100'],
+            'name_en' => ['nullable', 'string', 'max:100'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'responsible_partner_id' => ['nullable', 'exists:partners,id'],
         ]);
@@ -37,6 +39,7 @@ class VisaCatalogController extends Controller
             $data['image_path'] = $request->file('image')->store('visa-countries', 'public');
         }
         unset($data['image']);
+        $data = VisaCountry::normalizeBilingualData($data);
 
         return response()->json([
             'message' => __('messages.country_added'),
@@ -47,7 +50,9 @@ class VisaCatalogController extends Controller
     public function updateCountry(Request $request, VisaCountry $country): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['sometimes', 'string', 'max:100'],
+            'name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'name_ar' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'name_en' => ['sometimes', 'nullable', 'string', 'max:100'],
             'code' => ['sometimes', 'nullable', 'in:gulf,schengen,asia'],
             'is_active' => ['sometimes', 'boolean'],
             'image' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -57,6 +62,7 @@ class VisaCatalogController extends Controller
         $image = $request->file('image');
         $removeImage = (bool) ($data['remove_image'] ?? false);
         unset($data['image'], $data['remove_image']);
+        $data = VisaCountry::normalizeBilingualData($data);
 
         return response()->json([
             'message' => 'تم تحديث الدولة بنجاح.',
@@ -102,11 +108,18 @@ class VisaCatalogController extends Controller
 
     public function updateType(Request $request, VisaType $type): JsonResponse
     {
-        return response()->json(['message' => __('messages.visa_type_updated'), 'data' => $this->catalog->updateType($type, $request->validate([
-            'name' => ['sometimes', 'string', 'max:100'],
+        $data = $request->validate([
+            'name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'name_ar' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'name_en' => ['sometimes', 'nullable', 'string', 'max:100'],
             'price' => ['sometimes', 'numeric', 'min:1'],
             'is_active' => ['sometimes', 'boolean'],
-        ]))]);
+        ]);
+
+        return response()->json([
+            'message' => __('messages.visa_type_updated'),
+            'data' => $this->catalog->updateType($type, VisaType::normalizeBilingualData($data)),
+        ]);
     }
 
     /**
@@ -145,10 +158,14 @@ class VisaCatalogController extends Controller
     public function storeDocument(Request $request, VisaType $type): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required_without_all:name_ar,name_en', 'nullable', 'string', 'max:100'],
+            'name_ar' => ['required_without_all:name,name_en', 'nullable', 'string', 'max:100'],
+            'name_en' => ['nullable', 'string', 'max:100'],
             'format' => ['required', 'in:PDF,JPG,PDF / JPG'],
             'is_required' => ['sometimes', 'boolean'],
         ]);
+
+        $data = VisaTypeDocument::normalizeBilingualData($data);
 
         return response()->json(['message' => __('messages.document_added'), 'data' => $this->catalog->addDocument($type, $data)], 201);
     }

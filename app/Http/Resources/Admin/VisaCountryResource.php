@@ -14,6 +14,7 @@ class VisaCountryResource extends JsonResource
             'id' => $this->id,
             'code' => $this->code,
             'name' => $this->name,
+            'name_i18n' => $this->bilingualRaw('name'),
             'image' => $this->image_path
                 ? MediaUrl::public($this->image_path)
                 : null,

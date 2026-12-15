@@ -8,17 +8,23 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class VisaRequestResource extends JsonResource
 {
+    use LocalizesResource;
+
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'reference' => $this->reference,
             'client_name' => $this->client_name,
-            'country' => ['code' => $this->country_code, 'label' => VisaRequest::SUPPORTED_COUNTRIES[$this->country_code] ?? $this->country_code],
+            'country' => [
+    'code' => $this->country_code,
+    'label' => VisaRequest::supportedCountryLabel($this->country_code),
+],
             'visa_type' => ['value' => $this->visa_type->value, 'label' => $this->visa_type->label()],
             'catalog_type' => $this->whenLoaded('type', fn () => $this->type ? [
                 'id' => $this->type->id,
                 'name' => $this->type->name,
+                'name_i18n' => $this->whenAdmin($this->type->bilingualRaw('name')),
             ] : null),
             'visa_offering_id' => $this->visa_offering_id,
             'amount' => $this->amount !== null ? (float) $this->amount : null,

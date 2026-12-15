@@ -31,7 +31,7 @@ class CompanyVisaOfferingController extends Controller
         $this->ensureOwned($request, $offering);
 
         return response()->json([
-            'data' => $this->service->format($offering->load(['type.country:id,code,name', 'documents'])),
+            'data' => $this->service->format($offering->load(['type.country:id,code,name,name_ar,name_en', 'documents'])),
         ]);
     }
 

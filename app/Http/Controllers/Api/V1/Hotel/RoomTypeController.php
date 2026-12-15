@@ -23,19 +23,9 @@ class RoomTypeController extends Controller
         )->response();
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(StoreRoomTypeRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'bed_type' => ['nullable', 'string', 'max:100'],
-            'area_sqm' => ['nullable', 'integer', 'min:5', 'max:2000'],
-            'max_adults' => ['required', 'integer', 'min:1', 'max:10'],
-            'max_children' => ['nullable', 'integer', 'min:0', 'max:10'],
-            'total_rooms' => ['required', 'integer', 'min:1', 'max:500'],
-            'base_price' => ['required', 'numeric', 'min:1'],
-            'breakfast_included' => ['sometimes', 'boolean'],
-            'image' => ['nullable', 'image', 'max:4096'],
-        ]);
+        $data = \App\Models\RoomType::normalizeBilingualData($request->validated());
 
         $roomType = $this->roomTypeService->create($request->user(), $data, $request->file('image'));
 
@@ -52,8 +42,12 @@ class RoomTypeController extends Controller
     public function update(Request $request, RoomType $roomType): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['sometimes', 'string', 'max:100'],
+            'name' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'name_ar' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'name_en' => ['sometimes', 'nullable', 'string', 'max:100'],
             'bed_type' => ['nullable', 'string', 'max:100'],
+            'bed_type_ar' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'bed_type_en' => ['sometimes', 'nullable', 'string', 'max:100'],
             'area_sqm' => ['nullable', 'integer', 'min:5', 'max:2000'],
             'max_adults' => ['sometimes', 'integer', 'min:1', 'max:10'],
             'max_children' => ['nullable', 'integer', 'min:0', 'max:10'],
@@ -62,6 +56,8 @@ class RoomTypeController extends Controller
             'breakfast_included' => ['sometimes', 'boolean'],
             'image' => ['nullable', 'image', 'max:4096'],
         ]);
+
+        $data = \App\Models\RoomType::normalizeBilingualData($data);
 
         return response()->json([
             'message' => __('messages.room_type_updated'),
