@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CompanyProfile extends Model
 {
+    use HasTranslatableColumns;
+
     protected $fillable = [
         'partner_id', 'logo_path', 'license_number', 'phone', 'email',
-        'address', 'about_ar', 'about_en', 'bank_name', 'account_name', 'iban', 'currency',
+        'address', 'about', 'about_ar', 'about_en', 'bank_name', 'account_name', 'iban', 'currency',
     ];
 
     protected array $bilingualMaps = [

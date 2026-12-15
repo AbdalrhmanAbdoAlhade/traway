@@ -16,9 +16,9 @@ class Partner extends Model
 
    protected $fillable = [
     'type',
-    'name_ar', 'name_en',
+    'name', 'name_ar', 'name_en',
     'cover_image_path',
-    'city_ar', 'city_en',
+    'city', 'city_ar', 'city_en',
     'status',
     'commission_rate',
 ];

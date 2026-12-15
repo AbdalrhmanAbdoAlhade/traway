@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class HotelProfile extends Model
 {
+    use HasTranslatableColumns;
+
     /** المرافق — نفس الشيبات في شاشة ملف الفندق */
     public const AMENITIES = [
         'free_wifi' => 'واي فاي مجاني',
@@ -34,9 +36,9 @@ class HotelProfile extends Model
     ];
 
     protected $fillable = [
-        'partner_id', 'name_ar', 'name_en', 'star_rating', 'city_ar', 'city_en', 'address_ar', 'address_en',
+        'partner_id', 'name', 'name_ar', 'name_en', 'star_rating', 'city', 'city_ar', 'city_en', 'address', 'address_ar', 'address_en',
         'latitude', 'longitude', 'check_in_time', 'check_out_time',
-        'reception_phone', 'description_ar', 'description_en', 'cancellation_policy_ar', 'cancellation_policy_en',
+        'reception_phone', 'description', 'description_ar', 'description_en', 'cancellation_policy', 'cancellation_policy_ar', 'cancellation_policy_en',
         'amenities', 'is_published', 'published_at',
     ];
 
@@ -81,8 +83,12 @@ class HotelProfile extends Model
 
     public function amenityLabels(): array
     {
+        $isAr = app()->getLocale() === 'ar';
+
         return collect($this->amenities ?? [])
-            ->map(fn ($key) => self::AMENITIES[$key] ?? $key)
+            ->map(fn ($key) => $isAr
+                ? (self::AMENITIES[$key] ?? $key)
+                : ucwords(str_replace('_', ' ', $key)))
             ->all();
     }
 

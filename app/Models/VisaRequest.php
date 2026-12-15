@@ -105,7 +105,34 @@ public function offering(): BelongsTo
             'total' => $total,
         ];
     }
+public static function supportedCountryLabel(?string $code): string
+{
+    $countries = [
+        'AE' => ['ar' => 'الإمارات', 'en' => 'United Arab Emirates'],
+        'TR' => ['ar' => 'تركيا', 'en' => 'Türkiye'],
+        'GE' => ['ar' => 'جورجيا', 'en' => 'Georgia'],
+        'AZ' => ['ar' => 'أذربيجان', 'en' => 'Azerbaijan'],
+    ];
 
+    if (! $code || ! isset($countries[$code])) {
+        return $code ?? '';
+    }
+
+    $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+
+    return $countries[$code][$locale];
+}
+
+public static function supportedCountriesLocalized(): array
+{
+    $countries = [];
+
+    foreach (array_keys(self::SUPPORTED_COUNTRIES) as $code) {
+        $countries[$code] = self::supportedCountryLabel($code);
+    }
+
+    return $countries;
+}
     public static function generateReference(): string
     {
         do {

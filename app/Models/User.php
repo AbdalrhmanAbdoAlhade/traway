@@ -90,32 +90,46 @@ class User extends Authenticatable
     return $this->belongsTo(EmployeeRole::class);
 }
 
-       public function effectivePermissions(): array
+ public function effectivePermissions(): array
 {
-    // الأدمن يحصل على جميع صلاحيات لوحة تحكم الإدارة
+    // الأدمن يحصل على جميع صلاحيات المنصة.
     if ($this->isAdmin()) {
         return array_fill_keys(
-            array_keys(Permissions::ADMIN_MODULES),
+            array_keys(Permissions::MODULES),
             Permissions::ACTIONS
         );
     }
 
-    // صلاحيات المستخدم المباشرة لها الأولوية
-    if ($this->permissions) {
+    // صلاحيات المستخدم المباشرة، إن وُجدت.
+    if (is_array($this->permissions) && $this->permissions !== []) {
         return $this->permissions;
     }
 
-    // وإلا يرث صلاحيات الدور
+    // صاحب الشركة أو الفندق يحصل على صلاحيات الموديولات
+    // المناسبة لنوع الشريك المرتبط بحسابه.
+    if ($this->isOwner() && $this->partner) {
+        return array_fill_keys(
+            array_keys(Permissions::modulesForUser($this)),
+            Permissions::ACTIONS
+        );
+    }
+
+    // الموظف يرث صلاحيات الدور المسند إليه.
     return $this->employeeRole?->permissions ?? [];
 }
 
-    public function hasPermission(string $module, string $action = 'view'): bool
-    {
-        if ($this->isAdmin() || $this->isOwner()) {
-            return true;
-        }
-
-        return in_array($action, $this->effectivePermissions()[$module] ?? [], true);
+public function hasPermission(string $module, string $action = 'view'): bool
+{
+    // الأدمن فقط يتجاوز فحص الصلاحيات.
+    if ($this->isAdmin()) {
+        return true;
     }
+
+    return in_array(
+        $action,
+        $this->effectivePermissions()[$module] ?? [],
+        true
+    );
+}
 
 }

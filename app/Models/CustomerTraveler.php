@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CustomerGender;
 use App\Enums\TravelerIdType;
 use App\Enums\TravelerRelationship;
+use App\Support\HasTranslatableColumns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class CustomerTraveler extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes, HasTranslatableColumns;
 
     protected $fillable = [
         'customer_id',
@@ -27,6 +28,10 @@ class CustomerTraveler extends Model
         'passport_issue_date', 'passport_expiry_date',
         'phone', 'email', 'photo_path', 'notes',
         'is_primary',
+    ];
+
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
     ];
 
     protected function casts(): array
@@ -62,9 +67,9 @@ class CustomerTraveler extends Model
         return $this->passport_expiry_date?->isPast() ?? false;
     }
 
-    /** اسم العرض المختار: عربي > إنجليزي > full_name */
+    /** اسم العرض: اللغة الحالية مع fallback ثم full_name */
     public function displayName(): string
     {
-        return $this->name_ar ?: ($this->name_en ?: $this->full_name);
+        return $this->localized('name') ?: $this->full_name;
     }
 }

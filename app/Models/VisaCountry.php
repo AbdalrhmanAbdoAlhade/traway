@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VisaCountry extends Model
 {
+    use HasTranslatableColumns;
+
     protected $fillable = [
         'code',
-        'name_ar', 'name_en',
+        'name', 'name_ar', 'name_en',
         'region',
         'is_active',
         'responsible_partner_id',

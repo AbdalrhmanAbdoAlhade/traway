@@ -38,21 +38,75 @@ class VisaDocument extends Model
         return $this->belongsTo(User::class, 'reviewed_by');
     }
   
+
 public function label(): string
 {
-    $offeringId = $this->request?->visa_offering_id;
+    $request = $this->request;
+    $locale = app()->getLocale();
 
-    if ($offeringId) {
-        $name = VisaOfferingDocument::query()
-            ->where('visa_offering_id', $offeringId)
-            ->where(fn ($q) => $q->where('code', $this->type)->orWhere('name', $this->type))
-            ->value('name');
+    $document = null;
 
-        if ($name) {
-            return $name;
+    $matchesDocument = function ($query) {
+        $query->where('code', $this->type)
+            ->orWhere('name', $this->type)
+            ->orWhere('name_ar', $this->type)
+            ->orWhere('name_en', $this->type);
+    };
+
+    // مستندات عروض الشركات
+    if ($request?->visa_offering_id) {
+        $document = VisaOfferingDocument::query()
+            ->where('visa_offering_id', $request->visa_offering_id)
+            ->where($matchesDocument)
+            ->first();
+    }
+
+    // مستندات كتالوج أنواع التأشيرات
+    if (! $document && $request?->visa_type_id) {
+        $document = VisaTypeDocument::query()
+            ->where('visa_type_id', $request->visa_type_id)
+            ->where($matchesDocument)
+            ->first();
+    }
+
+    if ($document) {
+        $label = $document->localized('name');
+
+        if (filled($label)) {
+            return $label;
         }
     }
 
-    return VisaRequest::DOCUMENT_TYPES[$this->type]['label'] ?? $this->type;
+    // المستندات الثابتة للطلبات اليدوية
+    $fixedLabels = [
+        'passport' => [
+            'ar' => 'صورة جواز السفر',
+            'en' => 'Passport Copy',
+        ],
+        'personal_photo' => [
+            'ar' => 'صورة شخصية حديثة',
+            'en' => 'Recent Personal Photo',
+        ],
+        'bank_statement' => [
+            'ar' => 'كشف حساب بنكي',
+            'en' => 'Bank Statement',
+        ],
+        'flight' => [
+            'ar' => 'حجز طيران',
+            'en' => 'Flight Booking',
+        ],
+        'hotel' => [
+            'ar' => 'حجز الفندق',
+            'en' => 'Hotel Booking',
+        ],
+    ];
+
+    if (isset($fixedLabels[$this->type])) {
+        return $fixedLabels[$this->type][$locale]
+            ?? $fixedLabels[$this->type]['ar'];
+    }
+
+    return $this->type;
 }
+
 }

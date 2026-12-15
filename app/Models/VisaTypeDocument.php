@@ -2,12 +2,23 @@
 
 namespace App\Models;
 
+use App\Support\HasTranslatableColumns;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VisaTypeDocument extends Model
 {
-    protected $fillable = ['visa_type_id', 'name', 'code', 'format', 'is_required', 'sort_order'];
+    use HasTranslatableColumns;
+
+    protected $fillable = [
+        'visa_type_id',
+        'name', 'name_ar', 'name_en',
+        'code', 'format', 'is_required', 'sort_order',
+    ];
+
+    protected array $bilingualMaps = [
+        'name' => ['ar' => 'name_ar', 'en' => 'name_en'],
+    ];
 
     protected function casts(): array
     {

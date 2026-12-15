@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VisaType extends Model
 {
+    use HasTranslatableColumns;
+
     protected $fillable = [
-        'visa_country_id', 'name_ar', 'name_en', 'code', 'price', 'stay_days',
+        'visa_country_id', 'name', 'name_ar', 'name_en', 'code', 'price', 'stay_days',
         'processing_days_min', 'processing_days_max', 'entries', 'is_active', 'sort_order',
     ];
 
@@ -45,14 +47,23 @@ class VisaType extends Model
 
     public function summary(): string
     {
+        $isAr = app()->getLocale() === 'ar';
         $parts = [];
+
         if ($this->stay_days) {
-            $parts[] = "الإقامة: {$this->stay_days} يوم";
+            $parts[] = $isAr
+                ? "الإقامة: {$this->stay_days} يوم"
+                : "Stay: {$this->stay_days} days";
         }
         if ($this->processing_days_min) {
-            $parts[] = "المعالجة: {$this->processing_days_min}-{$this->processing_days_max} أيام عمل";
+            $parts[] = $isAr
+                ? "المعالجة: {$this->processing_days_min}-{$this->processing_days_max} أيام عمل"
+                : "Processing: {$this->processing_days_min}-{$this->processing_days_max} business days";
         }
-        $parts[] = $this->entries === 'multiple' ? 'دخول متعدد' : 'دخول واحد';
+
+        $parts[] = $this->entries === 'multiple'
+            ? ($isAr ? 'دخول متعدد' : 'Multiple entry')
+            : ($isAr ? 'دخول واحد' : 'Single entry');
 
         return implode(' · ', $parts);
     }

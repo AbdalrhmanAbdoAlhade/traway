@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class RoomType extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, HasTranslatableColumns;
 
     protected $fillable = [
-        'partner_id', 'name_ar', 'name_en', 'bed_type_ar', 'bed_type_en', 'area_sqm', 'max_adults',
+        'partner_id', 'name', 'name_ar', 'name_en', 'bed_type', 'bed_type_ar', 'bed_type_en', 'area_sqm', 'max_adults',
         'max_children', 'total_rooms', 'base_price', 'breakfast_included',
         'image_path', 'is_published',
     ];
@@ -67,9 +67,16 @@ class RoomType extends Model
     public function capacitySummary(): string
     {
         $guests = $this->max_adults + $this->max_children;
+        $isAr = app()->getLocale() === 'ar';
+
+        if ($isAr) {
+            return $this->max_children > 0
+                ? "حتى {$guests} أفراد · {$this->total_rooms} غرفة"
+                : "حتى {$this->max_adults} بالغين · {$this->total_rooms} غرفة";
+        }
 
         return $this->max_children > 0
-            ? "حتى {$guests} أفراد · {$this->total_rooms} غرفة"
-            : "حتى {$this->max_adults} بالغين · {$this->total_rooms} غرفة";
+            ? "Up to {$guests} guests · {$this->total_rooms} rooms"
+            : "Up to {$this->max_adults} adults · {$this->total_rooms} rooms";
     }
 }

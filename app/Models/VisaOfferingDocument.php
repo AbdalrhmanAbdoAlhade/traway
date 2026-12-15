@@ -13,7 +13,7 @@ class VisaOfferingDocument extends Model
 
     protected $fillable = [
         'visa_offering_id',
-        'name_ar', 'name_en',     // ← بدل 'name'
+        'name', 'name_ar', 'name_en',
         'code',
         'format',
         'is_required',
