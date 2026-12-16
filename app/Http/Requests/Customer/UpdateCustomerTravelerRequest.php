@@ -15,7 +15,7 @@ class UpdateCustomerTravelerRequest extends FormRequest
     {
         // مثل الإنشاء لكن all sometimes (للسماح بتحديث جزئي)
         return [
-            'full_name'             => ['sometimes', 'required', 'string', 'min:3', 'max:150'],
+            'full_name'             => ['sometimes', 'nullable', 'string', 'min:3', 'max:150'],
             'name_ar'               => ['sometimes', 'nullable', 'string', 'max:150'],
             'name_en'               => ['sometimes', 'nullable', 'string', 'max:150'],
             'id_type'               => ['sometimes', 'required', 'in:national_id,passport,iqama'],

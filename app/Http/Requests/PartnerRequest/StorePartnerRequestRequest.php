@@ -19,8 +19,13 @@ class StorePartnerRequestRequest extends FormRequest
 
         return [
             'type' => ['required', Rule::enum(PartnerType::class)],
-            'business_name' => ['required', 'string', 'max:150'],
-            'city' => ['required', 'string', 'max:100'],
+            // الحقول القديمة تبقى مدعومة، وممكن بدلها حقول اللغة الصريحة.
+            'business_name' => ['required_without_all:business_name_ar,business_name_en', 'nullable', 'string', 'max:150'],
+            'business_name_ar' => ['nullable', 'string', 'max:150'],
+            'business_name_en' => ['nullable', 'string', 'max:150'],
+            'city' => ['required_without_all:city_ar,city_en', 'nullable', 'string', 'max:100'],
+            'city_ar' => ['nullable', 'string', 'max:100'],
+            'city_en' => ['nullable', 'string', 'max:100'],
             'contact_name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:30'],
             'email' => [
@@ -66,7 +71,11 @@ class StorePartnerRequestRequest extends FormRequest
         return [
             'type' => __('attributes.type'),
             'business_name' => __('attributes.business_name'),
+            'business_name_ar' => __('attributes.business_name') . ' (ar)',
+            'business_name_en' => __('attributes.business_name') . ' (en)',
             'city' => __('attributes.city'),
+            'city_ar' => __('attributes.city') . ' (ar)',
+            'city_en' => __('attributes.city') . ' (en)',
             'contact_name' => __('attributes.contact_name'),
             'phone' => __('attributes.phone'),
             'email' => __('attributes.email'),

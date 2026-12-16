@@ -25,10 +25,24 @@ class RoomTypeResource extends JsonResource
             'breakfast_included' => $this->breakfast_included,
             'image' => $this->image_path,
             'is_published' => $this->is_published,
+
             'capacity_summary' => $this->capacitySummary(),
-            'price_label' => (app()->getLocale() === 'ar' ? 'من $' : 'From $')
-                . rtrim(rtrim(number_format((float) $this->base_price, 2), '0'), '.')
-                . (app()->getLocale() === 'ar' ? ' / ليلة' : ' / night'),
+            'capacity_summary_i18n' => $this->bothLocalesWhenAdmin(
+                fn () => $this->capacitySummary()
+            ),
+
+            'price_label' => $this->buildPriceLabel(),
+            'price_label_i18n' => $this->bothLocalesWhenAdmin(
+                fn () => $this->buildPriceLabel()
+            ),
         ];
+    }
+
+    private function buildPriceLabel(): string
+    {
+        $ar = app()->getLocale() === 'ar';
+        $amount = rtrim(rtrim(number_format((float) $this->base_price, 2), '0'), '.');
+
+        return ($ar ? 'من $' : 'From $') . $amount . ($ar ? ' / ليلة' : ' / night');
     }
 }

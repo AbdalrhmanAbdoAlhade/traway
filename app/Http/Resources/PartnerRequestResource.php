@@ -17,8 +17,13 @@ class PartnerRequestResource extends JsonResource
             'id' => $this->id,
             'request_number' => $this->request_number,
             'type' => $this->type->value,
-            'business_name' => $this->business_name,
-            'city' => $this->city,
+
+            'business_name' => $this->pickLocale('business_name'),
+            'business_name_i18n' => $this->whenAdmin($this->pair('business_name')),
+
+            'city' => $this->pickLocale('city'),
+            'city_i18n' => $this->whenAdmin($this->pair('city')),
+
             'contact_name' => $this->contact_name,
             'phone' => $this->phone,
             'email' => $this->email,
@@ -51,6 +56,31 @@ class PartnerRequestResource extends JsonResource
 
             'reviewed_at' => $this->reviewed_at,
             'created_at' => $this->created_at,
+        ];
+    }
+
+    /**
+     * القيمة باللغة الحالية، ولو العمود الخاص باللغة فاضي نرجع للعمود القديم.
+     */
+    private function pickLocale(string $field): ?string
+    {
+        $ar = $this->{$field . '_ar'};
+        $en = $this->{$field . '_en'};
+        $legacy = $this->{$field};
+
+        $value = app()->getLocale() === 'ar' ? $ar : $en;
+
+        return $value ?: ($legacy ?: ($ar ?: $en));
+    }
+
+    /**
+     * النسخة الثنائية {ar, en} من الأعمدة المنفصلة.
+     */
+    private function pair(string $field): array
+    {
+        return [
+            'ar' => $this->{$field . '_ar'},
+            'en' => $this->{$field . '_en'},
         ];
     }
 }

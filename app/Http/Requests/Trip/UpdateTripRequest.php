@@ -27,7 +27,7 @@ class UpdateTripRequest extends FormRequest
                             'destination',
                             'destination_ar',
                         ], true)
-                        && str_starts_with($rule, 'required_without:')
+                        && (str_starts_with($rule, 'required_without:') || str_starts_with($rule, 'required_without_all:'))
                     ) {
                         return null;
                     }

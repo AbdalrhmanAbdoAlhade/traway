@@ -12,12 +12,12 @@ class StoreTripRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required_without:name_ar', 'nullable', 'string', 'max:150'],
-            'name_ar' => ['required_without:name', 'nullable', 'string', 'max:150'],
+            'name' => ['required_without_all:name_ar,name_en', 'nullable', 'string', 'max:150'],
+            'name_ar' => ['required_without_all:name,name_en', 'nullable', 'string', 'max:150'],
             'name_en' => ['nullable', 'string', 'max:150'],
             'type' => ['required', Rule::enum(TripType::class)],
-           'destination' => ['required_without:destination_ar', 'nullable', 'string', 'max:150'],
-            'destination_ar' => ['required_without:destination', 'nullable', 'string', 'max:150'],
+            'destination' => ['required_without_all:destination_ar,destination_en', 'nullable', 'string', 'max:150'],
+            'destination_ar' => ['required_without_all:destination,destination_en', 'nullable', 'string', 'max:150'],
             'destination_en' => ['nullable', 'string', 'max:150'],
             'region' => ['nullable', 'string', 'max:60'],
             'duration' => ['required', 'string', 'max:50'],
@@ -26,8 +26,8 @@ class StoreTripRequest extends FormRequest
             'meeting_time_en' => ['nullable', 'string', 'max:100'],
             'free_cancellation_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
             'description' => ['nullable', 'string', 'max:2000'],
-              'description_ar' => ['nullable', 'string', 'max:2000'],
-              'description_en' => ['nullable', 'string', 'max:2000'],
+            'description_ar' => ['nullable', 'string', 'max:2000'],
+            'description_en' => ['nullable', 'string', 'max:2000'],
             'adult_price' => ['required', 'numeric', 'min:0'],
             'child_price' => ['nullable', 'numeric', 'min:0'],
             'max_group_size' => ['required', 'integer', 'min:1', 'max:200'],
@@ -46,8 +46,12 @@ class StoreTripRequest extends FormRequest
             'itineraries' => ['nullable', 'array', 'max:50'],
             'itineraries.*.day' => ['required', 'integer', 'min:1', 'max:30'],
             'itineraries.*.time' => ['nullable', 'date_format:H:i'],
-            'itineraries.*.title' => ['required', 'string', 'max:150'],
+            'itineraries.*.title' => ['required_without:itineraries.*.title_ar', 'nullable', 'string', 'max:150'],
+            'itineraries.*.title_ar' => ['required_without:itineraries.*.title', 'nullable', 'string', 'max:150'],
+            'itineraries.*.title_en' => ['nullable', 'string', 'max:150'],
             'itineraries.*.description' => ['nullable', 'string', 'max:500'],
+            'itineraries.*.description_ar' => ['nullable', 'string', 'max:500'],
+            'itineraries.*.description_en' => ['nullable', 'string', 'max:500'],
 
             'status' => ['sometimes', Rule::enum(TripStatus::class)],
         ];

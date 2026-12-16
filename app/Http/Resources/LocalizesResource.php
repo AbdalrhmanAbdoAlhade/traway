@@ -68,7 +68,30 @@ trait LocalizesResource
 
         return $value;
     }
+    /**
+     * للأدمن والتشغيل بس: ينفّذ الدالة بالعربي والإنجليزي ويرجّع {ar, en}،
+     * وبعدها يرجّع لغة الطلب الأصلية. لغير الأدمن بيرجّع MissingValue.
+     */
+    protected function bothLocalesWhenAdmin(callable $resolver): mixed
+    {
+        if (! $this->isAdminRequest()) {
+            return new \Illuminate\Http\Resources\MissingValue();
+        }
 
+        $original = app()->getLocale();
+
+        try {
+            app()->setLocale('ar');
+            $ar = $resolver();
+
+            app()->setLocale('en');
+            $en = $resolver();
+        } finally {
+            app()->setLocale($original);
+        }
+
+        return ['ar' => $ar, 'en' => $en];
+    }
     /**
      * هل الـ request من جهة الأدمن؟
      * الـ flag بيتحدد في SetLocale middleware.

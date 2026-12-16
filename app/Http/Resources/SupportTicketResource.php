@@ -8,12 +8,15 @@ use Illuminate\Support\Facades\Storage;
 
 class SupportTicketResource extends JsonResource
 {
+    use LocalizesResource;
+
     public function toArray(Request $request): array
     {
         $replies = $this->whenLoaded('replies', fn () => $this->replies->map(fn ($r) => [
             'id'               => $r->id,
             'sender_type'      => $r->sender_type->value,
             'sender_label'     => $r->sender_type->label(),
+            'sender_label_i18n' => $this->bothLocalesWhenAdmin(fn () => $r->sender_type->label()),
             'body'             => $r->body,
             'attachment_url'   => $r->attachment_path ? Storage::disk('public')->url($r->attachment_path) : null,
             'is_internal_note' => $r->is_internal_note,
@@ -25,12 +28,19 @@ class SupportTicketResource extends JsonResource
             'reference'         => $this->reference,
             'subject'           => $this->subject,
             'description'       => $this->description,
+
             'category'          => $this->category->value,
             'category_label'    => $this->category->label(),
+            'category_label_i18n' => $this->bothLocalesWhenAdmin(fn () => $this->category->label()),
+
             'status'            => $this->status->value,
             'status_label'      => $this->status->label(),
+            'status_label_i18n' => $this->bothLocalesWhenAdmin(fn () => $this->status->label()),
+
             'priority'          => $this->priority->value,
             'priority_label'    => $this->priority->label(),
+            'priority_label_i18n' => $this->bothLocalesWhenAdmin(fn () => $this->priority->label()),
+
             'related_type'      => $this->related_type,
             'related_id'        => $this->related_id,
             'assigned_to'       => $this->whenLoaded('assignedTo', fn () => $this->assignedTo ? [

@@ -10,17 +10,24 @@ class VisaCountryResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $partner = $this->responsiblePartner;
+
         return [
             'id' => $this->id,
             'code' => $this->code,
+
             'name' => $this->name,
             'name_i18n' => $this->bilingualRaw('name'),
+
             'image' => $this->image_path
                 ? MediaUrl::public($this->image_path)
                 : null,
+
             'is_active' => $this->is_active,
             'types_count' => $this->whenCounted('types'),
-            'responsible_partner' => $this->responsiblePartner?->name,
+
+            'responsible_partner' => $partner?->name,
+            'responsible_partner_i18n' => $partner?->bilingualRaw('name'),
         ];
     }
 }

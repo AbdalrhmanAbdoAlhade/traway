@@ -14,8 +14,8 @@ class StoreCustomerTravelerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'full_name'             => ['required', 'string', 'min:3', 'max:150'],
-            'name_ar'               => ['nullable', 'string', 'max:150'],
+            'full_name'             => ['required_without_all:name_ar,name_en', 'nullable', 'string', 'min:3', 'max:150'],
+            'name_ar'               => ['required_without_all:full_name,name_en', 'nullable', 'string', 'max:150'],
             'name_en'               => ['nullable', 'string', 'max:150'],
             'id_type'               => ['required', 'in:national_id,passport,iqama'],
             'id_number'             => ['required', 'string', 'min:5', 'max:50'],
